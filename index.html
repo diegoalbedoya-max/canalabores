@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<title>CañaLabores Zona Norte</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17324D">
+<link rel="icon" type="image/png" sizes="192x192" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CañaLabores">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: panel de presentación a la izquierda + teléfono con la app; en celular la app ocupa la pantalla. */
+:root{
+  --bg:#EEF1EC; --panel:#F8FAF6; --surface:#FFFFFF; --surface-2:#F2F5F0; --line:#D5DCD2;
+  --ink:#15201A; --ink-2:#4A574E; --ink-3:#5F6B63;
+  --brand:#17324D; --brand-ink:#FFFFFF; --brand-soft:#E3EAF2;
+  --leaf:#3E7B3A;
+  --ok:#17703A; --ok-bg:#E2F3E6; --warn:#B57A00; --warn-bg:#FFF1CC; --warn-ink:#8A5A00; --bad:#C0352B; --bad-bg:#FBE3E0; --na:#6F7B72; --na-bg:#ECEFEA;
+  --phone:#0F1712;
+  --dhead:#262B33; --dhead-ink:#FFFFFF; --dsel:#C42848; --dline:#2F7FA3; --dbar:#2F7FA3;
+  --f-body:"Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif;
+  --f-head:"Barlow Semi Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101612; --panel:#151D18; --surface:#1B2520; --surface-2:#222E27; --line:#33413A;
+  --ink:#ECF2EC; --ink-2:#B8C4BB; --ink-3:#8D9A91;
+  --brand:#8DB4DC; --brand-ink:#0D1B2A; --brand-soft:#1F2E3D;
+  --leaf:#8CC584;
+  --ok:#5CC97A; --ok-bg:#183524; --warn:#F2C14E; --warn-bg:#3A2F12; --warn-ink:#F2C14E; --bad:#FF7B6E; --bad-bg:#3D1C19; --na:#9AA79E; --na-bg:#26302A;
+  --phone:#000000; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101612; --panel:#151D18; --surface:#1B2520; --surface-2:#222E27; --line:#33413A;
+  --ink:#ECF2EC; --ink-2:#B8C4BB; --ink-3:#8D9A91;
+  --brand:#8DB4DC; --brand-ink:#0D1B2A; --brand-soft:#1F2E3D;
+  --leaf:#8CC584;
+  --ok:#5CC97A; --ok-bg:#183524; --warn:#F2C14E; --warn-bg:#3A2F12; --warn-ink:#F2C14E; --bad:#FF7B6E; --bad-bg:#3D1C19; --na:#9AA79E; --na-bg:#26302A;
+  --phone:#000000; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.4;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:24px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;max-width:1180px;margin:0 auto;align-items:start}
+/* ---------- Panel de presentación ---------- */
+.deck{min-width:0;padding-top:8px}
+.eyebrow{font-family:var(--f-head);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--leaf);font-size:14px}
+.deck h1{font-family:var(--f-head);font-weight:700;font-size:44px;line-height:1.02;margin:6px 0 10px;text-wrap:balance}
+.deck p{color:var(--ink-2);max-width:58ch;margin:0 0 14px}
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:18px 0;display:grid;gap:14px;max-width:560px}
+.ctrl h2{font-family:var(--f-head);font-size:18px;margin:0;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.shortcuts button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font-size:14px}
+.shortcuts button:hover{border-color:var(--brand)}
+.notes{display:grid;gap:8px;max-width:560px;font-size:14px;color:var(--ink-2);padding:0;margin:0;list-style:none}
+.notes li{display:flex;gap:10px;align-items:flex-start}
+.notes svg{flex:none;margin-top:2px;color:var(--leaf)}
+/* ---------- Teléfono ---------- */
+.phone{width:392px;height:820px;background:var(--phone);border-radius:46px;padding:12px;box-shadow:0 30px 60px -30px rgba(10,20,14,.45);position:sticky;top:24px}
+.screen{width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.status{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:13px;font-weight:700;background:var(--brand);color:var(--brand-ink)}
+.status .sig{display:flex;gap:6px;align-items:center}
+.appbar{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px 12px;background:var(--brand);color:var(--brand-ink)}
+.appbar h2{font-family:var(--f-head);font-weight:700;font-size:24px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:48px;height:48px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:inherit;flex:none}
+.iconbtn:hover{background:rgba(255,255,255,.12)}
+.syncpill{display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:700;background:rgba(255,255,255,.16);color:inherit;flex:none}
+.syncpill.off{background:var(--warn);color:#231A00}
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 14px 24px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+.content > *{flex-shrink:0}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:0 4px 0 14px;min-height:60px;color:var(--ink-3)}
+.search:focus-within{border-color:var(--brand)}
+.search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:18px;color:var(--ink);outline:none;min-height:56px}
+.search input::-webkit-search-cancel-button{display:none}
+.search .iconbtn{color:var(--ink-3)}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dates input{width:100%;font-size:16px}
+.bottomnav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom,0px))}
+.bottomnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:13px;font-weight:700;color:var(--ink-3);border-radius:12px}
+.bottomnav button[aria-current="page"]{color:var(--brand);background:var(--brand-soft)}
+.actionbar{flex:none;display:flex;gap:10px;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+/* ---------- Componentes de la app ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border-radius:14px;border:0;font-weight:700;font-size:19px;padding:0 18px;flex:1}
+.btn.primary{background:var(--brand);color:var(--brand-ink)}
+.btn.go{background:var(--ok);color:#fff}
+.btn.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);flex:0 0 auto;min-width:72px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.hello{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.hello b{font-family:var(--f-head);font-size:26px;display:block;line-height:1.1}
+.hello span{color:var(--ink-3);font-size:15px}
+.light3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.light{border-radius:14px;padding:10px 8px;text-align:center;border:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.light .n{font-family:var(--f-head);font-weight:700;font-size:34px;line-height:1}
+.light .t{font-weight:700;font-size:14px}
+.k-ok{background:var(--ok-bg);color:var(--ok)} .k-warn{background:var(--warn-bg);color:var(--warn-ink)} .k-bad{background:var(--bad-bg);color:var(--bad)} .k-na{background:var(--na-bg);color:var(--na)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;min-height:118px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left}
+.tile .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand)}
+.tile b{font-size:18px;line-height:1.15}
+.tile small{color:var(--ink-3);font-size:13px}
+.tile.big{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:92px;background:var(--brand);color:var(--brand-ink);border:0}
+.tile.big .ic{background:rgba(255,255,255,.16);color:inherit}
+.tile.big b{font-size:22px}
+.tile.big small{color:inherit;opacity:.8}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 14px;font-weight:700;font-size:15px;min-height:46px}
+.chip[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;display:flex;overflow:hidden;text-align:left;width:100%;padding:0}
+.card .sem{width:84px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 4px}
+.card .sem .n{font-family:var(--f-head);font-weight:700;font-size:30px;line-height:1}
+.card .sem .u{font-size:12px;font-weight:700}
+.card .body{padding:12px 12px 12px 14px;flex:1;min-width:0;display:grid;gap:4px}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.card .ste{font-family:var(--f-head);font-weight:700;font-size:22px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.meta{color:var(--ink-2);font-size:15px}
+.labor{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.q{display:flex;align-items:flex-start;gap:10px}
+.q h3{font-family:var(--f-head);font-size:28px;line-height:1.08;margin:0;flex:1;text-wrap:balance}
+.speak{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;flex:none;color:var(--brand)}
+.steps{display:flex;gap:5px}
+.steps i{flex:1;height:6px;border-radius:9px;background:var(--line)}
+.steps i.on{background:var(--brand)}
+.stepno{color:var(--ink-3);font-weight:700;font-size:14px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice.one{grid-template-columns:1fr}
+.opt{background:var(--surface);border:2px solid var(--line);border-radius:18px;min-height:112px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font-weight:700;font-size:17px;line-height:1.15}
+.opt.row{flex-direction:row;justify-content:flex-start;min-height:72px;text-align:left;gap:12px}
+.opt[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);box-shadow:inset 0 0 0 2px var(--brand)}
+.opt small{font-weight:400;color:var(--ink-3);font-size:13px}
+.opt .ic{color:var(--brand)}
+.stepper{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px}
+.stepper button{width:72px;height:72px;border-radius:16px;border:0;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+.stepper .v{flex:1;text-align:center}
+.stepper .v b{font-family:var(--f-head);font-size:52px;line-height:1;display:block;font-variant-numeric:tabular-nums}
+.stepper .v span{color:var(--ink-3);font-weight:700}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 14px}
+.summary div{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.summary div:last-child{border-bottom:0}
+.summary span{color:var(--ink-3);font-size:14px;width:92px;flex:none}
+.summary b{font-size:16px}
+.verdict{border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center}
+.verdict b{font-family:var(--f-head);font-size:24px;display:block;line-height:1.05}
+.done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+.done .ring{width:132px;height:132px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center}
+.done h3{font-family:var(--f-head);font-size:32px;margin:0}
+.done p{margin:0;color:var(--ink-2);font-size:17px;max-width:28ch}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keypad button{height:62px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-family:var(--f-head);font-size:28px;font-weight:700;display:grid;place-items:center}
+.display{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center}
+.display b{font-family:var(--f-head);font-size:60px;line-height:1;font-variant-numeric:tabular-nums}
+.display span{font-weight:700;color:var(--ink-3);font-size:20px;margin-left:6px}
+.select{width:100%;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-height:64px;text-align:left}
+.select b{display:block;font-size:17px}
+.select small{color:var(--ink-3)}
+.list{display:grid;gap:8px}
+.raincol{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:120px;padding:10px 6px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.raincol div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;color:var(--ink-3);font-weight:700}
+.raincol i{width:70%;background:var(--brand);border-radius:6px 6px 2px 2px;min-height:2px;opacity:.85}
+.raincol em{font-style:normal;color:var(--ink);font-size:12px}
+.sect{font-family:var(--f-head);font-weight:600;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:6px 0 -4px}
+.mapwrap{flex:1;position:relative;background:var(--surface-2);border-radius:16px;overflow:auto;border:1px solid var(--line);min-height:430px}
+.mapwrap img{max-width:none;display:block;transform-origin:0 0}
+.mapctl{position:absolute;right:10px;top:10px;display:grid;gap:8px}
+.mapctl button{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--ink-2)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.kpi h4{margin:0;font-size:16px}
+.kpi .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--ink-2)}
+.hbar{display:grid;gap:6px}
+.hbar .lbl{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.stack{display:flex;height:16px;border-radius:6px;overflow:hidden;background:var(--surface-2)}
+.stack i{display:block;height:100%}
+.chart svg{width:100%;height:auto;display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+.tbl td.c,.tbl th.c{text-align:center}
+.yes{color:var(--ok);font-weight:700} .no{color:var(--ink-3)}
+.user{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;width:100%;text-align:left}
+.avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-head);font-weight:700;font-size:20px;flex:none;color:#fff}
+.user b{display:block;font-size:17px}
+.user small{color:var(--ink-3)}
+.pin{display:flex;justify-content:center;gap:14px;margin:6px 0}
+.pin i{width:20px;height:20px;border-radius:50%;border:2px solid var(--brand)}
+.pin i.on{background:var(--brand)}
+.toast{position:absolute;left:14px;right:14px;bottom:96px;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;font-weight:700;display:flex;gap:10px;align-items:center;z-index:5}
+.field{display:grid;gap:6px}
+.field label{font-weight:700;font-size:15px}
+.field input{min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--surface);padding:0 14px;font:inherit;font-size:18px;color:var(--ink)}
+.rule{display:grid;grid-template-columns:1fr 64px 64px;gap:8px;align-items:center;font-size:14px}
+.rcard{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rcard:last-child{border-bottom:0}
+.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rb{border-radius:12px;padding:8px 6px;display:grid;gap:2px;justify-items:center;text-align:center}
+.rb label,.rb .rl{font-size:14px;font-weight:700}
+.rb .rr{font-size:12px;opacity:.85}
+.rb input{width:100%;max-width:76px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--surface);text-align:center;font:inherit;font-weight:700;font-size:18px;color:var(--ink)}
+.rb .tv{min-height:46px;display:grid;place-items:center;font-family:var(--f-head);font-weight:700;font-size:24px}
+.rule input{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--surface);text-align:center;font:inherit;font-weight:700;color:var(--ink);width:100%}
+.photo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-height:150px;border:2px dashed var(--line);border-radius:18px;background:var(--surface);font-weight:700;font-size:18px;color:var(--brand);cursor:pointer;text-align:center}
+.photo input{display:none}
+.gps{display:flex;gap:10px;align-items:center;background:var(--ok-bg);color:var(--ok);border-radius:14px;padding:12px 14px;font-weight:700}
+.empty{text-align:center;color:var(--ink-3);padding:30px 10px}
+.small{font-size:13px;color:var(--ink-3)}
+/* ---------- Tablero completo (tipo Power BI) ---------- */
+.dash{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overflow-x:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.dwrap{max-width:1320px;margin:0 auto;padding:16px max(16px, env(safe-area-inset-right,0px)) 32px max(16px, env(safe-area-inset-left,0px));display:grid;gap:14px}
+.dhead{background:var(--dhead);color:var(--dhead-ink);border-radius:18px;padding:16px 18px;display:grid;gap:14px}
+.dtop{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.dtitle{display:flex;align-items:center;gap:12px;min-width:0}
+.dtitle h2{font-family:var(--f-head);font-size:28px;margin:0;line-height:1.05}
+.dtitle small{opacity:.75;font-size:14px}
+.dclose{border:1px solid rgba(255,255,255,.3);background:transparent;color:inherit;border-radius:12px;min-height:44px;padding:0 14px;font-weight:700;display:flex;gap:8px;align-items:center}
+.dtabs{display:flex;flex-wrap:wrap;gap:6px}
+.dtabs button{border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;border-radius:999px;padding:9px 16px;font-weight:700;font-size:15px}
+.dtabs button[aria-pressed="true"]{background:var(--dhead-ink);color:var(--dhead)}
+.params{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700}
+.params .pi{color:#5BD07A}.params .pn{color:#F4C542}.params .pt{color:#FF7A6E}
+.slicers{display:grid;gap:8px}
+.slicer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center}
+.slicer > span{font-size:13px;font-weight:700;opacity:.85}
+.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.tl button{border:0;border-radius:4px;min-height:34px;font-size:12px;font-weight:700;background:rgba(255,255,255,.12);color:inherit;padding:0}
+.tl button.has{background:rgba(255,255,255,.22)}
+.tl button[aria-pressed="true"]{background:var(--dsel);color:#fff}
+.tl button:disabled{opacity:.35;cursor:default}
+.activef{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.activef button{border:0;border-radius:999px;background:var(--dsel);color:#fff;font-weight:700;padding:6px 10px;font-size:13px}
+.activef .clr{background:transparent;border:1px solid rgba(255,255,255,.4);color:inherit}
+.dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.dc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.dc h3{margin:0;font-size:16px;font-family:var(--f-head);font-weight:600;letter-spacing:.01em;border-left:3px solid var(--line);padding-left:10px;line-height:1.15}
+.dc h3 small{display:block;font-family:var(--f-body);font-weight:400;color:var(--ink-3);font-size:12.5px;margin-top:2px}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s8{grid-column:span 8}.s12{grid-column:1/-1}
+.kp{display:flex;gap:12px;align-items:center}
+.kp .kic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);flex:none}
+.kp b{font-family:var(--f-head);font-size:38px;line-height:1;font-variant-numeric:tabular-nums;display:block}
+.kp span{color:var(--ink-2);font-size:14px}
+.kp em{font-style:normal;color:var(--ink-3);font-size:12.5px;display:block}
+.kp.dark{background:var(--dhead);color:var(--dhead-ink);border-color:var(--dhead)}
+.kp.dark span,.kp.dark em{color:inherit;opacity:.8}
+.kp.dark .kic{background:rgba(255,255,255,.14);color:inherit}
+.matrix{display:grid;grid-template-columns:64px 1fr 1fr;gap:0;font-size:13px}
+.matrix > div{display:flex;align-items:center;justify-content:center;padding:6px}
+.matrix .mh{font-weight:700;color:var(--ink-2)}
+.matrix .cell{border:1.5px dashed var(--line);flex-direction:column;gap:2px;min-height:120px;cursor:pointer;background:none;border-radius:0;font:inherit;color:inherit}
+.matrix .cell[aria-pressed="true"]{border:2px solid var(--brand);background:var(--brand-soft)}
+.matrix .cell b{font-size:14px}
+.donutc{display:flex;align-items:center;gap:14px;cursor:pointer;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;width:100%;border-radius:12px}
+.donutc[aria-pressed="true"]{outline:2px solid var(--brand);outline-offset:4px}
+.donutc .big{font-family:var(--f-head);font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px}
+.brow{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) 92px;gap:10px;align-items:center;background:none;border:0;padding:4px 6px;border-radius:8px;font:inherit;color:inherit;text-align:left;width:100%}
+.brow:hover{background:var(--surface-2)}
+.brow[aria-pressed="true"]{background:var(--brand-soft)}
+.brow .bl{font-size:13px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.brow .bt{height:18px;background:var(--surface-2);border-radius:0 4px 4px 0;overflow:hidden}
+.brow .bt i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--brand)}
+.brow .bv{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.brow .bv small{display:block;color:var(--ink-3)}
+.dim{opacity:.32}
+.mchart svg{width:100%;height:auto;display:block;overflow:visible}
+.mchart .mbar{cursor:pointer}
+.dtable{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.dtable th,.dtable td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.dtable th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);position:sticky;top:0;background:var(--surface)}
+.dtable td.n{text-align:right}
+.tblwrap{overflow:auto;max-height:420px}
+.legendd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink-2)}
+.legendd i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dtip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35;max-width:260px;box-shadow:0 8px 20px -8px rgba(0,0,0,.4)}
+.dnote{font-size:12.5px;color:var(--ink-3)}
+/* --- pulido tras revisión de diseño y BI --- */
+.dc h3{border-left-color:var(--brand)}
+.dchead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:1px}
+.kp .pb{display:block;height:5px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:6px;width:100%}
+.kp .pb i{display:block;height:100%;border-radius:9px}
+.kp > span:last-child{min-width:0;flex:1}
+.kp b,.donutc .big{font-variant-numeric:normal}
+.matrix .cell{border:1px solid var(--line);gap:6px}
+.matrix .cell b{font-size:14px;color:var(--ink)}
+body{margin:0}
+.dc.kp{flex-direction:row;align-items:center}
+.matrix{flex:1;grid-template-rows:auto 1fr 1fr}
+.matrix .cell{min-height:110px}
+.activef button{min-height:40px;padding:8px 12px}
+.zchip{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:700;font-size:13px}
+.dtop:first-child{flex-wrap:nowrap}
+.dtitle{flex:1;min-width:0}
+.dtitle h2{overflow-wrap:anywhere}
+.ftoggle{display:none}
+@media (max-width:700px){
+  .tl{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .tl button{min-height:44px;font-size:13px}
+  .activef button{min-height:44px}
+  .brow{grid-template-columns:minmax(0,96px) minmax(0,1fr) 68px}
+  .dcl{display:none}
+  .dclose{width:48px;height:48px;padding:0;justify-content:center;flex:none}
+  .ftoggle{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;font-weight:700;justify-self:start}
+  .slicers{display:none}
+  .slicers.open{display:grid}
+  .dhead .params{font-size:12.5px}
+  .dc.kp b{font-size:32px}
+}
+.legendd i.ln{width:18px;height:3px;border-radius:2px;vertical-align:3px}
+.mchart{overflow:hidden}
+.mchart svg{max-width:100%;height:auto}
+.mchart .mbar:focus{outline:none}
+.mchart .mbar:focus-visible rect:first-child{stroke:var(--brand);stroke-width:2}
+.stack{gap:2px}
+.brow .bl .sw{margin-right:6px}
+@media (max-width:1100px){.dc.s4:has(.matrix){grid-column:1/-1}.s8 > .s4{grid-column:span 4}}
+@media (max-width:700px){.s8 > *{grid-column:1/-1!important}.donutc .big{font-size:30px}}
+@media (max-width: 1100px){.s2{grid-column:span 4}.s3{grid-column:span 6}.s4{grid-column:span 6}.s5,.s6,.s8{grid-column:1/-1}}
+@media (max-width: 700px){.dgrid > *{grid-column:1/-1!important}.slicer{grid-template-columns:1fr}.tl button{min-height:40px;font-size:11px}.dtitle h2{font-size:22px}}
+@media (max-width: 860px){
+  body{padding-block:0;padding-left:0;padding-right:0}
+  .stage{grid-template-columns:1fr;gap:0}
+  .phone{order:-1;width:100%;height:100vh;height:100dvh;border-radius:0;padding:0;box-shadow:none;position:relative;top:0;background:var(--bg)}
+  .screen{border-radius:0}
+  .status{display:none}
+  .appbar{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+  .deck{padding:24px max(16px, env(safe-area-inset-left,0px)) 32px max(16px, env(safe-area-inset-right,0px))}
+  .deck h1{font-size:34px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="stage">
+  <section class="deck" aria-label="Presentación de la maqueta">
+    <div class="eyebrow">Maqueta interactiva · Zona Norte · Prototipo</div>
+    <h1>CañaLabores</h1>
+    <div class="seg" style="margin:4px 0 14px"><button type="button" data-short="dash" style="background:var(--brand);color:var(--brand-ink);border-color:var(--brand);padding:12px 18px;font-weight:700;font-size:16px">Abrir tablero tipo Power BI</button><button type="button" data-short="inv" style="background:var(--ok);color:#fff;border-color:var(--ok);padding:12px 18px;font-weight:700;font-size:16px">Inventario de suertes y Excel Final</button></div>
+    <p>Así se vería la aplicación para registrar roturación, abono, control de malezas, preparación y lluvia diaria en el celular, aunque no haya señal. Usa las suertes, fechas de corte, pluviómetros y el mapa de edades reales de la Zona Norte.</p>
+    <p>Cada pregunta se responde con botones grandes, colores de semáforo e íconos. El parlante lee la pregunta en voz alta.</p>
+
+    <div class="ctrl">
+      <h2>Probar la maqueta</h2>
+      <div>
+        <div class="small" style="margin-bottom:6px">Entrar como</div>
+        <div class="seg" id="roleSeg"></div>
+      </div>
+      <div>
+        <div class="small" style="margin-bottom:6px">Señal del celular</div>
+        <div class="seg" id="netSeg">
+          <button type="button" data-net="on">Con señal</button>
+          <button type="button" data-net="off">Sin señal (offline)</button>
+        </div>
+      </div>
+      <div>
+        <div class="small" style="margin-bottom:6px">Ir a una pantalla</div>
+        <div class="shortcuts" id="shortcuts"></div>
+      </div>
+      <div class="seg"><button type="button" id="resetBtn">Reiniciar datos de prueba</button></div>
+    </div>
+
+    <ul class="notes">
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Semáforo con tus reglas: roturación 1ra ≤15 días (Ideal), 16–30 (Normal), más de 30 (Tardío); abono en soca ≤45, 46–60, más de 60.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Sin señal, lo registrado queda guardado en el celular y se envía solo cuando vuelve la señal.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Cuatro roles: Administrador, Jefe de zona, Tecnólogo y Consulta. Cada uno ve solo lo que le corresponde.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>En la maqueta, la foto y el GPS se simulan; la app real los toma del celular.</span></li>
+    </ul>
+  </section>
+
+  <div class="phone" aria-label="Aplicación CañaLabores">
+    <div class="screen" id="screen"></div>
+  </div>
+</div>
+<div class="dash" id="dash" hidden role="dialog" aria-label="Tablero de labores"></div>
+<div class="dtip" id="dtip" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------------- Íconos ---------------- */
+var P = {
+  tractor:'<circle cx="7" cy="17" r="3.2"/><circle cx="17.5" cy="18" r="2.2"/><path d="M4 14V8h6l2 6M10 8V5h4v9M14 14h6v4M12 14h2"/>',
+  saco:'<path d="M8 4h8l-1 3c3 2 4 5 4 8a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5c0-3 1-6 4-8z"/><path d="M9 7h6M10 13h4"/>',
+  maleza:'<path d="M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5zM5 21h14"/>',
+  pala:'<path d="M14 3l7 7M17.5 6.5L9 15M9 15l-3 6-3-3 6-3M12 12l3 3"/>',
+  lluvia:'<path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.4A4 4 0 1 1 17 15H7z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+  mapa:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+  tablero:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  calendario:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/>',
+  usuarios:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.2 2.5 3.6 5.5"/>',
+  ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  camara:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  atras:'<path d="M15 5l-7 7 7 7"/>',
+  sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  gota:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  nube_off:'<path d="M3 3l18 18M8 7.5A5 5 0 0 1 16.6 8 4 4 0 0 1 19.5 14.6M16 17H7a4 4 0 0 1-1.5-7.7"/>',
+  sync:'<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>',
+  buscar:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  mas:'<path d="M12 5v14M5 12h14"/>',
+  menos:'<path d="M5 12h14"/>',
+  casa:'<path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/>',
+  lista:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  parlante:'<path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  alerta:'<path d="M12 3l10 18H2L12 3zM12 10v5M12 18h.01"/>',
+  reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pie:'<path d="M9 3c2 0 3 2 3 5s-1 5-1 7-1 3-3 3-3-1.5-3-4 1-3 1-6 1-5 3-5zM16 9c1.5 0 2.5 1.5 2.5 3.5S17.5 17 17 18.5 15.8 21 14.5 21 13 20 13 18.5s1-3 1-5 .5-4.5 2-4.5z"/>',
+  salir:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+  candado:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  borrar:'<path d="M21 5H8l-6 7 6 7h13zM12 9l6 6M18 9l-6 6"/>',
+  ruta:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
+  regla:'<path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  zoomin:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8 11h6M11 8v6"/>',
+  hoja:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
+  zoomout:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8 11h6"/>'
+};
+function ic(n,s,w){s=s||24;w=w||2;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>';}
+
+/* ---------------- Datos base (Zona Norte, libros 2026) ---------------- */
+var HOY = 46357; /* martes 1 de diciembre de 2026 en serial de Excel */
+var LABORES = {
+  rot:{n:'Roturación', ic:'tractor', q:'Roturación'},
+  fert:{n:'Abono', ic:'saco', q:'Fertilización'},
+  mal:{n:'Malezas', ic:'maleza', q:'Control de malezas'},
+  prep:{n:'Preparación', ic:'pala', q:'Preparación de suelo'}
+};
+var USERS0 = [
+  {id:'u1', nombre:'Jefe de zona', rol:'jefe', pin:'1234', color:'#17324D', activo:true},
+  {id:'u2', nombre:'Tecnólogo A', rol:'tec', pin:'1111', color:'#3E7B3A', activo:true},
+  {id:'u3', nombre:'Tecnólogo B', rol:'tec', pin:'2222', color:'#8A5A12', activo:true},
+  {id:'u4', nombre:'Gerencia', rol:'cons', pin:'3333', color:'#5B4B8A', activo:true},
+  {id:'u5', nombre:'Administrador', rol:'admin', pin:'0000', color:'#4A574E', activo:true}
+];
+var ROLES = {admin:'Administrador', jefe:'Jefe de zona', tec:'Tecnólogo', cons:'Consulta'};
+var PERMS = [
+  ['Ver pendientes y mapa', {admin:1,jefe:1,tec:1,cons:1}],
+  ['Registrar labores', {admin:1,jefe:1,tec:1,cons:0}],
+  ['Registrar lluvia', {admin:1,jefe:1,tec:1,cons:0}],
+  ['Programar la semana', {admin:1,jefe:1,tec:0,cons:0}],
+  ['Ver tablero', {admin:1,jefe:1,tec:0,cons:1}],
+  ['Cambiar reglas', {admin:1,jefe:1,tec:0,cons:0}],
+  ['Crear usuarios', {admin:1,jefe:0,tec:0,cons:0}]
+];
+function it(id,labor,ste,lote,finca,za,corte,tipo,num,det,area,tec){return {id:id,labor:labor,ste:ste,lote:lote,finca:finca,za:za,corte:corte,tipo:tipo,num:num,det:det,area:area,pend:area,tec:tec};}
+var ITEMS0 = [
+  it('r1','rot','1393-720','272','Nueva Andalucía','7H1',46343,'SOCA',2,'MODIFICADO 4 VÁSTAGOS',20.40,'u2'),
+  it('r2','rot','1393-710','271','Nueva Andalucía','7H1',46342,'SOCA',2,'MODIFICADO 4 VÁSTAGOS',19.83,'u2'),
+  it('r3','rot','1137-870','287','Venecia Caramanta','23H0',46350,'SOCA',2,'MODIFICADO 4 VÁSTAGOS',15.97,'u2'),
+  it('r4','rot','1392-170','217','Luisa Caicedo','7H1',46355,'SOCA',1,'TANDEM',4.03,'u2'),
+  it('r5','rot','1580-302','302','Media Luna','10H3',46347,'SOCA',2,'TRIPLE',16.70,'u3'),
+  it('f1','fert','1580-318','317','Media Luna','5H3',46212,'SOCA',2,'GRANULADA',6.24,'u3'),
+  it('f2','fert','1395-830','283','La Teja','10H2',46214,'PLANTILLA',2,'GRANULADA',13.00,'u3'),
+  it('f3','fert','1580-306','306','Media Luna','10H3',46228,'PLANTILLA',2,'GRANULADA',18.01,'u3'),
+  it('f4','fert','1337-150','615','Lucernita','10H2',46234,'SOCA',2,'GRANULADA',11.41,'u3'),
+  it('f5','fert','1337-160','616','Lucernita','1H1',46234,'SOCA',2,'GRANULADA',11.03,'u3'),
+  it('f6','fert','1337-170','617','Lucernita','10H2',46239,'SOCA',2,'GRANULADA',14.78,'u3'),
+  it('f7','fert','1337-050','605','Lucernita','5H2',46239,'SOCA',2,'GRANULADA',7.85,'u3'),
+  it('f8','fert','1392-220','222','Luisa Caicedo','14H2',46253,'SOCA',2,'GRANULADA',12.50,'u2'),
+  it('f9','fert','1580-316','316','Media Luna','10H3',46286,'SOCA',2,'GRANULADA',9.93,'u3'),
+  it('f10','fert','1392-260','226','Luisa Caicedo','7H1',46297,'PLANTILLA',2,'GRANULADA',19.68,'u2'),
+  it('f11','fert','1397-151','215A','Santa Isabel','14H2',46298,'PLANTILLA',1,'GRANULADA',2.21,'u2'),
+  it('f12','fert','1397-140','214','Santa Isabel','11H0',46303,'PLANTILLA',1,'GRANULADA',12.22,'u2'),
+  it('f13','fert','1393-720','272','Nueva Andalucía','7H1',46343,'SOCA',1,'GRANULADA',20.40,'u2'),
+  it('f14','fert','1393-710','271','Nueva Andalucía','7H1',46342,'SOCA',1,'GRANULADA',19.83,'u2'),
+  it('f15','fert','1137-870','287','Venecia Caramanta','23H0',46350,'SOCA',1,'GRANULADA',15.97,'u2'),
+  it('f16','fert','1392-170','217','Luisa Caicedo','7H1',46355,'SOCA',1,'GRANULADA',4.03,'u2'),
+  it('f17','fert','1580-302','302','Media Luna','10H3',46347,'SOCA',1,'GRANULADA',16.70,'u3'),
+  it('m1','mal','1581-325','325','Ukrania Morillo','6H1',46201,'SOCA',1,'Manual',9.08,'u3'),
+  it('m2','mal','1581-326','326','Ukrania Morillo','7H0',46253,'SOCA',1,'Manual',17.41,'u3'),
+  it('m3','mal','1392-280','228','Luisa Caicedo','7H1',46258,'SOCA',1,'Manual',7.48,'u2'),
+  it('m4','mal','1580-308','308','Media Luna','10H3',46269,'SOCA',1,'Manual',15.42,'u3'),
+  it('m5','mal','1581-324','324','Ukrania Morillo','6H1',46271,'SOCA',1,'Manual',18.42,'u3'),
+  it('m6','mal','1397-140','214','Santa Isabel','11H0',46303,'PLANTILLA',2,'Manual',12.22,'u2'),
+  it('m7','mal','1396-490','249','San Carlos','10H2',46303,'SOCA',1,'Manual',6.06,'u3'),
+  it('m8','mal','1393-720','272','Nueva Andalucía','7H1',46343,'SOCA',1,'Manual',20.40,'u2'),
+  it('m9','mal','1580-302','302','Media Luna','10H3',46347,'SOCA',1,'Manual',16.70,'u3'),
+  it('m10','mal','1392-170','217','Luisa Caicedo','7H1',46355,'SOCA',1,'Manual',4.03,'u2'),
+  it('p1','prep','1395-760','276','La Teja','10H2',45558,'RENOV',1,'LIMPIEZA',16.73,'u3'),
+  it('p2','prep','1395-830','283','La Teja','10H2',45554,'RENOV',1,'LIMPIEZA',13.00,'u3'),
+  it('p3','prep','1580-314','314','Media Luna','5H3',45688,'RENOV',1,'DESCEPADA 3',6.99,'u3'),
+  it('p4','prep','1580-316','316','Media Luna','10H3',45688,'RENOV',1,'DESCEPADA 3',9.93,'u3')
+];
+var RULES0 = {
+  rot1:[15,30], rot2:[20,40],
+  fertSOCA1:[45,60], fertPLANTILLA1:[60,90], fertSOCA2:[75,90], fertPLANTILLA2:[105,120],
+  mal1:[30,45], mal2:[60,75]
+};
+var RULE_NAMES = [
+  ['rot1','Roturación · 1ra labor'],['rot2','Roturación · 2da labor'],
+  ['fertSOCA1','Abono soca · única o 1ra'],['fertPLANTILLA1','Abono plantilla · única o 1ra'],
+  ['fertSOCA2','Abono soca · 2da fracción'],['fertPLANTILLA2','Abono plantilla · 2da fracción'],
+  ['mal1','Malezas · 1ra aplicación (propuesta)'],['mal2','Malezas · 2da aplicación (propuesta)']
+];
+var IMPLEMENTOS = ['TANDEM','TRIPLE','MODIFICADO 4 VÁSTAGOS','TOPO','MINI TANDEM','CENITANDEM','CONVENCIONAL','NO SE ROTURÓ'];
+var TIPOS_FERT = [['GRANULADA','Granulada con máquina'],['GRANULADA MANUAL','Granulada a mano'],['LÍQUIDA MECÁNICA','Líquida con máquina'],['LÍQUIDA MANUAL','Líquida a mano']];
+var PREP_LAB = ['DESCEPADA 1','DESCEPADA 2','DESCEPADA 3','SUBSUELO 1','SUBSUELO 2','RASTROARADA 1','RASTROARADA 2','PULIDA 1','PULIDA 2','NIVELACIÓN','LAND PLANE','SURCADO','LIMPIEZA'];
+var EMPRESAS = ['PROPIO','RIOCAS','SERVIAGRO','AGSE','SURCO A SURCO','APLIVALLE','AGROMÁXIMO','CAMARO'];
+var FORMULA = {SAM:4, UREA:4, KCL:3, MAP:2, MENORES:0.5};
+var PLUVIOS = ['Media Luna','La Teja','La Floresta','Lucerna Ste 611','Lucerna Ste 617','Montaño','San Cayetano','Ukrania Morillo','Ukrania Ste 330','Ukrania Venecia','Venecia Caramanta'];
+var LLUVIA0 = {
+  'Media Luna':[0,4,12,0,2,0,null], 'La Teja':[0,0,7,0,0,0,null], 'La Floresta':[1,0,3,0,0,2,null],
+  'Lucerna Ste 611':[0,3,4,0,0,0,null], 'Lucerna Ste 617':[0,2,5,0,0,0,null], 'Montaño':[0,0,9,1,0,0,null],
+  'San Cayetano':[2,0,6,0,0,0,null], 'Ukrania Morillo':[0,0,1,0,0,0,null], 'Ukrania Ste 330':[0,0,1,0,0,0,null],
+  'Ukrania Venecia':[0,0,2,0,0,0,null], 'Venecia Caramanta':[0,1,4,0,0,0,null]
+};
+/* Oportunidad fertilización 2026, hectáreas aplicadas por mes (hoja Oportunidad Por Mes) */
+var OPORT = [['Feb',18.85,0,0],['Mar',99.2,11.15,0],['Abr',87.72,4.59,0],['May',0,14.49,0],['Jun',39.46,36.51,7.49],['Jul',83.82,4.69,0],['Ago',32.95,77.05,0],['Sep',13,55.41,36.1],['Oct',73.53,59.36,128.94],['Nov',0,39.42,53.4]];
+var PROG0 = [
+  {id:'g1', labor:'fert', ste:'1392-170', finca:'Luisa Caicedo', det:'Abono 1ra · soca', fecha:46400, area:4.03, ok:false},
+  {id:'g2', labor:'rot', ste:'1392-170', finca:'Luisa Caicedo', det:'Roturación 2da · TRIPLE', fecha:46365, area:4.03, ok:false},
+  {id:'g3', labor:'mal', ste:'1137-870', finca:'Venecia Caramanta', det:'Malezas 1ra aplicación', fecha:46380, area:15.97, ok:false},
+  {id:'g4', labor:'fert', ste:'1580-302', finca:'Media Luna', det:'Abono 1ra · soca', fecha:46392, area:16.70, ok:false},
+  {id:'g5', labor:'mal', ste:'1393-710', finca:'Nueva Andalucía', det:'Malezas 1ra aplicación', fecha:46372, area:19.83, ok:false},
+  {id:'g6', labor:'mal', ste:'1393-720', finca:'Nueva Andalucía', det:'Malezas 1ra aplicación', fecha:46373, area:20.40, ok:false}
+];
+
+/* ---------------- Estado ---------------- */
+var KEY='canalabores-maqueta-v1';
+var S;
+function fresh(){return {users:JSON.parse(JSON.stringify(USERS0)), items:JSON.parse(JSON.stringify(ITEMS0)), rules:JSON.parse(JSON.stringify(RULES0)), lluvia:JSON.parse(JSON.stringify(LLUVIA0)), prog:JSON.parse(JSON.stringify(PROG0)), eventos:[], online:true, user:null};}
+function load(){try{var t=localStorage.getItem(KEY); if(t){S=JSON.parse(t); return;}}catch(e){} S=fresh();}
+function save(){try{localStorage.setItem(KEY, JSON.stringify(S));}catch(e){}}
+load();
+var V = {screen:S.user?'inicio':'login', stack:[], filter:'todas', draft:null, step:0, pinUser:null, pin:'', rainSel:PLUVIOS[0], rainVal:'', mapZoom:0.42, toast:null, newUser:null};
+
+/* ---------------- Utilidades ---------------- */
+var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function sdate(n){return new Date(Date.UTC(1899,11,30)+n*864e5);}
+function fdate(n){var d=sdate(n);return d.getUTCDate()+' '+MES3[d.getUTCMonth()]+' '+d.getUTCFullYear();}
+function fshort(n){var d=sdate(n);return d.getUTCDate()+' '+MES3[d.getUTCMonth()];}
+function hoyLargo(){var d=sdate(HOY);return DIAS[d.getUTCDay()]+' '+d.getUTCDate()+' de '+MESES[d.getUTCMonth()];}
+function ha(x){return (Math.round(x*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function me(){for(var i=0;i<S.users.length;i++){if(S.users[i].id===S.user)return S.users[i];}return null;}
+function can(perm){var u=me(); if(!u)return false; for(var i=0;i<PERMS.length;i++){if(PERMS[i][0]===perm)return !!PERMS[i][1][u.rol];}return false;}
+function ruleKey(x){ if(x.labor==='rot')return 'rot'+x.num; if(x.labor==='fert')return 'fert'+x.tipo+x.num; if(x.labor==='mal')return 'mal'+x.num; return null;}
+function opp(x, ddc){
+  if(ddc===undefined) ddc=HOY-x.corte;
+  var k=ruleKey(x), r=k?S.rules[k]:null;
+  if(!r) return {k:'na',t:'Sin plazo',tech:'SIN REGLA',ddc:ddc,left:null,cls:'k-na'};
+  if(ddc<=r[0]) return {k:'ok',t:'Ideal',tech:'IDEAL',ddc:ddc,left:r[1]-ddc,cls:'k-ok',r:r};
+  if(ddc<=r[1]) return {k:'warn',t:'Normal',tech:'NORMAL',ddc:ddc,left:r[1]-ddc,cls:'k-warn',r:r};
+  return {k:'bad',t:'Tardío',tech:'TARDÍO',ddc:ddc,left:r[1]-ddc,cls:'k-bad',r:r};
+}
+function pendientes(){var u=me(); return S.items.filter(function(x){return x.pend>0.1 && (u.rol!=='tec' || x.tec===u.id);});}
+function numLabel(x){
+  if(x.labor==='rot')return (x.num===1?'1ra':'2da')+' labor · '+x.det;
+  if(x.labor==='fert')return (x.num===1?'Única / 1ra':'2da fracción')+' · '+(x.tipo==='SOCA'?'Soca':'Plantilla');
+  if(x.labor==='mal')return (x.num===1?'1ra':'2da')+' aplicación';
+  return x.det;
+}
+function queued(){return S.eventos.filter(function(e){return !e.sync;}).length;}
+function speak(t){try{if(!('speechSynthesis' in window))return; window.speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang='es-CO'; u.rate=0.95; window.speechSynthesis.speak(u);}catch(e){}}
+var canSpeak = (function(){try{return 'speechSynthesis' in window;}catch(e){return false;}})();
+
+/* ---------------- Navegación ---------------- */
+function go(scr, push){ if(push!==false && V.screen!==scr) V.stack.push(V.screen); V.screen=scr; render(); var c=document.querySelector('.content'); if(c)c.scrollTop=0; }
+function back(){ if(V.screen==='registro' && V.step>0){V.step--; render(); return;} V.screen=V.stack.pop()||'inicio'; render(); }
+function toast(msg){ V.toast=msg; render(); clearTimeout(toast._t); toast._t=setTimeout(function(){V.toast=null; render();},2600); }
+function trySync(){ if(!S.online) return; var n=queued(); if(!n) return; setTimeout(function(){ S.eventos.forEach(function(e){e.sync=true;}); save(); toast(n+(n===1?' registro enviado':' registros enviados')+' a la base de datos'); },1200); }
+
+/* ---------------- Pantallas ---------------- */
+function shell(title, inner, opts){
+  opts=opts||{};
+  var q=queued();
+  var pill = S.online ? '<button class="syncpill" data-act="sync" aria-label="Estado de envío">'+ic('sync',18)+(q?q+' por enviar':'Al día')+'</button>'
+                      : '<button class="syncpill off" data-act="sync" aria-label="Sin señal">'+ic('nube_off',18)+'Sin señal'+(q?' · '+q:'')+'</button>';
+  var backBtn = opts.back ? '<button class="iconbtn" data-act="back" aria-label="Volver">'+ic('atras',28,2.4)+'</button>' : '';
+  var h = '<div class="status"><span>9:41</span><span class="sig">'+(S.online?'4G ▂▄▆':'Sin servicio')+' · 82%</span></div>'+
+    '<div class="appbar">'+backBtn+'<h2>'+title+'</h2>'+(S.user?pill:'')+'</div>'+
+    '<div class="content">'+inner+'</div>';
+  if(opts.action) h += '<div class="actionbar">'+opts.action+'</div>';
+  else if(S.user && !opts.nonav) h += nav();
+  if(V.toast) h += '<div class="toast" role="status">'+ic('check',22,2.6)+esc(V.toast)+'</div>';
+  return h;
+}
+function nav(){
+  var items=[['inicio','casa','Inicio'],['pendientes','lista','Pendientes'],['lluvia','lluvia','Lluvia'],['mapa','mapa','Mapa']];
+  return '<nav class="bottomnav">'+items.map(function(i){return '<button data-go="'+i[0]+'" '+(V.screen===i[0]?'aria-current="page"':'')+'>'+ic(i[1],26)+i[2]+'</button>';}).join('')+'</nav>';
+}
+
+function scrLogin(){
+  if(V.pinUser){
+    var u=S.users.filter(function(x){return x.id===V.pinUser;})[0];
+    var dots=''; for(var i=0;i<4;i++) dots+='<i class="'+(i<V.pin.length?'on':'')+'"></i>';
+    var keys=['1','2','3','4','5','6','7','8','9','','0','x'].map(function(k){
+      if(k==='')return '<span></span>';
+      if(k==='x')return '<button data-pin="x" aria-label="Borrar">'+ic('borrar',26)+'</button>';
+      return '<button data-pin="'+k+'">'+k+'</button>';}).join('');
+    var inner='<div style="text-align:center;display:grid;gap:8px;justify-items:center;padding-top:8px">'+
+      '<div class="avatar" style="background:'+u.color+';width:76px;height:76px;font-size:28px">'+initials(u.nombre)+'</div>'+
+      '<b style="font-size:22px">'+esc(u.nombre)+'</b><span class="small">'+ROLES[u.rol]+'</span>'+
+      '<div style="font-weight:700;margin-top:8px">Escriba su clave de 4 números</div><div class="pin">'+dots+'</div>'+
+      '<div class="small">Clave de prueba: '+u.pin+'</div></div>'+
+      '<div class="keypad">'+keys+'</div>';
+    return shell('Entrar', inner, {back:true, nonav:true});
+  }
+  var list=S.users.filter(function(u){return u.activo;}).map(function(u){
+    return '<button class="user" data-login="'+u.id+'"><span class="avatar" style="background:'+u.color+'">'+initials(u.nombre)+'</span><span><b>'+esc(u.nombre)+'</b><small>'+ROLES[u.rol]+'</small></span></button>';}).join('');
+  return shell('CañaLabores', '<div class="q"><h3>¿Quién va a usar el celular?</h3>'+spk('¿Quién va a usar el celular? Toque su nombre.')+'</div><div class="list">'+list+'</div><p class="small" style="text-align:center">Funciona sin señal después de entrar la primera vez.</p>', {nonav:true});
+}
+function initials(n){return n.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();}
+function spk(t){return canSpeak?'<button class="speak" data-say="'+esc(t)+'" aria-label="Escuchar la pregunta">'+ic('parlante',26)+'</button>':'';}
+
+function scrInicio(){
+  var u=me(), pend=pendientes(), c={ok:0,warn:0,bad:0};
+  pend.forEach(function(x){var o=opp(x); if(c[o.k]!==undefined)c[o.k]++;});
+  var tiles='';
+  if(can('Registrar labores')) tiles+='<button class="tile big" data-act="nuevo"><span class="ic">'+ic('mas',30,2.6)+'</span><span><b>Registrar labor</b><br><small>Lo que se hizo hoy en campo</small></span></button>';
+  tiles+=tile('pendientes','lista','Pendientes',pend.length+' labores');
+  if(can('Registrar lluvia')) tiles+=tile('lluvia','lluvia','Lluvia de hoy','11 pluviómetros');
+  tiles+=tile('mapa','mapa','Mapa','Edades Zona Norte');
+  if(can('Ver tablero')) tiles+=tile('tablero','tablero','Tablero','Cómo vamos');
+  if(u.rol!=='tec') tiles+=tile('inventario','hoja','Inventario','Cosechas y Excel OSA');
+  if(can('Programar la semana')) tiles+=tile('programar','calendario','Programar','Semana 49');
+  if(can('Cambiar reglas')) tiles+=tile('reglas','regla','Reglas','Días por labor');
+  if(can('Crear usuarios')||u.rol==='jefe') tiles+=tile('usuarios','usuarios','Usuarios','Roles y claves');
+  tiles+=tile('salir','salir','Salir','Cambiar de usuario');
+  var inner='<div class="hello"><div><span>'+cap(hoyLargo())+'</span><b>Hola, '+esc(u.nombre)+'</b></div></div>'+
+    '<div class="light3">'+
+      '<button class="light k-bad" data-filter="bad"><span class="n">'+c.bad+'</span><span class="t">Tardías</span></button>'+
+      '<button class="light k-warn" data-filter="warn"><span class="n">'+c.warn+'</span><span class="t">Normal</span></button>'+
+      '<button class="light k-ok" data-filter="ok"><span class="n">'+c.ok+'</span><span class="t">Ideal</span></button>'+
+    '</div><div class="tiles">'+tiles+'</div>';
+  return shell('CañaLabores', inner);
+}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function tile(go,icn,t,sub){return '<button class="tile" data-go="'+go+'"><span class="ic">'+ic(icn,30)+'</span><span><b>'+t+'</b><br><small>'+sub+'</small></span></button>';}
+
+function card(x){
+  var o=opp(x), pct=Math.max(0,Math.min(100,(1-x.pend/x.area)*100));
+  var semTxt = o.k==='na' ? '<span class="n">'+ic('reloj',30)+'</span><span class="u">Sin plazo</span>' : '<span class="n">'+o.ddc+'</span><span class="u">días</span>';
+  var hint = o.k==='na' ? 'Preparación para renovación' : (o.left>0?'Faltan '+o.left+' días para volverse tardía':(o.left===0?'Hoy es el último día':'Tardía hace '+(-o.left)+' días'));
+  return '<button class="card" data-item="'+x.id+'"><span class="sem '+o.cls+'">'+semTxt+'</span><span class="body">'+
+    '<span class="top"><span class="ste">'+x.ste+'</span><span class="badge '+o.cls+'">'+o.t+'</span></span>'+
+    '<span class="labor">'+ic(LABORES[x.labor].ic,20)+LABORES[x.labor].n+' · '+esc(numLabel(x))+'</span>'+
+    '<span class="meta">'+esc(x.finca)+' · lote '+x.lote+' · faltan <b>'+ha(x.pend)+' ha</b></span>'+
+    (pct>0?'<span class="bar"><i style="width:'+pct+'%"></i></span>':'')+
+    '<span class="small">'+hint+'</span></span></button>';
+}
+function norm(s){return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+function iso(n){return sdate(n).toISOString().slice(0,10);}
+function userName(id){var u=S.users.filter(function(x){return x.id===id;})[0];return u?u.nombre:'';}
+function searchText(x){var o=opp(x);return norm([x.ste,x.ste.replace('-',''),'lote '+x.lote,x.lote,x.finca,x.za,LABORES[x.labor].n,LABORES[x.labor].q,numLabel(x),x.det,x.tipo,userName(x.tec),o.t,o.tech,fdate(x.corte),iso(x.corte),o.k==='na'?'':o.ddc+' dias'].join(' | '));}
+function pendFiltered(){
+  var f=V.filter, list=pendientes();
+  if(['rot','fert','mal','prep'].indexOf(f)>=0) list=list.filter(function(x){return x.labor===f;});
+  if(['ok','warn','bad'].indexOf(f)>=0) list=list.filter(function(x){return opp(x).k===f;});
+  if(V.dDesde) list=list.filter(function(x){return iso(x.corte)>=V.dDesde;});
+  if(V.dHasta) list=list.filter(function(x){return iso(x.corte)<=V.dHasta;});
+  var words=norm(V.q||'').split(/\s+/).filter(Boolean);
+  if(words.length) list=list.filter(function(x){var t=searchText(x); return words.every(function(w){return t.indexOf(w)>=0;});});
+  var order={bad:0,warn:1,ok:2,na:3};
+  list.sort(function(a,b){var oa=opp(a),ob=opp(b); return (order[oa.k]-order[ob.k]) || ((oa.left===null?999:oa.left)-(ob.left===null?999:ob.left));});
+  return list;
+}
+function pendMeta(list){
+  var tot=list.reduce(function(s,x){return s+x.pend;},0), extra=[];
+  if(V.q) extra.push('“'+esc(V.q)+'”');
+  if(V.dDesde||V.dHasta) extra.push('cortadas '+(V.dDesde?'desde '+fiso(V.dDesde):'')+(V.dDesde&&V.dHasta?' ':'')+(V.dHasta?'hasta '+fiso(V.dHasta):''));
+  return list.length+' labores · '+ha(tot)+' ha por hacer'+(extra.length?' · '+extra.join(' · '):' · las más tardías primero');
+}
+function fiso(s){var p=s.split('-');return (+p[2])+' '+MES3[+p[1]-1]+' '+p[0];}
+function pendListHTML(list){return list.length?list.map(card).join(''):'<div class="empty">'+ic('buscar',48)+'<p>No hay labores con esa búsqueda o fecha.</p><button class="chip" data-act="limpiar" style="margin:0 auto">Quitar filtros</button></div>';}
+function refreshPend(){var l=pendFiltered(), m=document.getElementById('pendMeta'), b=document.getElementById('pendList'), c=document.getElementById('qClear'); if(m)m.innerHTML=pendMeta(l); if(b)b.innerHTML=pendListHTML(l); if(c)c.hidden=!V.q;}
+function scrPendientes(){
+  var f=V.filter, list=pendFiltered();
+  var chips=[['todas',null,'Todas'],['bad',null,'Tardías'],['rot','tractor','Roturación'],['fert','saco','Abono'],['mal','maleza','Malezas'],['prep','pala','Preparación']].map(function(c){
+    return '<button class="chip" data-filter="'+c[0]+'" aria-pressed="'+(f===c[0])+'">'+(c[1]?ic(c[1],20):'')+c[2]+'</button>';}).join('');
+  var r=V.dRange||'all';
+  var quick=[['all','Cualquier fecha'],['7','Últimos 7 días'],['30','Últimos 30 días'],['90','Últimos 3 meses'],['custom','Elegir fechas']].map(function(q){
+    return '<button class="chip" data-range="'+q[0]+'" aria-pressed="'+(r===q[0])+'">'+(q[0]==='all'?ic('calendario',20):'')+q[1]+'</button>';}).join('');
+  var inner='<div class="search">'+ic('buscar',24,2.2)+'<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar suerte, finca, lote, ZA, labor…" value="'+esc(V.q||'')+'" aria-label="Buscar en pendientes"><button class="iconbtn" id="qClear" data-act="qclear" aria-label="Borrar búsqueda" '+(V.q?'':'hidden')+'>'+ic('borrar',22)+'</button></div>'+
+    '<div class="chips">'+chips+'</div>'+
+    '<div class="sect">Fecha de corte</div><div class="chips">'+quick+'</div>'+
+    (r==='custom'?'<div class="dates"><div class="field"><label for="dDesde">Desde</label><input id="dDesde" type="date" value="'+(V.dDesde||'')+'" max="'+iso(HOY)+'"></div><div class="field"><label for="dHasta">Hasta</label><input id="dHasta" type="date" value="'+(V.dHasta||'')+'" max="'+iso(HOY)+'"></div></div>':'')+
+    '<div class="small" id="pendMeta">'+pendMeta(list)+'</div><div class="list" id="pendList">'+pendListHTML(list)+'</div>';
+  return shell('Pendientes', inner, {back:true});
+}
+
+/* ---- Registro paso a paso ---- */
+var STEPS=['labor','suerte','detalle','area','suelo','empresa','foto','revisar'];
+function newDraft(item){
+  var d={labor:null,item:null,det:null,area:0,suelo:null,pisoteo:null,empresa:null,foto:null,gps:true};
+  if(item){d.labor=item.labor; d.item=item.id; d.det=defaultDet(item); d.area=item.pend;}
+  return d;
+}
+function defaultDet(x){ if(x.labor==='rot')return x.det; if(x.labor==='fert')return 'GRANULADA'; if(x.labor==='mal')return 'Manual'; return x.det; }
+function getItem(id){for(var i=0;i<S.items.length;i++)if(S.items[i].id===id)return S.items[i];return null;}
+function stepOk(){
+  var d=V.draft, s=STEPS[V.step];
+  if(s==='labor')return !!d.labor; if(s==='suerte')return !!d.item; if(s==='detalle')return !!d.det;
+  if(s==='area')return d.area>0; if(s==='suelo')return !!d.suelo && !!d.pisoteo; if(s==='empresa')return !!d.empresa;
+  return true;
+}
+function scrRegistro(){
+  var d=V.draft, s=STEPS[V.step], x=d.item?getItem(d.item):null, inner='', q='';
+  var bars=STEPS.map(function(_,i){return '<i class="'+(i<=V.step?'on':'')+'"></i>';}).join('');
+  var head='<div class="steps">'+bars+'</div><div class="stepno">Paso '+(V.step+1)+' de '+STEPS.length+(x?' · Suerte '+x.ste:'')+'</div>';
+  if(s==='labor'){
+    q='¿Qué labor se hizo?';
+    inner='<div class="choice">'+['rot','fert','mal','prep'].map(function(k){
+      return '<button class="opt" data-set="labor" data-val="'+k+'" aria-pressed="'+(d.labor===k)+'"><span class="ic">'+ic(LABORES[k].ic,44,1.8)+'</span>'+LABORES[k].n+'</button>';}).join('')+'</div>';
+  } else if(s==='suerte'){
+    q='¿En qué suerte?';
+    var list=pendientes().filter(function(y){return y.labor===d.labor;});
+    list.sort(function(a,b){return (opp(b).ddc)-(opp(a).ddc);});
+    inner='<div class="list">'+list.map(function(y){var o=opp(y);
+      return '<button class="opt row" data-set="item" data-val="'+y.id+'" aria-pressed="'+(d.item===y.id)+'"><span class="badge '+o.cls+'" style="font-size:14px;padding:6px 10px">'+(o.k==='na'?'—':o.ddc+' d')+'</span><span><span style="font-family:var(--f-head);font-size:22px">'+y.ste+'</span><br><small>'+esc(y.finca)+' · lote '+y.lote+' · '+esc(numLabel(y))+'</small></span></button>';}).join('')+'</div>';
+  } else if(s==='detalle'){
+    if(d.labor==='rot'){ q='¿Con qué implemento?';
+      inner='<div class="choice">'+IMPLEMENTOS.map(function(m){return '<button class="opt" data-set="det" data-val="'+m+'" aria-pressed="'+(d.det===m)+'"><span class="ic">'+ic(m==='NO SE ROTURÓ'?'alerta':'tractor',34,1.8)+'</span>'+cap(m.toLowerCase())+'</button>';}).join('')+'</div>';
+      if(x&&x.num===2) inner='<div class="badge k-na" style="font-size:14px;padding:8px 12px;justify-self:start">Esta es la 2da labor de la suerte</div>'+inner;
+    } else if(d.labor==='fert'){ q='¿Cómo se aplicó el abono?';
+      inner='<div class="choice">'+TIPOS_FERT.map(function(t){return '<button class="opt" data-set="det" data-val="'+t[0]+'" aria-pressed="'+(d.det===t[0])+'"><span class="ic">'+ic(t[0].indexOf('LÍQUIDA')===0?'gota':'saco',34,1.8)+'</span>'+t[1]+'</button>';}).join('')+'</div>'+
+        '<div class="kpi"><h4>Fórmula programada (bultos por hectárea)</h4>'+Object.keys(FORMULA).map(function(k){return '<div class="row"><span>'+k+'</span><b>'+FORMULA[k].toLocaleString('es-CO')+'</b></div>';}).join('')+'<div class="row"><span>Aporta</span><b>133 N · 52 P · 120 K kg/ha</b></div></div>';
+    } else if(d.labor==='mal'){ q='¿Cómo se aplicó el herbicida?';
+      inner='<div class="choice">'+[['Manual','A mano (bomba de espalda)','maleza'],['Mecánica','Con tractor','tractor']].map(function(t){return '<button class="opt" data-set="det" data-val="'+t[0]+'" aria-pressed="'+(d.det===t[0])+'"><span class="ic">'+ic(t[2],38,1.8)+'</span>'+t[1]+'</button>';}).join('')+'</div>'+
+        '<div class="kpi"><h4>Mezcla programada por hectárea</h4><div class="row"><span>Diurón</span><b>2,5 kg</b></div><div class="row"><span>Ametrina</span><b>1,5 kg</b></div><div class="row"><span>Terbutrina</span><b>1,5 L</b></div><div class="row"><span>Becano</span><b>0,15 L</b></div><div class="row"><span>Picloram</span><b>1 L</b></div></div>';
+    } else { q='¿Qué labor de preparación?';
+      inner='<div class="choice">'+PREP_LAB.map(function(m){return '<button class="opt" data-set="det" data-val="'+m+'" aria-pressed="'+(d.det===m)+'" style="min-height:76px"><span class="ic">'+ic('pala',28,1.8)+'</span>'+cap(m.toLowerCase())+'</button>';}).join('')+'</div>';
+    }
+  } else if(s==='area'){
+    q='¿Cuántas hectáreas se hicieron?';
+    var max=x?x.pend:0;
+    inner='<div class="stepper"><button data-area="-0.5" aria-label="Menos media hectárea">'+ic('menos',36,2.6)+'</button><div class="v"><b>'+ha(d.area)+'</b><span>hectáreas</span></div><button data-area="0.5" aria-label="Más media hectárea">'+ic('mas',36,2.6)+'</button></div>'+
+      '<div class="choice"><button class="opt" style="min-height:76px" data-areaset="'+max+'">Toda la suerte<small>'+ha(max)+' ha</small></button><button class="opt" style="min-height:76px" data-areaset="'+(Math.round(max*50)/100)+'">La mitad<small>'+ha(max/2)+' ha</small></button></div>'+
+      '<div class="small">Faltan '+ha(max)+' ha de '+ha(x?x.area:0)+' ha programadas. Si quedó una parte, se registra lo hecho y el resto sigue pendiente.</div>';
+  } else if(s==='suelo'){
+    q='¿Cómo estaba el suelo?';
+    inner='<div class="choice"><button class="opt" data-set="suelo" data-val="FRIABLE" aria-pressed="'+(d.suelo==='FRIABLE')+'"><span class="ic" style="color:var(--warn)">'+ic('sol',44,1.8)+'</span>Seco, suelto<small>Friable</small></button>'+
+      '<button class="opt" data-set="suelo" data-val="HUMEDO" aria-pressed="'+(d.suelo==='HUMEDO')+'"><span class="ic">'+ic('gota',44,1.8)+'</span>Mojado<small>Húmedo</small></button></div>'+
+      '<div class="q" style="margin-top:6px"><h3 style="font-size:24px">¿Quedó pisoteada la caña?</h3>'+spk('¿Quedó pisoteada la caña? No, poco o sí.')+'</div>'+
+      '<div class="choice" style="grid-template-columns:repeat(3,1fr)">'+[['NO','No'],['LEVE','Poco'],['SI','Sí']].map(function(p){return '<button class="opt" style="min-height:92px" data-set="pisoteo" data-val="'+p[0]+'" aria-pressed="'+(d.pisoteo===p[0])+'"><span class="ic">'+ic('pie',30,1.8)+'</span>'+p[1]+'</button>';}).join('')+'</div>'+
+      (d.suelo==='HUMEDO'&&d.labor==='rot'?'<div class="verdict k-warn">'+ic('alerta',30)+'<span><b>Ojo: suelo mojado</b>Labrar mojado compacta. Quedará marcado para revisión.</span></div>':'');
+  } else if(s==='empresa'){
+    q='¿Quién hizo la labor?';
+    inner='<div class="choice">'+EMPRESAS.map(function(e){return '<button class="opt" style="min-height:76px" data-set="empresa" data-val="'+e+'" aria-pressed="'+(d.empresa===e)+'">'+(e==='PROPIO'?'Propio (Cavi)':cap(e.toLowerCase()))+'</button>';}).join('')+'</div>';
+  } else if(s==='foto'){
+    q='Tome una foto de la labor';
+    inner='<label class="photo" for="fotoInput">'+(d.foto?ic('check',44,2.4)+'Foto lista<small class="small">'+esc(d.foto)+'</small>':ic('camara',52,1.8)+'Tocar para tomar foto')+'<input id="fotoInput" type="file" accept="image/*" capture="environment"></label>'+
+      '<div class="gps">'+ic('pin',26)+'<span>Ubicación tomada · dentro de la suerte<br><small style="font-weight:400">Simulado en la maqueta</small></span></div>'+
+      '<div class="small">La foto es opcional. Sirve como evidencia para el jefe de zona.</div>';
+  } else {
+    q='Revise y guarde';
+    var o=opp(x), emp=d.empresa==='PROPIO'?'Propio (Cavi)':cap(d.empresa.toLowerCase());
+    inner='<div class="verdict '+o.cls+'">'+ic(o.k==='bad'?'alerta':(o.k==='na'?'reloj':'check'),34)+'<span><b>'+o.t+(o.k==='na'?'':' · '+o.ddc+' días')+'</b>'+(o.k==='na'?'Preparación sin plazo en días':'Después del corte ('+o.tech+')')+'</span></div>'+
+      '<div class="summary">'+
+      row('Labor', LABORES[d.labor].n+' · '+esc(numLabel(x)))+row('Suerte', x.ste+' · '+esc(x.finca))+row('Cómo', cap(d.det.toLowerCase()))+row('Hectáreas', ha(d.area)+' ha')+
+      row('Suelo', d.suelo==='FRIABLE'?'Seco, suelto':'Mojado')+row('Pisoteo', {NO:'No',LEVE:'Poco',SI:'Sí'}[d.pisoteo])+row('Hizo', emp)+row('Foto', d.foto?'Sí':'No')+row('Fecha', 'Hoy, '+fdate(HOY))+
+      '</div>';
+  }
+  var body=head+'<div class="q"><h3>'+q+'</h3>'+spk(q)+'</div>'+inner;
+  var last=V.step===STEPS.length-1;
+  var act='<button class="btn ghost" data-act="back" aria-label="Atrás">'+ic('atras',28,2.4)+'</button>'+
+    (last?'<button class="btn go" data-act="guardar">'+ic('check',28,2.6)+'Guardar</button>':'<button class="btn primary" data-act="next" '+(stepOk()?'':'disabled')+'>Siguiente</button>');
+  return shell('Registrar labor', body, {action:act});
+}
+function row(a,b){return '<div><span>'+a+'</span><b>'+b+'</b></div>';}
+function scrHecho(){
+  var off=!S.online;
+  var inner='<div class="done"><div class="ring">'+ic('check',72,2.6)+'</div><h3>¡Guardado!</h3><p>'+(off?'Quedó guardado en el celular. Se enviará solo cuando haya señal.':'Quedó guardado y enviado a la base de datos.')+'</p>'+
+    (off?'<span class="badge k-warn" style="font-size:15px;padding:8px 14px">'+ic('nube_off',18)+queued()+' por enviar</span>':'')+'</div>';
+  var act='<button class="btn ghost" data-go="inicio" style="flex:1">'+ic('casa',26)+'Inicio</button><button class="btn primary" data-act="nuevo">'+ic('mas',26,2.6)+'Otra labor</button>';
+  return shell('Registrar labor', inner, {action:act});
+}
+
+/* ---- Lluvia ---- */
+function scrLluvia(){
+  var sel=V.rainSel, arr=S.lluvia[sel], today=arr[6];
+  var days=[]; for(var i=6;i>=0;i--) days.push(HOY-i);
+  var mx=Math.max.apply(null, arr.map(function(v){return v||0;}).concat([10]));
+  var cols=arr.map(function(v,i){var dd=sdate(days[i]); return '<div><em>'+(v===null?'—':v)+'</em><i style="height:'+((v||0)/mx*70)+'%"></i>'+(i===6?'Hoy':DIAS[dd.getUTCDay()].slice(0,3))+'</div>';}).join('');
+  var keys=['1','2','3','4','5','6','7','8','9',',','0','x'].map(function(k){
+    if(k==='x')return '<button data-mm="x" aria-label="Borrar">'+ic('borrar',26)+'</button>'; return '<button data-mm="'+k+'">'+k+'</button>';}).join('');
+  var val=V.rainVal===''?(today===null?'0':String(today).replace('.',',')):V.rainVal;
+  var inner='<button class="select" data-act="pluvio">'+ic('lluvia',30)+'<span style="flex:1"><small>Pluviómetro</small><b>'+esc(sel)+'</b></span><span style="display:flex;transform:rotate(180deg)">'+ic('atras',22,2.4)+'</span></button>'+
+    '<div class="q"><h3>¿Cuánto llovió hoy?</h3>'+spk('¿Cuánto llovió hoy en el pluviómetro '+sel+'? Escriba los milímetros.')+'</div>'+
+    '<div class="display"><b>'+esc(val)+'</b><span>mm</span>'+(today!==null&&V.rainVal===''?'<div class="small">Ya registrado hoy · puede corregirlo</div>':'')+'</div>'+
+    '<div class="keypad">'+keys+'</div>'+
+    '<div class="choice"><button class="btn ghost" data-act="nollovio" style="flex:1">'+ic('sol',24)+'No llovió</button><button class="btn go" data-act="guardarlluvia">'+ic('check',24,2.6)+'Guardar</button></div>'+
+    '<div class="sect">Últimos 7 días · '+esc(sel)+'</div><div class="raincol">'+cols+'</div>';
+  return shell('Lluvia de hoy', inner, {back:true});
+}
+function scrPluvios(){
+  var inner='<div class="q"><h3>¿Qué pluviómetro?</h3>'+spk('¿Qué pluviómetro va a registrar?')+'</div><div class="list">'+PLUVIOS.map(function(p){
+    var t=S.lluvia[p][6];
+    return '<button class="opt row" data-pluvio="'+esc(p)+'" aria-pressed="'+(V.rainSel===p)+'"><span class="ic">'+ic('lluvia',30)+'</span><span style="flex:1">'+esc(p)+'<br><small>'+(t===null?'Falta registrar hoy':'Hoy: '+String(t).replace('.',',')+' mm')+'</small></span>'+(t===null?'<span class="badge k-warn">Falta</span>':'<span class="badge k-ok">Listo</span>')+'</button>';}).join('')+'</div>';
+  return shell('Pluviómetros', inner, {back:true});
+}
+
+/* ---- Mapa ---- */
+function scrMapa(){
+  var z=V.mapZoom;
+  var inner='<div class="mapwrap" id="mapwrap"><img src="mapa.jpg" alt="Mapa de edades de la Zona Norte por suerte" style="width:'+Math.round(1132*z)+'px"><div class="mapctl"><button data-zoom="1.25" aria-label="Acercar">'+ic('zoomin',26)+'</button><button data-zoom="0.8" aria-label="Alejar">'+ic('zoomout',26)+'</button></div></div>'+
+    '<div class="legend"><span><i style="background:#9a9a9a"></i>Renovación</span><span><i style="background:#ffff73"></i>&lt;3 meses</span><span><i style="background:#d79b5f"></i>3–6</span><span><i style="background:#ff2a1a"></i>6–10</span><span><i style="background:#7fdcff"></i>10–12</span><span><i style="background:#00a6e6"></i>12–13</span><span><i style="background:#1554e0"></i>13–15</span></div>'+
+    '<div class="small">Mapa de edades del 26 nov 2026 (GeoPDF). En la app real cada suerte se puede tocar y se pinta con el color del semáforo.</div>';
+  return shell('Mapa', inner, {back:true});
+}
+
+/* ---- Tablero ---- */
+function scrTablero(){
+  var pend=S.items.filter(function(x){return x.pend>0.1;});
+  var byL={}; ['rot','fert','mal','prep'].forEach(function(k){byL[k]={ok:0,warn:0,bad:0,na:0,ha:0};});
+  pend.forEach(function(x){var o=opp(x); byL[x.labor][o.k]+=x.pend; byL[x.labor].ha+=x.pend;});
+  var stacks=['rot','fert','mal','prep'].map(function(k){var b=byL[k], t=b.ha||1;
+    return '<div class="hbar"><div class="lbl"><span>'+ic(LABORES[k].ic,18)+' '+LABORES[k].n+'</span><span>'+ha(b.ha)+' ha</span></div><div class="stack">'+
+      [['ok','var(--ok)','Ideal'],['warn','var(--warn)','Normal'],['bad','var(--bad)','Tardío'],['na','var(--na)','Sin plazo']].map(function(s){return b[s[0]]>0?'<i style="width:'+(b[s[0]]/t*100)+'%;background:'+s[1]+'" title="'+s[2]+': '+ha(b[s[0]])+' ha"></i>':'';}).join('')+'</div></div>';}).join('');
+  /* gráfica de oportunidad por mes (abono) */
+  var tots=OPORT.map(function(m){return m[1]+m[2]+m[3];}), mx=Math.ceil(Math.max.apply(null,tots)*1.05/100)*100;
+  var W=340,H=190,pl=34,pb=26,pt=16, bw=(W-pl-6)/OPORT.length;
+  var y=function(v){return pt+(H-pt-pb)*(1-v/mx);};
+  var g='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Hectáreas abonadas por mes y oportunidad">';
+  g+='<text x="'+(pl-5)+'" y="9" font-size="12" text-anchor="end" fill="var(--ink-3)">ha</text>';
+  [0,mx/2,mx].forEach(function(t){g+='<line x1="'+pl+'" x2="'+(W-4)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--line)"/><text x="'+(pl-5)+'" y="'+(y(t)+4)+'" font-size="12" text-anchor="end" fill="var(--ink-3)">'+t+'</text>';});
+  OPORT.forEach(function(m,i){var w=Math.min(20,bw-8), x0=pl+i*bw+(bw-w)/2, acc=0;
+    [[m[1],'var(--ok)','Ideal'],[m[2],'var(--warn)','Normal'],[m[3],'var(--bad)','Tardío']].forEach(function(s){ if(s[0]>0){ var hh=y(acc)-y(acc+s[0]); g+='<rect x="'+x0+'" y="'+(y(acc+s[0]))+'" width="'+w+'" height="'+Math.max(1,hh-(acc>0?2:0))+'" fill="'+s[1]+'"><title>'+m[0]+' · '+s[2]+': '+ha(s[0])+' ha</title></rect>'; acc+=s[0]; } });
+    g+='<text x="'+(pl+i*bw+bw/2)+'" y="'+(H-7)+'" font-size="12" text-anchor="middle" fill="var(--ink-3)">'+m[0]+'</text>';});
+  g+='</svg>';
+  var totI=0,totN=0,totT=0; OPORT.forEach(function(m){totI+=m[1];totN+=m[2];totT+=m[3];});
+  var tot=totI+totN+totT;
+  /* porcentajes que siempre suman 100 (mayor residuo) */
+  var raw=[totI/tot*100,totN/tot*100,totT/tot*100], fl=raw.map(Math.floor), rest=100-fl.reduce(function(a,b){return a+b;},0);
+  raw.map(function(v,i){return [v-fl[i],i];}).sort(function(a,b){return b[0]-a[0];}).slice(0,rest).forEach(function(r){fl[r[1]]++;});
+  var top=pend.slice().sort(function(a,b){return opp(a).left-opp(b).left;}).filter(function(x){return opp(x).k==='bad';}).slice(0,5);
+  var sent=S.eventos.length, haReg=S.eventos.reduce(function(s,e){return s+e.area;},0);
+  var inner='<button class="btn primary" data-act="dashopen" style="flex:none">'+ic('tablero',24)+'Abrir tablero completo</button><div class="sect">Abono 2026 · oportunidad del área aplicada</div><div class="light3"><div class="light k-ok"><span class="n">'+fl[0]+'%</span><span class="t">Ideal</span></div><div class="light k-warn"><span class="n">'+fl[1]+'%</span><span class="t">Normal</span></div><div class="light k-bad"><span class="n">'+fl[2]+'%</span><span class="t">Tardío</span></div></div>'+
+    '<div class="kpi chart"><h4>Abono 2026: hectáreas por mes según oportunidad</h4>'+g+'<div class="legend"><span><i style="background:var(--ok)"></i>Ideal</span><span><i style="background:var(--warn)"></i>Normal</span><span><i style="background:var(--bad)"></i>Tardío</span></div><div class="small">Fuente: hoja Oportunidad Por Mes del control de fertilización, '+ha(tot)+' ha aplicadas.</div></div>'+
+    '<div class="kpi"><h4>Pendiente hoy por labor (hectáreas)</h4>'+stacks+'<div class="legend"><span><i style="background:var(--ok)"></i>Ideal</span><span><i style="background:var(--warn)"></i>Normal</span><span><i style="background:var(--bad)"></i>Tardío</span><span><i style="background:var(--na)"></i>Sin plazo</span></div></div>'+
+    '<div class="kpi"><h4>Lo más tardío</h4>'+top.map(function(x){var o=opp(x);return '<div class="row"><span>'+x.ste+' · '+LABORES[x.labor].n+'</span><b style="color:var(--bad)">'+o.ddc+' días</b></div>';}).join('')+'</div>'+
+    '<div class="kpi"><h4>Registrado en esta prueba</h4><div class="row"><span>Registros</span><b>'+sent+'</b></div><div class="row"><span>Hectáreas</span><b>'+ha(haReg)+'</b></div><div class="row"><span>Por enviar</span><b>'+queued()+'</b></div></div>';
+  return shell('Tablero', inner, {back:true});
+}
+
+/* ---- Programar ---- */
+function scrProgramar(){
+  var n=S.prog.filter(function(g){return !g.ok;}).length;
+  var inner='<div class="kpi"><h4>Semana 49 · del 30 nov al 6 dic</h4><div class="small">La app propone estas labores a partir de las fechas de corte: abono a los 45 días (soca) o 60 (plantilla), roturación y malezas según tus reglas. Revise y apruebe.</div></div>'+
+    '<div class="list">'+S.prog.map(function(g){
+      return '<button class="opt row" data-prog="'+g.id+'" aria-pressed="'+g.ok+'"><span class="ic">'+ic(LABORES[g.labor].ic,30)+'</span><span style="flex:1"><span style="font-family:var(--f-head);font-size:20px">'+g.ste+'</span> · '+esc(g.finca)+'<br><small>'+esc(g.det)+' · '+ha(g.area)+' ha · '+fdate(g.fecha)+'</small></span>'+(g.ok?'<span class="badge k-ok">'+ic('check',14,3)+'Aprobada</span>':'<span class="badge k-na">Borrador</span>')+'</button>';}).join('')+'</div>';
+  var act='<button class="btn ghost" data-act="exportar" aria-label="Exportar a Excel" style="flex:0 0 auto">Excel</button><button class="btn go" data-act="aprobar" '+(n?'':'disabled')+'>'+ic('check',24,2.6)+(n?'Aprobar '+n:'Todo aprobado')+'</button>';
+  return shell('Programar', inner, {action:act, back:true});
+}
+
+/* ---- Reglas ---- */
+function scrReglas(){
+  var inner='<div class="small">Días después del corte. Cambie el último día de <b>Ideal</b> y de <b>Normal</b>; <b>Tardío</b> es todo lo que pase de Normal.</div>'+
+    '<div class="kpi">'+
+    RULE_NAMES.map(function(r){var v=S.rules[r[0]];return '<div class="rcard"><b>'+r[1]+'</b><div class="r3">'+
+      '<div class="rb k-ok"><label for="r-'+r[0]+'-0">Ideal</label><span class="rr">0 a</span><input id="r-'+r[0]+'-0" inputmode="numeric" data-rule="'+r[0]+'" data-i="0" value="'+v[0]+'" aria-label="'+r[1]+': ideal hasta el día"><span class="rr">días</span></div>'+
+      '<div class="rb k-warn"><label for="r-'+r[0]+'-1">Normal</label><span class="rr">'+(v[0]+1)+' a</span><input id="r-'+r[0]+'-1" inputmode="numeric" data-rule="'+r[0]+'" data-i="1" value="'+v[1]+'" aria-label="'+r[1]+': normal hasta el día"><span class="rr">días</span></div>'+
+      '<div class="rb k-bad"><span class="rl">Tardío</span><span class="rr">más de</span><span class="tv">'+v[1]+'</span><span class="rr">días</span></div>'+
+      '</div></div>';}).join('')+'</div>'+
+    '<div class="small">Las reglas de malezas son una propuesta basada en el período crítico de competencia de Cenicaña. Preparación no tiene plazo en días.</div>';
+  return shell('Reglas', inner, {back:true});
+}
+
+/* ---- Usuarios ---- */
+function scrUsuarios(){
+  var adm=can('Crear usuarios');
+  var list=S.users.map(function(u){return '<div class="user"><span class="avatar" style="background:'+u.color+'">'+initials(u.nombre)+'</span><span style="flex:1"><b>'+esc(u.nombre)+'</b><small>'+ROLES[u.rol]+' · clave ****</small></span>'+(u.activo?'<span class="badge k-ok">Activo</span>':'<span class="badge k-na">Inactivo</span>')+'</div>';}).join('');
+  var roles=['admin','jefe','tec','cons'];
+  var tbl='<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Puede</th>'+roles.map(function(r){return '<th class="c">'+{admin:'Admin',jefe:'Jefe',tec:'Técn.',cons:'Cons.'}[r]+'</th>';}).join('')+'</tr></thead><tbody>'+
+    PERMS.map(function(p){return '<tr><td>'+p[0]+'</td>'+roles.map(function(r){return '<td class="c">'+(p[1][r]?'<span class="yes">'+ic('check',18,3)+'</span>':'<span class="no">—</span>')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
+  var form='';
+  if(V.newUser){
+    form='<div class="kpi"><h4>Nuevo usuario</h4><div class="field"><label for="nuNombre">Nombre</label><input id="nuNombre" value="'+esc(V.newUser.nombre)+'" autocomplete="off"></div>'+
+      '<div class="field"><label>Rol</label><div class="chips" style="flex-wrap:wrap">'+roles.map(function(r){return '<button class="chip" data-nurol="'+r+'" aria-pressed="'+(V.newUser.rol===r)+'">'+ROLES[r]+'</button>';}).join('')+'</div></div>'+
+      '<div class="field"><label for="nuPin">Clave de 4 números</label><input id="nuPin" inputmode="numeric" maxlength="4" value="'+esc(V.newUser.pin)+'"></div>'+
+      '<div class="choice"><button class="btn ghost" data-act="nucancel" style="flex:1">Cancelar</button><button class="btn go" data-act="nusave">Crear</button></div></div>';
+  }
+  var inner=(adm&&!V.newUser?'<button class="btn primary" data-act="nuevousuario" style="flex:none">'+ic('mas',24,2.6)+'Agregar usuario</button>':'')+form+
+    (!adm?'<div class="small">Solo el Administrador crea usuarios. Entre como Administrador para probarlo.</div>':'')+
+    '<div class="list">'+list+'</div><div class="sect">Qué puede hacer cada rol</div><div class="kpi">'+tbl+'</div>';
+  return shell('Usuarios', inner, {back:true});
+}
+
+/* ---- Envíos ---- */
+function scrSync(){
+  var ev=S.eventos.slice().reverse();
+  var inner='<div class="verdict '+(S.online?'k-ok':'k-warn')+'">'+ic(S.online?'sync':'nube_off',34)+'<span><b>'+(S.online?'Con señal':'Sin señal')+'</b>'+(S.online?'Los registros se envían solos.':'Todo queda guardado en el celular.')+'</span></div>'+
+    (ev.length?'<div class="list">'+ev.map(function(e){var x=getItem(e.item);return '<div class="user"><span class="avatar" style="background:var(--brand-soft);color:var(--brand)">'+ic(LABORES[e.labor].ic,26)+'</span><span style="flex:1"><b>'+(e.labor==='lluvia'?'Lluvia · '+esc(e.pluvio):(x?x.ste:'')+' · '+LABORES[e.labor].n)+'</b><small>'+(e.labor==='lluvia'?String(e.mm).replace('.',',')+' mm':ha(e.area)+' ha')+' · '+esc(e.por)+'</small></span>'+(e.sync?'<span class="badge k-ok">Enviado</span>':'<span class="badge k-warn">En el celular</span>')+'</div>';}).join('')+'</div>'
+      :'<div class="empty">'+ic('sync',44)+'<p>Todavía no hay registros en esta prueba.</p></div>');
+  var act='<button class="btn primary" data-act="enviar" '+(S.online&&queued()?'':'disabled')+'>'+ic('sync',24)+'Enviar ahora</button>';
+  return shell('Envíos', inner, {action:act, back:true});
+}
+
+/* ---------------- Render y eventos ---------------- */
+var screenEl=document.getElementById('screen');
+function render(){
+  var s=V.screen, h;
+  if(!S.user && s!=='login'){V.screen=s='login';}
+  if(s==='login') h=scrLogin();
+  else if(s==='inicio') h=scrInicio();
+  else if(s==='pendientes') h=scrPendientes();
+  else if(s==='registro') h=scrRegistro();
+  else if(s==='hecho') h=scrHecho();
+  else if(s==='lluvia') h=can('Registrar lluvia')?scrLluvia():scrNo();
+  else if(s==='pluvios') h=scrPluvios();
+  else if(s==='mapa') h=scrMapa();
+  else if(s==='tablero') h=can('Ver tablero')?scrTablero():scrNo();
+  else if(s==='programar') h=can('Programar la semana')?scrProgramar():scrNo();
+  else if(s==='reglas') h=can('Cambiar reglas')?scrReglas():scrNo();
+  else if(s==='usuarios') h=scrUsuarios();
+  else if(s==='sync') h=scrSync();
+  else h=scrInicio();
+  screenEl.innerHTML=h;
+  renderDeck();
+}
+function scrNo(){return shell('Sin permiso','<div class="empty">'+ic('candado',52)+'<p>Su rol no tiene acceso a esta pantalla.</p></div>',{back:true});}
+
+function renderDeck(){
+  var rs=document.getElementById('roleSeg');
+  rs.innerHTML=S.users.filter(function(u){return u.activo;}).map(function(u){return '<button type="button" data-as="'+u.id+'" aria-pressed="'+(S.user===u.id)+'">'+esc(u.nombre)+'</button>';}).join('');
+  [].forEach.call(document.querySelectorAll('#netSeg button'),function(b){b.setAttribute('aria-pressed', String((b.getAttribute('data-net')==='on')===S.online));});
+  var sc=[['dash','Tablero completo (tipo Power BI)'],['inv','Inventario de suertes (OSA → Excel Final)'],['inicio','Inicio'],['pendientes','Pendientes'],['registro','Registrar labor'],['lluvia','Lluvia diaria'],['mapa','Mapa'],['tablero','Tablero'],['programar','Programar semana'],['reglas','Reglas'],['usuarios','Usuarios y roles'],['sync','Envíos sin señal']];
+  document.getElementById('shortcuts').innerHTML=sc.map(function(s){return '<button type="button" data-short="'+s[0]+'">'+s[1]+'</button>';}).join('');
+}
+
+function startRegistro(item){ V.draft=newDraft(item); V.step=item?2:0; if(V.screen!=='registro')V.stack.push(V.screen); V.screen='registro'; render(); }
+
+document.addEventListener('click', function(ev){
+  var t=ev.target.closest('button,[data-go]'); if(!t) return;
+  var a;
+  if((a=t.getAttribute('data-say'))!==null){ speak(a); return; }
+  if((a=t.getAttribute('data-as'))){ S.user=a; V.stack=[]; V.screen='inicio'; V.pinUser=null; save(); render(); return; }
+  if((a=t.getAttribute('data-net'))){ S.online=(a==='on'); save(); render(); trySync(); return; }
+  if((a=t.getAttribute('data-short'))){ if(!S.user){S.user='u1';} if(a==='dash'){ openDash(); return; } if(a==='inv'){ save(); render(); if(window.INV) window.INV.open(); return; } V.stack=['inicio']; if(a==='registro'){V.screen='inicio'; startRegistro(null);} else {V.screen=a; render();} return; }
+  if(t.id==='resetBtn'){ S=fresh(); save(); V.stack=[]; V.screen='login'; V.pinUser=null; V.pin=''; render(); return; }
+  if((a=t.getAttribute('data-go'))){ if(a==='inventario'){ if(window.INV) window.INV.open(); return; } if(a==='salir'){S.user=null; save(); V.stack=[]; V.screen='login'; render(); return;} if(a==='inicio'){V.stack=[]; V.screen='inicio'; render(); return;} go(a); return; }
+  if((a=t.getAttribute('data-login'))){ V.pinUser=a; V.pin=''; render(); return; }
+  if((a=t.getAttribute('data-pin'))){
+    if(a==='x'){V.pin=V.pin.slice(0,-1); render(); return;}
+    if(V.pin.length<4) V.pin+=a;
+    if(V.pin.length===4){ var u=S.users.filter(function(x){return x.id===V.pinUser;})[0];
+      if(u.pin===V.pin){ S.user=u.id; V.pinUser=null; V.pin=''; save(); V.stack=[]; V.screen='inicio'; render(); }
+      else { V.pin=''; render(); toast('Clave incorrecta. Intente otra vez.'); } return; }
+    render(); return; }
+  if((a=t.getAttribute('data-filter'))){ V.filter=a; if(V.screen!=='pendientes'){go('pendientes');} else render(); return; }
+  if((a=t.getAttribute('data-item'))){ var x=getItem(a); if(can('Registrar labores')) startRegistro(x); else toast('Su rol solo puede consultar.'); return; }
+  if((a=t.getAttribute('data-set'))){ var val=t.getAttribute('data-val'); var d=V.draft;
+    if(a==='labor' && d.labor!==val){ d.item=null; d.det=null; d.area=0; }
+    d[a]=val;
+    if(a==='item'){ var it=getItem(val); d.det=defaultDet(it); d.area=it.pend; }
+    render(); return; }
+  if((a=t.getAttribute('data-area'))){ var it2=getItem(V.draft.item); V.draft.area=Math.max(0,Math.min(it2.pend, Math.round((V.draft.area+parseFloat(a))*100)/100)); render(); return; }
+  if((a=t.getAttribute('data-areaset'))){ V.draft.area=parseFloat(a); render(); return; }
+  if((a=t.getAttribute('data-mm'))){ var cur=V.rainVal; if(a==='x'){cur=cur.slice(0,-1);} else if(a===','){ if(cur.indexOf(',')<0) cur=(cur||'0')+','; } else { if(cur==='0')cur=''; if(cur.length<5) cur+=a; } V.rainVal=cur; render(); return; }
+  if((a=t.getAttribute('data-pluvio'))){ V.rainSel=a; V.rainVal=''; back(); return; }
+  if((a=t.getAttribute('data-zoom'))){ V.mapZoom=Math.max(0.3,Math.min(2.2,V.mapZoom*parseFloat(a))); render(); return; }
+  if((a=t.getAttribute('data-prog'))){ S.prog.forEach(function(g){if(g.id===a)g.ok=!g.ok;}); save(); render(); return; }
+  if((a=t.getAttribute('data-nurol'))){ V.newUser.rol=a; syncNU(); render(); return; }
+  if((a=t.getAttribute('data-range'))){ V.dRange=a;
+    if(a==='all'){V.dDesde='';V.dHasta='';}
+    else if(a!=='custom'){V.dDesde=iso(HOY-parseInt(a,10)); V.dHasta=iso(HOY);}
+    render(); return; }
+  a=t.getAttribute('data-act');
+  if(!a) return;
+  if(a==='dashopen'){ openDash(); return; }
+  if(a==='qclear'){ V.q=''; var qi=document.getElementById('q'); if(qi){qi.value=''; qi.focus();} refreshPend(); return; }
+  if(a==='limpiar'){ V.q=''; V.dDesde=''; V.dHasta=''; V.dRange='all'; V.filter='todas'; render(); return; }
+  if(a==='back'){ if(V.screen==='login'&&V.pinUser){V.pinUser=null;V.pin='';render();return;} back(); return; }
+  if(a==='sync'){ go('sync'); return; }
+  if(a==='nuevo'){ if(V.screen==='hecho'){V.screen='inicio'; V.stack=[];} startRegistro(null); return; }
+  if(a==='next'){ if(stepOk()){ V.step++; render(); var c=document.querySelector('.content'); if(c)c.scrollTop=0; } return; }
+  if(a==='guardar'){ guardar(); return; }
+  if(a==='pluvio'){ go('pluvios'); return; }
+  if(a==='nollovio'){ V.rainVal='0'; guardarLluvia(); return; }
+  if(a==='guardarlluvia'){ guardarLluvia(); return; }
+  if(a==='aprobar'){ var n=0; S.prog.forEach(function(g){if(!g.ok){g.ok=true;n++;}}); save(); toast(n+' labores aprobadas para la semana 49'); return; }
+  if(a==='exportar'){ toast('En la app real se descarga en Excel (.xlsx)'); return; }
+  if(a==='enviar'){ trySync(); return; }
+  if(a==='nuevousuario'){ V.newUser={nombre:'',rol:'tec',pin:''}; render(); return; }
+  if(a==='nucancel'){ V.newUser=null; render(); return; }
+  if(a==='nusave'){ syncNU(); var nu=V.newUser; if(!nu.nombre.trim()){toast('Escriba el nombre'); return;} if(!/^\d{4}$/.test(nu.pin)){toast('La clave debe tener 4 números'); return;}
+    var cols=['#2E6B8A','#7A4E2D','#3E7B3A','#8A3E5B']; S.users.push({id:'u'+Date.now(), nombre:nu.nombre.trim(), rol:nu.rol, pin:nu.pin, color:cols[S.users.length%4], activo:true}); V.newUser=null; save(); toast('Usuario creado'); return; }
+});
+function syncNU(){ if(!V.newUser)return; var n=document.getElementById('nuNombre'), p=document.getElementById('nuPin'); if(n)V.newUser.nombre=n.value; if(p)V.newUser.pin=p.value; }
+document.addEventListener('change', function(ev){
+  var t=ev.target;
+  if(t.id==='fotoInput' && t.files && t.files[0]){ V.draft.foto=t.files[0].name; render(); }
+  if(t.getAttribute && t.getAttribute('data-rule')){ var k=t.getAttribute('data-rule'), i=+t.getAttribute('data-i'), v=parseInt(t.value,10);
+    if(!isNaN(v)&&v>=0){ S.rules[k][i]=v; if(S.rules[k][1]<=S.rules[k][0]) S.rules[k][1]=S.rules[k][0]+1; save(); toast('Regla actualizada: los semáforos ya cambiaron'); } else render(); }
+});
+document.addEventListener('input', function(ev){
+  if(ev.target.id==='nuNombre'||ev.target.id==='nuPin') syncNU();
+  if(ev.target.id==='q'){ V.q=ev.target.value; refreshPend(); }
+  if(ev.target.id==='dDesde'||ev.target.id==='dHasta'){ V[ev.target.id]=ev.target.value; refreshPend(); }
+});
+
+function guardar(){
+  var d=V.draft, x=getItem(d.item), u=me();
+  S.eventos.push({id:'e'+Date.now(), item:d.item, labor:d.labor, area:d.area, det:d.det, suelo:d.suelo, pisoteo:d.pisoteo, empresa:d.empresa, foto:!!d.foto, fecha:HOY, por:u.nombre, sync:false});
+  x.pend=Math.max(0, Math.round((x.pend-d.area)*100)/100);
+  save(); V.draft=null; V.step=0; V.stack=['inicio']; V.screen='hecho'; render(); trySync();
+}
+function guardarLluvia(){
+  var v=parseFloat((V.rainVal===''?'0':V.rainVal).replace(',','.'))||0;
+  S.lluvia[V.rainSel][6]=v; V.rainVal='';
+  S.eventos.push({id:'l'+Date.now(), item:null, labor:'lluvia', area:0, fecha:HOY, por:me().nombre, sync:false, mm:v, pluvio:V.rainSel});
+  save();
+  var next=PLUVIOS.filter(function(p){return S.lluvia[p][6]===null;})[0];
+  toast(v.toLocaleString('es-CO')+' mm guardados en '+V.rainSel+(S.online?'':' (en el celular)'));
+  if(next){ V.rainSel=next; render(); }
+  trySync();
+}
+LABORES.lluvia={n:'Lluvia', ic:'lluvia'};
+
+/* =================== Tablero completo tipo Power BI =================== */
+var ROT=[{a1:6.52,a2:6.52,ar:6.52,c1:"FRIABLE",c2:"HUMEDO",d1:8,d2:18,e1:"PROPIO",e2:"PROPIO",f1:46062,f2:46072,fc:46054,i1:"TANDEM",i2:"TRIPLE",lt:"613A",o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,za:"11H0"},{a1:11.15,a2:11.15,ar:11.15,c1:"FRIABLE",c2:"HUMEDO",d1:6,d2:18,e1:"PROPIO",e2:"PROPIO",f1:46060,f2:46072,fc:46054,i1:"MODIFICADO 4 VÁSTAGOS",i2:"TRIPLE",lt:613,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1337-130",za:"11H0"},{a1:10.37,a2:10.37,ar:10.37,c1:"FRIABLE",c2:"FRIABLE",d1:8,d2:19,e1:"PROPIO",e2:"PROPIO",f1:46062,f2:46073,fc:46054,i1:"TANDEM",i2:"TRIPLE",lt:618,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1337-180",za:"11H0"},{a1:6.95,a2:6.95,ar:6.95,c1:"FRIABLE",c2:"FRIABLE",d1:8,d2:42,e1:"PROPIO",e2:"PROPIO",f1:46064,f2:46098,fc:46056,i1:"TANDEM",i2:"TRIPLE",lt:342,o1:"IDEAL",o2:"TARDIO",p1:0,p2:0,s:"1580-342",za:"23H0"},{a1:3.01,a2:3.01,ar:3.01,c1:"FRIABLE",c2:"HUMEDO",d1:7,d2:13,e1:"PROPIO",e2:"PROPIO",f1:46064,f2:46070,fc:46057,i1:"TANDEM",i2:"TRIPLE",lt:310,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-310",za:"23H0"},{a1:1,ar:1,c1:"FRIABLE",c2:"FRIABLE",d1:23,e1:"PROPIO",f1:46085,fc:46062,i1:"MODIFICADO 4 VÁSTAGOS",lt:257,o1:"NORMAL",p1:0,s:"1396-570",za:"1H1"},{a1:3.32,ar:3.32,c1:"FRIABLE",d1:18,e1:"PROPIO",f1:46081,fc:46063,i1:"MODIFICADO 4 VÁSTAGOS",lt:"284A",o1:"NORMAL",p1:0,s:"1395-841",za:"6H2"},{a1:7.75,a2:7.75,ar:7.75,c1:"FRIABLE",c2:"FRIABLE",d1:21,d2:28,e1:"PROPIO",e2:"PROPIO",f1:46084,f2:46091,fc:46063,i1:"TANDEM",i2:"TRIPLE",lt:258,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-580",za:"10H2"},{a1:8.02,a2:8.02,ar:8.02,c1:"FRIABLE",c2:"FRIABLE",d1:21,d2:28,e1:"PROPIO",e2:"PROPIO",f1:46084,f2:46091,fc:46063,i1:"TANDEM",i2:"TRIPLE",lt:259,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-590",za:"10H2"},{a1:7.9,a2:7.9,ar:7.9,c1:"FRIABLE",c2:"FRIABLE",d1:21,d2:28,e1:"PROPIO",e2:"PROPIO",f1:46084,f2:46091,fc:46063,i1:"TANDEM",i2:"TRIPLE",lt:260,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-600",za:"10H2"},{a1:4.56,ar:4.56,c1:"FRIABLE",d1:12,e1:"PROPIO",f1:46076,fc:46064,i1:"MODIFICADO 4 VÁSTAGOS",lt:"251A",o1:"IDEAL",p1:0,s:"1396-511",za:"30H1"},{a1:0.91,a2:0.91,ar:0.91,c1:"HUMEDO",c2:"HUMEDO",d1:20,d2:27,e1:"PROPIO",e2:"PROPIO",f1:46084,f2:46091,fc:46064,i1:"TANDEM",i2:"TRIPLE",lt:"252B",o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1396-520",za:"6H2"},{a1:3.58,a2:3.58,ar:3.58,c1:"FRIABLE",c2:"FRIABLE",d1:18,d2:25,e1:"PROPIO",e2:"PROPIO",f1:46084,f2:46091,fc:46066,i1:"TANDEM",i2:"TRIPLE",lt:"245A",o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1396-452",za:"15H1"},{a1:7.96,ar:7.96,c1:"FRIABLE",d1:18,e1:"PROPIO",f1:46085,fc:46067,i1:"MODIFICADO 4 VÁSTAGOS",lt:224,o1:"NORMAL",p1:0,s:"1392-240",za:"7H1"},{a1:8.84,a2:8.84,ar:8.84,c1:"FRIABLE",c2:"FRIABLE",d1:17,d2:27,e1:"PROPIO",e2:"PROPIO",f1:46085,f2:46095,fc:46068,i1:"TOPO",i2:"TRIPLE",lt:225,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1392-250",za:"7H1"},{a1:18.12,ar:18.12,c1:"FRIABLE",d1:16,e1:"PROPIO",f1:46087,fc:46071,i1:"MODIFICADO 4 VÁSTAGOS",lt:208,o1:"NORMAL",p1:0,s:"1105-080",za:"30H1"},{a1:19.49,a2:19.49,ar:19.49,c1:"HUMEDO",c2:"HUMEDO",d1:14,d2:20,e1:"PROPIO",e2:"PROPIO",f1:46088,f2:46094,fc:46074,i1:"TOPO",i2:"TRIPLE",lt:211,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1105-110",za:"6H2"},{a1:11.44,a2:11.44,ar:11.44,c1:"FRIABLE",c2:"FRIABLE",d1:24,d2:28,e1:"PROPIO",e2:"PROPIO",f1:46098,f2:46102,fc:46074,i1:"TOPO",i2:"TRIPLE",lt:232,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1390-320",za:"7H1"},{a1:11.96,a2:11.96,ar:11.96,c1:"FRIABLE",c2:"FRIABLE",d1:10,d2:24,e1:"PROPIO",e2:"PROPIO",f1:46086,f2:46100,fc:46076,i1:"TOPO",i2:"TRIPLE",lt:231,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1390-310",za:"5H2"},{a1:6.71,a2:6.71,ar:6.71,c1:"FRIABLE",c2:"FRIABLE",d1:19,d2:23,e1:"PROPIO",e2:"PROPIO",f1:46098,f2:46102,fc:46079,i1:"TOPO",i2:"TRIPLE",lt:203,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1105-030",za:"5H2"},{a1:9.65,a2:9.65,ar:9.65,c1:"FRIABLE",c2:"FRIABLE",d1:11,d2:14,e1:"PROPIO",e2:"PROPIO",f1:46098,f2:46101,fc:46087,i1:"TOPO",i2:"TRIPLE",lt:206,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1105-060",za:"5H2"},{a1:10.98,a2:10.98,ar:10.98,c1:"FRIABLE",c2:"FRIABLE",d1:10,d2:12,e1:"PROPIO",e2:"PROPIO",f1:46098,f2:46100,fc:46088,i1:"TOPO",i2:"TRIPLE",lt:207,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1105-070",za:"5H2"},{a1:17.49,a2:17.49,ar:17.49,c1:"FRIABLE",c2:"FRIABLE",d1:12,d2:15,e1:"PROPIO",e2:"PROPIO",f1:46118,f2:46121,fc:46106,i1:"TANDEM",i2:"TRIPLE",lt:309,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-309",za:"14H1"},{a1:8,a2:8,ar:8,c1:"FRIABLE",c2:"FRIABLE",d1:23,d2:34,e1:"PROPIO",e2:"PROPIO",f1:46193,f2:46204,fc:46170,i1:"TANDEM",i2:"TRIPLE",lt:"317U",o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1581-317",za:"1H2"},{a1:5.5,ar:5.5,c1:"FRIABLE",d1:8,e1:"PROPIO",f1:46142,fc:46134,i1:"MODIFICADO 4 VÁSTAGOS",lt:238,o1:"IDEAL",p1:0,s:"1394-380",za:"30H1"},{a1:5.27,a2:5.27,ar:5.27,c1:"FRIABLE",c2:"FRIABLE",d1:15,d2:33,e1:"PROPIO",e2:"PROPIO",f1:46150,f2:46168,fc:46135,i1:"MODIFICADO 4 VÁSTAGOS",i2:"TRIPLE",lt:269,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1395-690",za:"6H2"},{a1:13.6,ar:13.6,c1:"FRIABLE",d1:8,e1:"PROPIO",f1:46144,fc:46136,i1:"MODIFICADO 4 VÁSTAGOS",lt:241,o1:"IDEAL",p1:0,s:"1394-410",za:"14H2"},{a1:5.62,ar:5.62,c1:"FRIABLE",d1:14,e1:"PROPIO",f1:46150,fc:46136,i1:"MODIFICADO 4 VÁSTAGOS",lt:"242A",o1:"IDEAL",p1:0,s:"1394-421",za:"14H2"},{a1:7.69,a2:7.69,ar:7.69,c1:"FRIABLE",c2:"FRIABLE",d1:25,d2:31,e1:"PROPIO",e2:"PROPIO",f1:46161,f2:46167,fc:46136,i1:"TANDEM",i2:"TRIPLE",lt:261,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-610",za:"10H2"},{a1:8,a2:8,ar:8,c1:"FRIABLE",c2:"FRIABLE",d1:24,d2:30,e1:"PROPIO",e2:"PROPIO",f1:46161,f2:46167,fc:46137,i1:"TANDEM",i2:"TRIPLE",lt:262,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-620",za:"10H2"},{a1:5.66,a2:5.66,ar:5.66,c1:"HUMEDO",c2:"FRIABLE",d1:14,d2:25,e1:"PROPIO",e2:"PROPIO",f1:46151,f2:46162,fc:46137,i1:"TOPO",i2:"TRIPLE",lt:242,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1394-420",za:"14H2"},{a1:7.49,a2:7.49,ar:7.49,c1:"HUMEDO",c2:"HUMEDO",d1:19,d2:60,e1:"PROPIO",e2:"PROPIO",f1:46157,f2:46198,fc:46138,i1:"TOPO",i2:"TRIPLE",lt:243,o1:"NORMAL",o2:"TARDIO",p1:0,p2:0,s:"1394-430",za:"5H2"},{a1:11.69,a2:11.69,ar:11.69,d1:15,d2:49,e1:"PROPIO",e2:"PROPIO",f1:46155,f2:46189,fc:46140,i1:"TOPO",i2:"TRIPLE",lt:229,o1:"IDEAL",o2:"TARDIO",p1:0,p2:0,s:"1392-290",za:"14H2"},{a1:3.86,a2:3.86,ar:3.86,c1:"FRIABLE",c2:"FRIABLE",d1:11,d2:23,e1:"PROPIO",e2:"PROPIO",f1:46151,f2:46163,fc:46140,i1:"TOPO",i2:"TRIPLE",lt:"225A",o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1392-251",za:"7H1"},{a1:5.92,a2:5.92,ar:5.92,c1:"FRIABLE",c2:"FRIABLE",d1:25,d2:29,e1:"PROPIO",e2:"PROPIO",f1:46192,f2:46196,fc:46167,i1:"TANDEM",i2:"TRIPLE",lt:604,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1337-040",za:"5H2"},{a1:2.74,a2:2.74,ar:2.74,d1:25,d2:29,e1:"PROPIO",e2:"PROPIO",f1:46192,f2:46196,fc:46167,i1:"TANDEM",i2:"TRIPLE",lt:610,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1337-100",za:"6H1"},{a1:1.83,a2:1.83,ar:1.83,d1:22,d2:25,e1:"PROPIO",e2:"PROPIO",f1:46192,f2:46195,fc:46170,i1:"TANDEM",i2:"TRIPLE",lt:329,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1582-329",za:"7H0"},{a1:8.88,a2:8.9,ar:8.88,c1:"FRIABLE",c2:"FRIABLE",d1:15,d2:18,e1:"PROPIO",e2:"PROPIO",f1:46228,f2:46231,fc:46213,i1:"TANDEM",i2:"TRIPLE",lt:"317U",o1:"IDEAL",o2:"IDEAL",p1:0,p2:-0.02,s:"1581-317",za:"1H2"},{a1:4.69,a2:4.69,ar:4.69,c1:"FRIABLE",c2:"FRIABLE",d1:12,d2:16,e1:"PROPIO",e2:"PROPIO",f1:46193,f2:46197,fc:46181,i1:"TANDEM",i2:"TRIPLE",lt:307,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-307",za:"14H1"},{a1:14.69,a2:14.69,ar:14.69,d1:6,d2:11,e1:"PROPIO",e2:"PROPIO",f1:46199,f2:46204,fc:46193,i1:"TANDEM",i2:"TRIPLE",lt:202,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1105-020",za:"7H1"},{a1:9.08,a2:9.08,ar:9.08,c1:"FRIABLE",c2:"FRIABLE",d1:4,d2:12,e1:"PROPIO",e2:"PROPIO",f1:46205,f2:46213,fc:46201,i1:"TANDEM",i2:"TRIPLE",lt:325,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1581-325",za:"6H1"},{a1:8.47,a2:8.47,ar:8.47,c1:"FRIABLE",c2:"FRIABLE",d1:5,d2:8,e1:"PROPIO",e2:"PROPIO",f1:46207,f2:46210,fc:46202,i1:"TANDEM",i2:"TRIPLE",lt:307,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-307",za:"14H1"},{a1:12.33,a2:12.33,ar:12.33,c1:"FRIABLE",c2:"FRIABLE",d1:8,d2:13,e1:"PROPIO",e2:"PROPIO",f1:46213,f2:46218,fc:46205,i1:"CENITANDEM",i2:"TRIPLE",lt:250,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1396-500",za:"10H2"},{a1:3.36,a2:3.36,ar:3.36,c1:"FRIABLE",c2:"FRIABLE",d1:9,d2:12,e1:"PROPIO",e2:"PROPIO",f1:46214,f2:46217,fc:46205,i1:"CENITANDEM",i2:"TRIPLE",lt:246,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1396-460",za:"10H2"},{a1:17.34,a2:17.34,ar:17.34,c1:"HUMEDO",d1:4,d2:14,e1:"PROPIO",e2:"PROPIO",f1:46211,f2:46221,fc:46207,i1:"CONVENCIONAL - TOPO 6 SURCO",i2:"TRIPLE",lt:340,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1582-080",za:"5H3"},{a1:10.59,a2:10.59,ar:10.59,c1:"FRIABLE",c2:"FRIABLE",d1:10,d2:12,e1:"PROPIO",e2:"PROPIO",f1:46217,f2:46219,fc:46207,i1:"CENITANDEM",i2:"TRIPLE",lt:252,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1396-522",za:"6H2"},{a1:13.99,a2:13.99,ar:13.99,c2:"FRIABLE",d1:14,d2:46,e1:"PROPIO",e2:"PROPIO",f1:46122,f2:46154,fc:46108,i1:"CONVENCIONAL - TOPO 6 SURCO",i2:"TRIPLE",lt:327,o1:"IDEAL",o2:"TARDIO",p1:0,p2:0,s:"1581-327",za:"7H0"},{a1:8.78,a2:8.78,ar:8.78,c1:"FRIABLE",d1:4,d2:11,e1:"PROPIO",e2:"PROPIO",f1:46214,f2:46221,fc:46210,i1:"TANDEM",i2:"TRIPLE",lt:341,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1582-341",za:"5H3"},{a1:3.5,a2:3.5,ar:3.5,c1:"FRIABLE",c2:"FRIABLE",d1:16,d2:19,e1:"PROPIO",e2:"PROPIO",f1:46228,f2:46231,fc:46212,i1:"TANDEM",i2:"TRIPLE",lt:327,o1:"NORMAL",o2:"IDEAL",p1:0,p2:0,s:"1581-327",za:"7H0"},{a1:16.18,a2:16.18,ar:16.18,c1:"FRIABLE",d1:8,d2:11,e1:"PROPIO",e2:"PROPIO",f1:46218,f2:46221,fc:46210,i1:"TANDEM",i2:"TRIPLE",lt:331,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1582-040",za:"5H3"},{a1:7.65,a2:7.65,ar:7.65,c1:"FRIABLE",c2:"FRIABLE",d1:14,d2:20,e1:"PROPIO",e2:"PROPIO",f1:46224,f2:46230,fc:46210,i1:"TANDEM",i2:"TRIPLE",lt:"328A",o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1581-281",za:"4H1"},{a1:6.24,a2:6.24,ar:6.24,c1:"FRIABLE",c2:"FRIABLE",d1:5,d2:22,e1:"PROPIO",e2:"PROPIO",f1:46217,f2:46234,fc:46212,i1:"TANDEM",i2:"TRIPLE",lt:317,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1580-318",za:"5H3"},{a1:7.91,a2:7.9,ar:7.91,c1:"FRIABLE",c2:"FRIABLE",d1:11,d2:18,e1:"PROPIO",e2:"PROPIO",f1:46224,f2:46231,fc:46213,i1:"TANDEM",i2:"TRIPLE",lt:339,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0.01,s:"1582-430",za:"5H3"},{a1:8.76,a2:8.8,ar:8.76,c1:"HUMEDO",c2:"FRIABLE",d1:3,d2:11,e1:"PROPIO",e2:"PROPIO",f1:46212,f2:46220,fc:46209,i1:"CONVENCIONAL - TOPO 6 SURCO",i2:"TRIPLE",lt:"341A",o1:"IDEAL",o2:"IDEAL",p1:0,p2:-0.04,s:"1582-342",za:"5H3"},{a1:7.35,ar:7.35,c1:"FRIABLE",d1:6,e1:"PROPIO",f1:46220,fc:46214,i1:"MODIFICADO 4 VÁSTAGOS",lt:268,o1:"IDEAL",p1:0,s:"1395-680",za:"11H0"},{a1:9.13,a2:9.13,ar:9.13,c1:"FRIABLE",c2:"FRIABLE",d1:6,d2:10,e1:"PROPIO",e2:"PROPIO",f1:46221,f2:46225,fc:46215,i1:"MINI TANDEM",i2:"TRIPLE",lt:235,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1390-350",za:"7H1"},{a1:5.93,a2:5.93,ar:5.93,c1:"FRIABLE",c2:"FRIABLE",d1:8,d2:18,e1:"PROPIO",e2:"PROPIO",f1:46224,f2:46234,fc:46216,i1:"TANDEM",i2:"TRIPLE",lt:313,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-313",za:"5H3"},{a1:9.3,a2:9.3,ar:9.3,c1:"FRIABLE",c2:"FRIABLE",d1:5,d2:9,e1:"PROPIO",e2:"PROPIO",f1:46221,f2:46225,fc:46216,i1:"MINI TANDEM",i2:"TRIPLE",lt:233,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1390-330",za:"7H1"},{a1:8.04,a2:8.04,ar:8.04,c1:"FRIABLE",c2:"FRIABLE",d1:4,d2:8,e1:"PROPIO",e2:"PROPIO",f1:46221,f2:46225,fc:46217,i1:"MINI TANDEM",i2:"TRIPLE",lt:234,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1390-340",za:"11H0"},{a1:8.81,a2:8.81,ar:8.81,c1:"FRIABLE",c2:"FRIABLE",d1:10,d2:24,e1:"PROPIO",e2:"PROPIO",f1:46233,f2:46247,fc:46223,i1:"TANDEM",i2:"TRIPLE",lt:606,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1337-060",za:"6H1"},{a1:6.29,a2:6.29,ar:6.29,c1:"FRIABLE",c2:"FRIABLE",d1:7,d2:14,e1:"PROPIO",e2:"PROPIO",f1:46239,f2:46246,fc:46232,i1:"TANDEM",i2:"TRIPLE",lt:"332A",o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1582-091",za:"5H3"},{a1:5.24,ar:5.24,c1:"FRIABLE",d1:15,e1:"PROPIO",f1:46247,fc:46232,i1:"MODIFICADO 4 VÁSTAGOS",lt:621,o1:"IDEAL",p1:0,s:"1337-210",za:"14H1"},{a1:4.38,ar:4.38,c1:"FRIABLE",d1:15,e1:"PROPIO",f1:46248,fc:46233,i1:"MODIFICADO 4 VÁSTAGOS",lt:622,o1:"IDEAL",p1:0,s:"1337-220",za:"23H0"},{a1:4.97,ar:4.97,c1:"FRIABLE",d1:15,e1:"PROPIO",f1:46248,fc:46233,i1:"MODIFICADO 4 VÁSTAGOS",lt:619,o1:"IDEAL",p1:0,s:"1337-190",za:"14H1"},{a1:6.47,ar:6.47,c1:"FRIABLE",d1:15,e1:"PROPIO",f1:46247,fc:46232,i1:"MODIFICADO 4 VÁSTAGOS",lt:620,o1:"IDEAL",p1:0,s:"1337-200",za:"14H1"},{a1:11.41,a2:11.41,ar:11.41,c1:"FRIABLE",c2:"FRIABLE",d1:22,d2:40,e1:"PROPIO",e2:"PROPIO",f1:46256,f2:46274,fc:46234,i1:"TANDEM",i2:"TRIPLE",lt:615,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1337-150",za:"10H2"},{a1:11.03,a2:11.03,ar:11.03,c1:"FRIABLE",c2:"FRIABLE",d1:25,d2:41,e1:"PROPIO",e2:"PROPIO",f1:46259,f2:46275,fc:46234,i1:"TANDEM",i2:"TRIPLE",lt:616,o1:"NORMAL",o2:"TARDIO",p1:0,p2:0,s:"1337-160",za:"1H1"},{a1:8.46,a2:8.46,ar:8.46,c1:"FRIABLE",c2:"FRIABLE",d1:16,d2:22,e1:"PROPIO",e2:"PROPIO",f1:46273,f2:46279,fc:46257,i1:"CONVENCIONAL - TOPO 6 SURCO",i2:"TRIPLE",lt:219,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1392-190",za:"7H1"},{a1:12.5,a2:12.5,ar:12.5,c1:"FRIABLE",c2:"FRIABLE",d1:14,d2:24,e1:"PROPIO",e2:"PROPIO",f1:46267,f2:46277,fc:46253,i1:"MINI TANDEM",i2:"TRIPLE",lt:222,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1392-220",za:"14H2"},{a1:14.78,a2:14.78,ar:14.78,c1:"FRIABLE",c2:"FRIABLE",d1:21,d2:37,e1:"PROPIO",e2:"PROPIO",f1:46260,f2:46276,fc:46239,i1:"TANDEM",i2:"TRIPLE",lt:617,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1337-170",za:"10H2"},{a1:7.85,ar:7.85,c1:"FRIABLE",d1:23,e1:"PROPIO",f1:46262,fc:46239,i1:"MODIFICADO 4 VÁSTAGOS",lt:605,o1:"NORMAL",p1:0,s:"1337-050",za:"5H2"},{a1:13.2,a2:13.2,ar:13.2,c1:"FRIABLE",c2:"FRIABLE",d1:16,d2:24,e1:"PROPIO",e2:"PROPIO",f1:46270,f2:46278,fc:46254,i1:"TANDEM",i2:"TRIPLE",lt:230,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1392-300",za:"14H2"},{a1:3.93,a2:3.93,ar:3.93,c1:"FRIABLE",c2:"FRIABLE",d1:19,d2:28,e1:"PROPIO",e2:"PROPIO",f1:46268,f2:46277,fc:46249,i1:"TANDEM",i2:"TRIPLE",lt:280,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-800",za:"5H2"},{a1:11.87,ar:11.87,c1:"FRIABLE",d1:13,e1:"PROPIO",f1:46265,fc:46252,i1:"MODIFICADO 4 VÁSTAGOS",lt:273,o1:"IDEAL",p1:0,s:"1395-730",za:"11H0"},{a1:9.68,a2:9.68,ar:9.68,c1:"FRIABLE",c2:"FRIABLE",d1:11,d2:28,e1:"PROPIO",e2:"PROPIO",f1:46263,f2:46280,fc:46252,i1:"TANDEM",i2:"TRIPLE",lt:"325A",o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1581-333",za:"6H1"},{a1:6.84,ar:6.84,c1:"FRIABLE",d1:15,e1:"PROPIO",f1:46262,fc:46247,i1:"TRIPLE",lt:305,o1:"IDEAL",p1:0,s:"1580-305",za:"14H1"},{a1:6.06,ar:6.06,c1:"FRIABLE",d1:13,e1:"PROPIO",f1:46265,fc:46252,i1:"MODIFICADO 4 VÁSTAGOS",lt:"248A",o1:"IDEAL",p1:0,s:"1396-481",za:"30H1"},{a1:8.6,a2:8.6,ar:8.6,c1:"FRIABLE",c2:"FRIABLE",d1:17,d2:26,e1:"PROPIO",e2:"PROPIO",f1:46268,f2:46277,fc:46251,i1:"TANDEM",i2:"TRIPLE",lt:284,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-840",za:"6H2"},{a1:11.76,ar:11.76,c1:"FRIABLE",d1:11,e1:"PROPIO",f1:46267,fc:46256,i1:"MODIFICADO 4 VÁSTAGOS",lt:223,o1:"IDEAL",p1:0,s:"1392-230",za:"7H1"},{a1:4.87,a2:4.87,ar:4.87,c1:"FRIABLE",c2:"FRIABLE",d1:7,d2:16,e1:"PROPIO",e2:"PROPIO",f1:46277,f2:46286,fc:46270,i1:"TANDEM",i2:"TRIPLE",lt:"303A",o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-330",za:"10H3"},{a1:7.67,a2:7.67,ar:7.67,c1:"FRIABLE",c2:"FRIABLE",d1:16,d2:23,e1:"PROPIO",e2:"PROPIO",f1:46272,f2:46279,fc:46256,i1:"TANDEM",i2:"TRIPLE",lt:218,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1392-180",za:"7H1"},{a1:17.41,a2:17.41,ar:17.41,c1:"FRIABLE",c2:"FRIABLE",d1:14,d2:27,e1:"PROPIO",e2:"PROPIO",f1:46267,f2:46280,fc:46253,i1:"TANDEM",i2:"TRIPLE",lt:326,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1581-326",za:"7H0"},{a1:9.59,a2:9.59,ar:9.59,c1:"FRIABLE",c2:"FRIABLE",d1:16,d2:26,e1:"PROPIO",e2:"PROPIO",f1:46273,f2:46283,fc:46257,i1:"TANDEM",i2:"TRIPLE",lt:"321A",o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1581-331",za:"1H1"},{a1:14.23,a2:14.2,ar:14.23,c1:"FRIABLE",c2:"FRIABLE",d1:14,d2:29,e1:"PROPIO",e2:"PROPIO",f1:46268,f2:46283,fc:46254,i1:"TANDEM",i2:"TRIPLE",lt:322,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0.03,s:"1581-322",za:"1H2"},{a1:11.68,a2:11.68,ar:11.68,c1:"FRIABLE",c2:"FRIABLE",d1:15,d2:28,e1:"PROPIO",e2:"PROPIO",f1:46270,f2:46283,fc:46255,i1:"TANDEM",i2:"TRIPLE",lt:321,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1581-321",za:"1H2"},{a1:12.14,a2:12.14,ar:12.14,c1:"FRIABLE",c2:"FRIABLE",d1:15,d2:25,e1:"PROPIO",e2:"PROPIO",f1:46273,f2:46283,fc:46258,i1:"TANDEM",i2:"TRIPLE",lt:"320A",o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1581-319",za:"1H1"},{a1:11.19,a2:11.19,ar:11.19,c1:"FRIABLE",c2:"FRIABLE",d1:13,d2:26,e1:"PROPIO",e2:"PROPIO",f1:46270,f2:46283,fc:46257,i1:"TANDEM",i2:"TRIPLE",lt:320,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1581-320",za:"1H2"},{a1:7.48,ar:7.48,c1:"FRIABLE",d1:10,e1:"PROPIO",f1:46268,fc:46258,i1:"MODIFICADO 4 VÁSTAGOS",lt:228,o1:"IDEAL",p1:0,s:"1392-280",za:"7H1"},{a1:15.42,a2:15.42,ar:15.42,c1:"FRIABLE",c2:"FRIABLE",d1:7,d2:17,e1:"PROPIO",e2:"PROPIO",f1:46276,f2:46286,fc:46269,i1:"TANDEM",i2:"TRIPLE",lt:308,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-308",za:"10H3"},{a1:15.87,a2:15.87,ar:15.87,c1:"FRIABLE",c2:"FRIABLE",d1:14,d2:23,e1:"PROPIO",e2:"PROPIO",f1:46275,f2:46284,fc:46261,i1:"TANDEM",i2:"TRIPLE",lt:333,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1582-140",za:"5H3"},{a1:13.31,a2:13.31,ar:13.31,c1:"FRIABLE",c2:"FRIABLE",d1:13,d2:22,e1:"PROPIO",e2:"PROPIO",f1:46275,f2:46284,fc:46262,i1:"TANDEM",i2:"TRIPLE",lt:332,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1582-090",za:"5H3"},{a1:4,ar:4,c1:"FRIABLE",d1:13,e1:"PROPIO",f1:46280,fc:46267,i1:"MODIFICADO 4 VÁSTAGOS",lt:240,o1:"IDEAL",p1:0,s:"1394-400",za:"11H0"},{a1:0.82,ar:0.82,c1:"FRIABLE",d1:17,e1:"PROPIO",f1:46284,fc:46267,i1:"MODIFICADO 4 VÁSTAGOS",lt:"283A",o1:"NORMAL",p1:0,s:"1395-832",za:"10H2"},{a1:5.4,a2:5.4,ar:5.4,c1:"FRIABLE",c2:"FRIABLE",d1:8,d2:17,e1:"PROPIO",e2:"PROPIO",f1:46277,f2:46286,fc:46269,i1:"TANDEM",i2:"TRIPLE",lt:"308A",o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-380",za:"10H3"},{a1:3.42,a2:3.42,ar:3.42,c1:"FRIABLE",c2:"FRIABLE",d1:8,d2:17,e1:"PROPIO",e2:"PROPIO",f1:46277,f2:46286,fc:46269,i1:"TANDEM",i2:"TRIPLE",lt:"310A",o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-311",za:"23H0"},{a1:8.04,a2:8.04,ar:8.04,c1:"FRIABLE",c2:"FRIABLE",d1:7,d2:53,e1:"PROPIO",e2:"PROPIO",f1:46278,f2:46324,fc:46271,i1:"TANDEM",i2:"TRIPLE",lt:328,o1:"IDEAL",o2:"TARDIO",p1:0,p2:0,s:"1581-328",za:"4H1"},{a1:17.04,a2:17.04,ar:17.04,c1:"FRIABLE",c2:"FRIABLE",d1:13,d2:18,e1:"PROPIO",e2:"PROPIO",f1:46282,f2:46287,fc:46269,i1:"CONVENCIONAL - TOPO 6 SURCO",i2:"TRIPLE",lt:209,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1105-090",za:"14H2"},{a1:11.06,a2:11.06,ar:11.06,c1:"FRIABLE",c2:"FRIABLE",d1:14,d2:18,e1:"PROPIO",e2:"PROPIO",f1:46283,f2:46287,fc:46269,i1:"CONVENCIONAL - TOPO 6 SURCO",i2:"TRIPLE",lt:212,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1105-120",za:"30H1"},{a1:11.32,a2:11.32,ar:11.32,c1:"FRIABLE",c2:"FRIABLE",d1:12,d2:17,e1:"PROPIO",e2:"PROPIO",f1:46283,f2:46288,fc:46271,i1:"CONVENCIONAL - TOPO 6 SURCO",i2:"TRIPLE",lt:204,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1105-040",za:"5H2"},{a1:9.42,a2:9.42,ar:9.42,c1:"FRIABLE",c2:"FRIABLE",d1:8,d2:17,e1:"PROPIO",e2:"PROPIO",f1:46278,f2:46287,fc:46270,i1:"TANDEM",i2:"TRIPLE",lt:343,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-343",za:"14H1"},{a1:5.03,a2:5.03,ar:5.03,c1:"FRIABLE",c2:"FRIABLE",d1:7,d2:16,e1:"PROPIO",e2:"PROPIO",f1:46275,f2:46284,fc:46268,i1:"TANDEM",i2:"TRIPLE",lt:312,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-040",za:"10H3"},{a1:3.44,a2:3.44,ar:3.44,c1:"FRIABLE",c2:"FRIABLE",d1:7,d2:16,e1:"PROPIO",e2:"PROPIO",f1:46275,f2:46284,fc:46268,i1:"TANDEM",i2:"TRIPLE",lt:"312A",o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-041",za:"10H3"},{a1:8.85,a2:8.85,ar:8.85,c1:"FRIABLE",c2:"FRIABLE",d1:24,d2:39,e1:"PROPIO",e2:"PROPIO",f1:46261,f2:46276,fc:46237,i1:"TANDEM",i2:"TRIPLE",lt:611,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1337-110",za:"6H1"},{a1:14.12,a2:14.12,ar:14.12,c1:"FRIABLE",c2:"FRIABLE",d1:25,d2:40,e1:"PROPIO",e2:"PROPIO",f1:46261,f2:46276,fc:46236,i1:"TANDEM",i2:"TRIPLE",lt:612,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1337-120",za:"6H1"},{a1:7.15,ar:7.15,c1:"FRIABLE",d1:8,e1:"PROPIO",f1:46280,fc:46272,i1:"MODIFICADO 4 VÁSTAGOS",lt:201,o1:"IDEAL",p1:0,s:"1105-010",za:"30H1"},{a1:6.99,a2:6.99,ar:6.99,c1:"FRIABLE",d1:10,d2:16,e1:"PROPIO",e2:"PROPIO",f1:46296,f2:46302,fc:46286,i1:"TANDEM",i2:"TRIPLE",lt:314,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-314",za:"5H3"},{a1:9.93,a2:9.93,ar:9.93,d1:10,d2:16,e1:"PROPIO",e2:"PROPIO",f1:46296,f2:46302,fc:46286,i1:"TANDEM",i2:"TRIPLE",lt:316,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1580-316",za:"10H3"},{a1:18.91,a2:18.91,ar:18.91,d1:13,d2:25,e1:"PROPIO",e2:"RIOCAS",f1:46291,f2:46303,fc:46278,i1:"TANDEM",i2:"TRIPLE",lt:318,o1:"IDEAL",o2:"NORMAL",p1:0,p2:0,s:"1581-318",za:"1H2"},{a1:3.62,a2:3.62,ar:3.62,d1:23,d2:26,e1:"PROPIO",e2:"PROPIO",f1:46300,f2:46303,fc:46277,i1:"TANDEM",i2:"TRIPLE",lt:"322A",o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1581-332",za:"1H2"},{a1:15.36,a2:15.36,ar:15.36,d1:24,d2:27,e1:"PROPIO",e2:"RIOCAS",f1:46300,f2:46303,fc:46276,i1:"TANDEM",i2:"TRIPLE",lt:323,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1581-323",za:"1H2"},{a1:18.42,a2:18.42,ar:18.42,c1:"FRIABLE",d1:8,d2:18,e1:"PROPIO",e2:"PROPIO",f1:46279,f2:46289,fc:46271,i1:"TANDEM",i2:"TRIPLE",lt:324,o1:"IDEAL",o2:"IDEAL",p1:0,p2:0,s:"1581-324",za:"6H1"},{a1:23.66,a2:23.66,ar:23.66,d1:16,d2:20,e1:"PROPIO",e2:"RIOCAS",f1:46297,f2:46301,fc:46281,i1:"TANDEM",i2:"TRIPLE",lt:335,o1:"NORMAL",o2:"IDEAL",p1:0,p2:0,s:"1582-240",za:"5H3"},{a1:14.4,a2:14.4,ar:14.4,d1:21,d2:22,e1:"PROPIO",e2:"RIOCAS",f1:46300,f2:46301,fc:46279,i1:"TANDEM",i2:"TRIPLE",lt:336,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1582-290",za:"10H3"},{a1:7.42,a2:7.42,ar:7.42,c1:"HUMEDO",c2:"FRIABLE",d1:42,d2:48,e1:"PROPIO",e2:"PROPIO",f1:46329,f2:46335,fc:46287,i1:"TANDEM",i2:"TRIPLE",lt:311,o1:"TARDIO",o2:"TARDIO",p1:0,p2:0,s:"1580-050",za:"5H3"},{a1:5.63,a2:5.63,ar:5.63,d1:20,d2:21,e1:"PROPIO",e2:"RIOCAS",f1:46300,f2:46301,fc:46280,i1:"TANDEM",i2:"TRIPLE",lt:"336A",o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1582-291",za:"5H3"},{a1:7.91,a2:7.91,ar:7.91,d1:19,d2:20,e1:"PROPIO",e2:"PROPIO",f1:46301,f2:46302,fc:46282,i1:"TANDEM",i2:"TRIPLE",lt:"339A",o1:"NORMAL",o2:"IDEAL",p1:0,p2:0,s:"1582-431",za:"5H3"},{a1:11.95,a2:11.95,ar:11.95,c1:"HUMEDO",c2:"FRIABLE",d1:21,d2:40,e1:"PROPIO",e2:"PROPIO",f1:46312,f2:46331,fc:46291,i1:"MODIFICADO 4 VÁSTAGOS",i2:"TRIPLE",lt:270,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-700",za:"6H2"},{a1:2.68,ar:2.68,c1:"FRIABLE",d1:22,e1:"PROPIO",f1:46314,fc:46292,i1:"MODIFICADO 4 VÁSTAGOS",lt:267,o1:"NORMAL",p1:0,s:"1395-670",za:"6H2"},{a1:5.87,ar:5.87,c1:"FRIABLE",d1:22,e1:"PROPIO",f1:46314,fc:46292,i1:"MODIFICADO 4 VÁSTAGOS",lt:"267A",o1:"NORMAL",p1:0,s:"1395-671",za:"6H2"},{a1:5.84,ar:5.84,c1:"FRIABLE",d1:21,e1:"PROPIO",f1:46314,fc:46293,i1:"MODIFICADO 4 VÁSTAGOS",lt:266,o1:"NORMAL",p1:0,s:"1395-660",za:"6H2"},{a1:7.54,ar:7.54,c1:"FRIABLE",d1:19,e1:"PROPIO",f1:46313,fc:46294,i1:"MODIFICADO 4 VÁSTAGOS",lt:275,o1:"NORMAL",p1:0,s:"1395-750",za:"6H2"},{a1:12.08,a2:12.08,ar:12.08,c1:"FRIABLE",c2:"FRIABLE",d1:24,d2:35,e1:"PROPIO",e2:"PROPIO",f1:46319,f2:46330,fc:46295,i1:"TANDEM",i2:"TRIPLE",lt:274,o1:"NORMAL",o2:"NORMAL",p1:0,p2:0,s:"1395-740",za:"11H0"},{a1:10.18,a2:10.18,ar:10.18,c1:"FRIABLE",c2:"FRIABLE",d1:47,d2:51,e1:"PROPIO",e2:"PROPIO",f1:46343,f2:46347,fc:46296,i1:"TANDEM",i2:"TRIPLE",lt:254,o1:"TARDIO",o2:"TARDIO",p1:0,p2:0,s:"1396-540",za:"10H2"},{a1:8.91,a2:8.91,ar:8.91,c1:"FRIABLE",c2:"FRIABLE",d1:47,d2:51,e1:"PROPIO",e2:"PROPIO",f1:46343,f2:46347,fc:46296,i1:"TANDEM",i2:"TRIPLE",lt:255,o1:"TARDIO",o2:"TARDIO",p1:0,p2:0,s:"1396-550",za:"6H2"},{a1:9.11,ar:9.11,d1:19,e1:"PROPIO",f1:46316,fc:46297,i1:"MODIFICADO 4 VÁSTAGOS",lt:253,o1:"NORMAL",p1:0,s:"1396-530",za:"6H2"},{a1:9.29,ar:9.29,c1:"HUMEDO",d1:34,e1:"PROPIO",f1:46331,fc:46297,i1:"TANDEM",lt:256,o1:"TARDIO",p1:0,s:"1396-560",za:"6H2"},{a1:1.99,ar:1.99,c1:"FRIABLE",d1:31,e1:"PROPIO",f1:46329,fc:46298,i1:"MODIFICADO 4 VÁSTAGOS",lt:"252A",o1:"TARDIO",p1:0,s:"1396-521",za:"1H1"},{a1:1.88,ar:1.88,d1:17,e1:"PROPIO",f1:46315,fc:46298,i1:"MODIFICADO 4 VÁSTAGOS",lt:247,o1:"NORMAL",p1:0,s:"1396-470",za:"30H1"},{a1:13.01,a2:13.01,ar:13.01,c1:"FRIABLE",c2:"FRIABLE",d1:20,d2:44,e1:"PROPIO",e2:"PROPIO",f1:46319,f2:46343,fc:46299,i1:"TANDEM",i2:"TRIPLE",lt:244,o1:"NORMAL",o2:"TARDIO",p1:0,p2:0,s:"1396-440",za:"11H0"},{a1:6.02,ar:6.02,c1:"FRIABLE",d1:16,e1:"PROPIO",f1:46315,fc:46299,i1:"MODIFICADO 4 VÁSTAGOS",lt:248,o1:"NORMAL",p1:0,s:"1396-480",za:"30H1"},{a1:4.42,a2:4.42,ar:4.42,c1:"FRIABLE",c2:"FRIABLE",d1:30,d2:41,e1:"PROPIO",e2:"PROPIO",f1:46330,f2:46341,fc:46300,i1:"TANDEM",i2:"TRIPLE",lt:265,o1:"NORMAL",o2:"TARDIO",p1:0,p2:0,s:"1395-650",za:"11H0"},{a1:6.11,a2:6.11,ar:6.11,c1:"FRIABLE",c2:"FRIABLE",d1:29,d2:41,e1:"PROPIO",e2:"PROPIO",f1:46329,f2:46341,fc:46300,i1:"TANDEM",i2:"TRIPLE",lt:264,o1:"NORMAL",o2:"TARDIO",p1:0,p2:0,s:"1395-640",za:"11H0"},{a1:10.77,a2:10.77,ar:10.77,c1:"FRIABLE",c2:"FRIABLE",d1:43,d2:45,e1:"PROPIO",e2:"PROPIO",f1:46344,f2:46346,fc:46301,i1:"TANDEM",i2:"TRIPLE",lt:277,o1:"TARDIO",o2:"TARDIO",p1:0,p2:0,s:"1395-770",za:"10H2"},{a1:11.24,a2:11.24,ar:11.24,c1:"FRIABLE",c2:"FRIABLE",d1:42,d2:44,e1:"PROPIO",e2:"PROPIO",f1:46344,f2:46346,fc:46302,i1:"TANDEM",i2:"TRIPLE",lt:278,o1:"TARDIO",o2:"TARDIO",p1:0,p2:0,s:"1395-780",za:"10H2"},{a1:20.4,ar:20.4,c1:"FRIABLE",d1:12,e1:"PROPIO",f1:46355,fc:46343,i1:"TOPO",i2:"TRIPLE",lt:272,o1:"IDEAL",p1:0,p2:20.4,s:"1393-720",za:"7H1"},{a1:19.83,ar:19.83,c1:"FRIABLE",d1:11,e1:"PROPIO",f1:46353,fc:46342,i1:"TOPO",i2:"TRIPLE",lt:271,o1:"IDEAL",p1:0,p2:19.83,s:"1393-710",za:"7H1"},{ar:15.97,c1:"FRIABLE",d1:6,e1:"PROPIO",f1:46356,fc:46350,i1:"TOPO",i2:"TRIPLE",lt:287,o1:"IDEAL",p1:15.97,p2:15.97,s:"1137-870",za:"23H0"},{ar:4.03,d1:0,fc:46355,i1:"POR DEFINIR",lt:217,p1:4.03,s:"1392-170",za:"7H1"},{a1:16.7,ar:16.7,c1:"FRIABLE",d1:8,e1:"RIOCAS",f1:46355,fc:46347,i1:"TANDEM",i2:"TRIPLE",lt:302,o1:"IDEAL",p1:0,p2:16.7,s:"1580-302",za:"10H3"}];
+var FERT=[{ar:12.33,au:12.33,cs:"FRIABLE",d2:0,du:59,eu:"PROPIO",fc:46011,fu:46070,lt:216,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1397-160",ti:"PLANTILLA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:6.91,au:6.91,cs:"FRIABLE",d2:0,du:53,eu:"PROPIO",fc:46030,fu:46083,lt:285,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1395-850",ti:"PLANTILLA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:6.52,au:6.52,cs:"FRIABLE",d2:0,du:26,eu:"PROPIO",fc:46054,fu:46080,lt:"613A",nv:"UNICA",ou:"IDEAL",p2:0,pu:0,ti:"SOCA",tp:"GRANULADA",za:"11HO",zn:"Zona Norte"},{ar:11.15,au:11.15,cs:"FRIABLE",d2:0,du:46,eu:"PROPIO",fc:46054,fu:46100,lt:613,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1337-130",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:10.37,au:10.37,cs:"FRIABLE",d2:0,du:32,eu:"PROPIO",fc:46054,fu:46086,lt:618,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1337-180",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:6.95,au:6.95,cs:"FRIABLE",d2:0,du:45,eu:"PROPIO",fc:46056,fu:46101,lt:342,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1580-342",ti:"SOCA",tp:"GRANULADA",za:"23H0",zn:"Zona Norte"},{ar:3.01,au:3.01,cs:"FRIABLE",d2:0,du:44,eu:"PROPIO",fc:46057,fu:46101,lt:310,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1580-310",ti:"SOCA",tp:"GRANULADA",za:"23H0",zn:"Zona Norte"},{ar:1,au:1,cs:"FRIABLE",d2:0,du:33,eu:"PROPIO",fc:46062,fu:46095,lt:257,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1396-570",ti:"SOCA",tp:"GRANULADA",za:"1H1",zn:"Zona Norte"},{a2:3.32,ar:3.32,au:3.32,cs:"FRIABLE",d2:109,du:30,e2:"PROPIO",eu:"PROPIO",f2:46172,fc:46063,fu:46093,lt:"284A",nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1395-841",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{a2:7.75,ar:7.75,au:7.75,cs:"FRIABLE",d2:107,du:34,e2:"PROPIO",eu:"PROPIO",f2:46170,fc:46063,fu:46097,lt:258,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1395-580",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{a2:8.02,ar:8.02,au:8.02,cs:"FRIABLE",d2:107,du:34,e2:"PROPIO",eu:"PROPIO",f2:46170,fc:46063,fu:46097,lt:259,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1395-590",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{a2:7.9,ar:7.9,au:7.9,cs:"FRIABLE",d2:105,du:34,e2:"PROPIO",eu:"PROPIO",f2:46168,fc:46063,fu:46097,lt:260,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1395-600",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{a2:4.56,ar:4.56,au:4.56,cs:"FRIABLE",d2:118,du:29,e2:"PROPIO",eu:"PROPIO",f2:46182,fc:46064,fu:46093,lt:"251A",nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1396-511",ti:"SOCA",tp:"GRANULADA",za:"30H1",zn:"Zona Norte"},{a2:0.91,ar:0.91,au:0.91,cs:"FRIABLE",d2:108,du:34,e2:"PROPIO",eu:"PROPIO",f2:46172,fc:46064,fu:46098,lt:"252B",nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1396-520",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{a2:3.58,ar:3.58,au:3.58,cs:"FRIABLE",d2:106,du:32,e2:"PROPIO",eu:"PROPIO",f2:46172,fc:46066,fu:46098,lt:"245A",nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1396-452",ti:"SOCA",tp:"GRANULADA",za:"15H1",zn:"Zona Norte"},{a2:7.96,ar:7.96,au:7.96,cs:"FRIABLE",d2:107,du:31,e2:"PROPIO",eu:"PROPIO",f2:46174,fc:46067,fu:46098,lt:224,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1392-240",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{a2:8.84,ar:8.84,au:8.84,cs:"FRIABLE",d2:99,du:34,e2:"PROPIO",eu:"PROPIO",f2:46167,fc:46068,fu:46102,lt:225,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1392-250",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{a2:18.12,ar:18.12,au:18.12,cs:"FRIABLE",d2:98,du:28,e2:"PROPIO",eu:"PROPIO",f2:46169,fc:46071,fu:46099,lt:208,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1105-080",ti:"SOCA",tp:"GRANULADA",za:"30H1",zn:"Zona Norte"},{ar:19.49,au:19.49,cs:"FRIABLE",d2:0,du:44,eu:"PROPIO",fc:46074,fu:46118,lt:211,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1105-110",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:11.44,au:11.44,cs:"FRIABLE",d2:0,du:45,eu:"PROPIO",fc:46074,fu:46119,lt:232,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1390-320",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:11.96,au:11.96,cs:"FRIABLE",d2:0,du:43,eu:"PROPIO",fc:46076,fu:46119,lt:231,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1390-310",ti:"SOCA",tp:"GRANULADA",za:"5H2",zn:"Zona Norte"},{a2:6.71,ar:6.71,au:6.71,cs:"FRIABLE",d2:96,du:42,e2:"PROPIO",eu:"PROPIO",f2:46175,fc:46079,fu:46121,lt:203,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1105-030",ti:"SOCA",tp:"GRANULADA",za:"5H2",zn:"Zona Norte"},{ar:4.59,au:4.59,cs:"FRIABLE",d2:0,du:61,eu:"PROPIO",fc:46080,fu:46141,lt:301,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1580-301",ti:"PLANTILLA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{a2:9.65,ar:9.65,au:9.65,cs:"FRIABLE",d2:92,du:33,e2:"PROPIO",eu:"PROPIO",f2:46179,fc:46087,fu:46120,lt:206,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1105-060",ti:"SOCA",tp:"GRANULADA",za:"5H2",zn:"Zona Norte"},{a2:10.98,ar:10.98,au:10.98,cs:"FRIABLE",d2:97,du:32,e2:"PROPIO",eu:"PROPIO",f2:46185,fc:46088,fu:46120,lt:207,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1105-070",ti:"SOCA",tp:"GRANULADA",za:"5H2",zn:"Zona Norte"},{a2:17.49,ar:17.49,au:17.49,cs:"FRIABLE",d2:92,du:35,e2:"PROPIO",eu:"PROPIO",f2:46198,fc:46106,fu:46141,lt:309,nv:"FRACCIONADA",o2:"TARDIO",ou:"IDEAL",p2:0,pu:0,s:"1580-309",ti:"SOCA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{ar:14.49,au:14.49,cs:"HUMEDO",d2:0,du:51,eu:"PROPIO",fc:46108,fu:46159,lt:327,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1581-327",ti:"SOCA",tp:"GRANULADA",za:"7H0",zn:"Zona Norte"},{ar:5.5,au:5.5,cs:"FRIABLE",d2:0,du:40,eu:"PROPIO",fc:46134,fu:46174,lt:238,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1394-380",ti:"SOCA",tp:"GRANULADA",za:"30H1",zn:"Zona Norte"},{ar:5.27,au:5.27,cs:"FRIABLE",d2:0,du:49,eu:"PROPIO",fc:46135,fu:46184,lt:269,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-690",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:13.6,au:13.6,cs:"FRIABLE",d2:0,du:39,eu:"PROPIO",fc:46136,fu:46175,lt:241,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1394-410",ti:"SOCA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:5.62,au:5.62,cs:"FRIABLE",d2:0,du:38,eu:"PROPIO",fc:46136,fu:46174,lt:"242A",nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1394-421",ti:"SOCA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:7.69,au:7.69,cs:"FRIABLE",d2:0,du:55,eu:"PROPIO",fc:46136,fu:46191,lt:261,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-610",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:8,au:8,cs:"FRIABLE",d2:0,du:58,eu:"PROPIO",fc:46137,fu:46195,lt:262,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-620",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:5.66,au:5.66,cs:"FRIABLE",d2:0,du:39,eu:"PROPIO",fc:46137,fu:46176,lt:242,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1394-420",ti:"SOCA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:7.49,au:7.49,cs:"HUMEDO",d2:0,du:65,eu:"PROPIO",fc:46138,fu:46203,lt:243,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1394-430",ti:"SOCA",tp:"GRANULADA",za:"5H2",zn:"Zona Norte"},{ar:9.08,au:9.08,cs:"FRIABLE",d2:0,du:53,eu:"PROPIO",fc:46139,fu:46192,lt:607,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1337-070",ti:"PLANTILLA",tp:"GRANULADA",za:"6H1",zn:"Zona Norte"},{ar:11.69,au:11.69,cs:"FRIABLE",d2:0,du:50,eu:"PROPIO",fc:46140,fu:46190,lt:229,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1392-290",ti:"SOCA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:3.86,au:3.86,cs:"FRIABLE",d2:0,du:49,eu:"PROPIO",fc:46140,fu:46189,lt:"225A",nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1392-251",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:9.2,au:9.2,cs:"FRIABLE",d2:0,du:60,eu:"PROPIO",fc:46151,fu:46211,lt:227,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1392-270",ti:"PLANTILLA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:15.49,au:15.49,cs:"FRIABLE",d2:0,du:55,eu:"PROPIO",fc:46165,fu:46220,lt:276,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1395-760",ti:"PLANTILLA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:5.92,au:5.92,cs:"FRIABLE",d2:0,du:45,eu:"PROPIO",fc:46167,fu:46212,lt:604,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1337-040",ti:"SOCA",tp:"GRANULADA",za:"5H2",zn:"Zona Norte"},{ar:2.74,au:2.74,cs:"FRIABLE",d2:0,du:45,eu:"PROPIO",fc:46167,fu:46212,lt:610,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1337-100",ti:"SOCA",tp:"GRANULADA",za:"6H1",zn:"Zona Norte"},{ar:1.83,au:1.83,cs:"FRIABLE",d2:0,du:43,eu:"PROPIO",fc:46170,fu:46213,lt:329,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1582-329",ti:"SOCA",tp:"GRANULADA",za:"7H0",zn:"Zona Norte"},{ar:16.88,au:16.88,cs:"FRIABLE",d2:0,du:43,eu:"PROPIO",fc:46170,fu:46213,lt:"317U",nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1581-317",ti:"SOCA",tp:"GRANULADA",za:"1H2",zn:"Zona Norte"},{ar:8.6,au:8.6,cs:"FRIABLE",d2:0,du:52,eu:"PROPIO",fc:46172,fu:46224,lt:220,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1392-200",ti:"PLANTILLA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:14.69,au:14.69,cs:"FRIABLE",d2:0,du:34,eu:"PROPIO",fc:46193,fu:46227,lt:202,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1105-020",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:4.69,au:4.69,cs:"FRIABLE",d2:0,du:53,eu:"PROPIO",fc:46181,fu:46234,lt:307,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1580-307",ti:"SOCA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{a2:4.43,ar:4.43,au:4.43,cs:"FRIABLE",d2:142,du:65,e2:"PROPIO",eu:"PROPIO",f2:46335,fc:46193,fu:46258,lt:303,nv:"FRACCIONADA",o2:"TARDIO",ou:"NORMAL",p2:0,pu:0,s:"1580-303",ti:"PLANTILLA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:9.08,au:9.08,cs:"FRIABLE",d2:0,du:37,eu:"PROPIO",fc:46201,fu:46238,lt:325,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1581-325",ti:"SOCA",tp:"GRANULADA",za:"6H1",zn:"Zona Norte"},{ar:8.47,au:8.47,cs:"FRIABLE",d2:0,du:32,eu:"PROPIO",fc:46202,fu:46234,lt:307,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1580-307",ti:"SOCA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{ar:12.33,au:12.33,cs:"FRIABLE",d2:0,du:49,eu:"PROPIO",fc:46205,fu:46254,lt:250,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1396-500",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:3.36,au:3.36,cs:"FRIABLE",d2:0,du:49,eu:"PROPIO",fc:46205,fu:46254,lt:246,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1396-460",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:17.34,au:17.34,cs:"FRIABLE",d2:0,du:55,eu:"PROPIO",fc:46207,fu:46262,lt:340,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1582-080",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:10.59,au:10.59,cs:"FRIABLE",d2:0,du:41,eu:"PROPIO",fc:46207,fu:46248,lt:252,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1396-522",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:8.76,au:8.76,cs:"FRIABLE",d2:0,du:63,eu:"PROPIO",fc:46209,fu:46272,lt:"341A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1582-342",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:8.78,au:8.78,cs:"FRIABLE",d2:0,du:63,eu:"PROPIO",fc:46210,fu:46273,lt:341,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1582-341",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:7.65,au:7.65,cs:"FRIABLE",d2:0,du:70,eu:"PROPIO",fc:46210,fu:46280,lt:"328A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-281",ti:"SOCA",tp:"GRANULADA",za:"4H1",zn:"Zona Norte"},{ar:16.18,au:16.18,cs:"FRIABLE",d2:0,du:55,eu:"PROPIO",fc:46210,fu:46265,lt:331,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1582-040",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:8.62,au:8.62,cs:"FRIABLE",d2:0,du:59,eu:"PROPIO",fc:46209,fu:46268,lt:304,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1580-304",ti:"PLANTILLA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:5.93,au:5.93,cs:"FRIABLE",d2:0,du:44,eu:"PROPIO",fc:46216,fu:46260,lt:313,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1580-313",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:9.13,au:9.13,cs:"FRIABLE",d2:0,du:48,eu:"PROPIO",fc:46215,fu:46263,lt:235,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1390-350",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:7.35,au:7.35,cs:"FRIABLE",d2:0,du:39,eu:"PROPIO",fc:46214,fu:46253,lt:268,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1395-680",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:7.91,au:7.91,cs:"FRIABLE",d2:0,du:67,eu:"PROPIO",fc:46213,fu:46280,lt:339,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1582-430",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:6.24,au:6.24,cs:"FRIABLE",d2:0,du:47,eu:"PROPIO",fc:46212,fu:46259,lt:317,nv:"FRACCIONADA",ou:"NORMAL",p2:6.24,pu:0,s:"1580-318",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:3,au:3,cs:"FRIABLE",d2:0,du:63,eu:"PROPIO",fc:46212,fu:46275,lt:327,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-327",ti:"SOCA",tp:"GRANULADA",za:"7H0",zn:"Zona Norte"},{ar:9.3,au:9.3,cs:"FRIABLE",d2:0,du:50,eu:"PROPIO",fc:46216,fu:46266,lt:233,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1390-330",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:8.04,au:8.04,cs:"FRIABLE",d2:0,du:48,eu:"PROPIO",fc:46217,fu:46265,lt:234,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1390-340",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:13,au:13,cs:"FRIABLE",d2:0,du:68,eu:"PROPIO",fc:46214,fu:46282,lt:283,nv:"FRACCIONADA",ou:"NORMAL",p2:13,pu:0,s:"1395-830",ti:"PLANTILLA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:8.81,au:8.81,cs:"FRIABLE",d2:0,du:50,eu:"PROPIO",fc:46223,fu:46273,lt:606,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1337-060",ti:"SOCA",tp:"GRANULADA",za:"6H1",zn:"Zona Norte"},{ar:6.29,au:6.29,d2:0,du:59,eu:"PROPIO",fc:46232,fu:46291,lt:"332A",nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1582-091",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:6.06,au:6.06,d2:0,du:48,eu:"PROPIO",fc:46252,fu:46300,lt:"248A",nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1396-481",ti:"SOCA",tp:"GRANULADA",za:"30H1",zn:"Zona Norte"},{ar:4.38,au:4.38,cs:"FRIABLE",d2:0,du:39,eu:"PROPIO",fc:46233,fu:46272,lt:622,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1337-220",ti:"SOCA",tp:"GRANULADA",za:"23H0",zn:"Zona Norte"},{ar:11.87,au:11.87,d2:0,du:48,eu:"PROPIO",fc:46252,fu:46300,lt:273,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-730",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:3.93,au:3.93,d2:0,du:51,eu:"PROPIO",fc:46249,fu:46300,lt:280,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-800",ti:"SOCA",tp:"GRANULADA",za:"5H2",zn:"Zona Norte"},{ar:8.6,au:8.6,d2:0,du:50,eu:"PROPIO",fc:46251,fu:46301,lt:284,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-840",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:8.85,au:8.85,d2:0,du:65,eu:"PROPIO",fc:46237,fu:46302,lt:611,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1337-110",ti:"SOCA",tp:"GRANULADA",za:"6H1",zn:"Zona Norte"},{ar:14.12,au:14.12,d2:0,du:66,eu:"PROPIO",fc:46236,fu:46302,lt:612,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1337-120",ti:"SOCA",tp:"GRANULADA",za:"6H1",zn:"Zona Norte"},{ar:11.41,au:11.41,d2:0,du:80,eu:"PROPIO",fc:46234,fu:46314,lt:615,nv:"FRACCIONADA",ou:"TARDIO",p2:11.41,pu:0,s:"1337-150",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:11.03,au:11.03,d2:0,du:80,eu:"PROPIO",fc:46234,fu:46314,lt:616,nv:"FRACCIONADA",ou:"TARDIO",p2:11.03,pu:0,s:"1337-160",ti:"SOCA",tp:"GRANULADA",za:"1H1",zn:"Zona Norte"},{ar:7.85,au:7.85,cs:"FRIABLE",d2:0,du:87,eu:"PROPIO",fc:46239,fu:46326,lt:605,nv:"FRACCIONADA",ou:"TARDIO",p2:7.85,pu:0,s:"1337-050",ti:"SOCA",tp:"GRANULADA MANUAL",za:"5H2",zn:"Zona Norte"},{ar:14.78,au:14.78,d2:0,du:76,eu:"PROPIO",fc:46239,fu:46315,lt:617,nv:"FRACCIONADA",ou:"TARDIO",p2:14.78,pu:0,s:"1337-170",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:4.97,au:4.97,d2:0,du:64,eu:"PROPIO",fc:46233,fu:46297,lt:619,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1337-190",ti:"SOCA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{ar:6.47,au:6.47,d2:0,du:65,eu:"PROPIO",fc:46232,fu:46297,lt:620,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1337-200",ti:"SOCA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{ar:9.68,au:9.68,d2:0,du:58,eu:"PROPIO",fc:46252,fu:46310,lt:"325A",nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1581-333",ti:"SOCA",tp:"GRANULADA",za:"6H1",zn:"Zona Norte"},{ar:6.84,au:6.84,cs:"FRIABLE",d2:0,du:75,eu:"PROPIO",fc:46247,fu:46322,lt:305,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1580-305",ti:"SOCA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{ar:5.24,au:5.24,d2:0,du:65,eu:"PROPIO",fc:46232,fu:46297,lt:621,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1337-210",ti:"SOCA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{ar:12.5,au:12.5,cs:"FRIABLE",d2:0,du:74,eu:"PROPIO",fc:46253,fu:46327,lt:222,nv:"FRACCIONADA",ou:"TARDIO",p2:12.5,pu:0,s:"1392-220",ti:"SOCA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:11.76,au:11.76,cs:"FRIABLE",d2:0,du:72,eu:"PROPIO",fc:46256,fu:46328,lt:223,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1392-230",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:13.2,au:13.2,cs:"FRIABLE",d2:0,du:74,eu:"PROPIO",fc:46254,fu:46328,lt:230,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1392-300",ti:"SOCA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:7.67,au:7.67,cs:"FRIABLE",d2:0,du:63,eu:"PROPIO",fc:46256,fu:46319,lt:218,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1392-180",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:17.41,au:17.41,cs:"FRIABLE",d2:0,du:78,eu:"PROPIO",fc:46253,fu:46331,lt:326,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-326",ti:"SOCA",tp:"GRANULADA",za:"7H0",zn:"Zona Norte"},{ar:9.59,au:9.59,cs:"FRIABLE",d2:0,du:83,eu:"PROPIO",fc:46257,fu:46340,lt:"321A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-331",ti:"SOCA",tp:"GRANULADA",za:"1H1",zn:"Zona Norte"},{ar:14.23,au:14.23,cs:"FRIABLE",d2:0,du:69,eu:"PROPIO",fc:46254,fu:46323,lt:322,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-322",ti:"SOCA",tp:"GRANULADA",za:"1H2",zn:"Zona Norte"},{ar:11.68,au:11.68,cs:"FRIABLE",d2:0,du:89,eu:"PROPIO",fc:46255,fu:46344,lt:321,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-321",ti:"SOCA",tp:"GRANULADA",za:"1H2",zn:"Zona Norte"},{ar:12.14,au:12.14,cs:"FRIABLE",d2:0,du:65,eu:"PROPIO",fc:46258,fu:46323,lt:"320A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-319",ti:"SOCA",tp:"GRANULADA",za:"1H1",zn:"Zona Norte"},{ar:11.19,au:11.19,cs:"FRIABLE",d2:0,du:66,eu:"PROPIO",fc:46257,fu:46323,lt:320,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-320",ti:"SOCA",tp:"GRANULADA",za:"1H2",zn:"Zona Norte"},{ar:7.48,au:7.48,cs:"FRIABLE",d2:0,du:70,eu:"PROPIO",fc:46258,fu:46328,lt:228,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1392-280",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:8.46,au:8.46,cs:"FRIABLE",d2:0,du:71,eu:"PROPIO",fc:46257,fu:46328,lt:219,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1392-190",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:15.87,au:15.87,d2:0,du:43,eu:"PROPIO",fc:46261,fu:46304,lt:333,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1582-140",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:13.31,au:13.31,d2:0,du:42,eu:"PROPIO",fc:46262,fu:46304,lt:332,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1582-090",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:4,au:4,cs:"FRIABLE",d2:0,du:49,eu:"PROPIO",fc:46267,fu:46316,lt:240,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1394-400",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:0.82,au:0.82,cs:"FRIABLE",d2:0,du:49,eu:"PROPIO",fc:46267,fu:46316,lt:"283A",nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-832",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:5.4,au:5.4,cs:"FRIABLE",d2:0,du:77,eu:"PROPIO",fc:46269,fu:46346,lt:"308A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1580-380",ti:"SOCA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:15.42,au:15.42,cs:"FRIABLE",d2:0,du:77,eu:"PROPIO",fc:46269,fu:46346,lt:308,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1580-308",ti:"SOCA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:8.04,au:8.04,d2:0,du:73,eu:"PROPIO",fc:46271,fu:46344,lt:328,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-328",ti:"SOCA",tp:"GRANULADA",za:"4H1",zn:"Zona Norte"},{ar:17.04,au:17.04,cs:"FRIABLE",d2:0,du:58,eu:"PROPIO",fc:46269,fu:46327,lt:209,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1105-090",ti:"SOCA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:11.06,au:11.06,cs:"FRIABLE",d2:0,du:59,eu:"PROPIO",fc:46269,fu:46328,lt:212,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1105-120",ti:"SOCA",tp:"GRANULADA",za:"30H1",zn:"Zona Norte"},{ar:11.32,au:11.32,cs:"FRIABLE",d2:0,du:56,eu:"PROPIO",fc:46271,fu:46327,lt:204,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1105-040",ti:"SOCA",tp:"GRANULADA",za:"5H2",zn:"Zona Norte"},{ar:3.42,au:3.42,d2:0,du:76,eu:"PROPIO",fc:46269,fu:46345,lt:"310A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1580-311",ti:"SOCA",tp:"GRANULADA",za:"23H0",zn:"Zona Norte"},{ar:5.03,au:5.03,cs:"FRIABLE",d2:0,du:68,eu:"PROPIO",fc:46268,fu:46336,lt:312,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1580-040",ti:"SOCA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:3.44,au:3.44,d2:0,du:76,eu:"PROPIO",fc:46268,fu:46344,lt:"312A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1580-041",ti:"SOCA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:9.42,au:9.42,cs:"FRIABLE",d2:0,du:76,eu:"PROPIO",fc:46270,fu:46346,lt:343,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1580-343",ti:"SOCA",tp:"GRANULADA",za:"14H1",zn:"Zona Norte"},{ar:4.87,au:4.87,d2:0,du:75,eu:"PROPIO",fc:46270,fu:46345,lt:"303A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1580-330",ti:"SOCA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:7.15,au:7.15,cs:"FRIABLE",d2:0,du:45,eu:"PROPIO",fc:46272,fu:46317,lt:201,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1105-010",ti:"SOCA",tp:"GRANULADA",za:"30H1",zn:"Zona Norte"},{ar:18.42,au:18.42,cs:"FRIABLE",d2:0,du:58,eu:"PROPIO",fc:46271,fu:46329,lt:324,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1581-324",ti:"SOCA",tp:"GRANULADA",za:"6H1",zn:"Zona Norte"},{ar:3.62,au:3.62,d2:0,du:67,eu:"PROPIO",fc:46277,fu:46344,lt:"322A",nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-332",ti:"SOCA",tp:"GRANULADA",za:"1H2",zn:"Zona Norte"},{ar:15.36,au:15.36,cs:"FRIABLE",d2:0,du:53,eu:"PROPIO",fc:46276,fu:46329,lt:323,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1581-323",ti:"SOCA",tp:"GRANULADA",za:"1H2",zn:"Zona Norte"},{ar:18.91,au:18.91,cs:"FRIABLE",d2:0,du:65,eu:"PROPIO",fc:46278,fu:46343,lt:318,nv:"UNICA",ou:"TARDIO",p2:0,pu:0,s:"1581-318",ti:"SOCA",tp:"GRANULADA",za:"1H2",zn:"Zona Norte"},{ar:23.66,au:23.66,cs:"FRIABLE",d2:0,du:43,eu:"PROPIO",fc:46281,fu:46324,lt:335,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1582-240",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:14.4,au:14.4,cs:"FRIABLE",d2:0,du:47,eu:"PROPIO",fc:46279,fu:46326,lt:336,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1582-290",ti:"SOCA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:7.91,au:7.91,cs:"FRIABLE",d2:0,du:44,eu:"PROPIO",fc:46282,fu:46326,lt:"339A",nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1582-431",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:5.63,au:5.63,cs:"FRIABLE",d2:0,du:44,eu:"PROPIO",fc:46280,fu:46324,lt:"336A",nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1582-291",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:7.42,au:7.42,d2:0,du:58,eu:"PROPIO",fc:46287,fu:46345,lt:311,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1580-050",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:9.93,au:9.93,cs:"FRIABLE",d2:0,du:59,eu:"PROPIO",fc:46286,fu:46345,lt:316,nv:"FRACCIONADA",ou:"NORMAL",p2:9.93,pu:0,s:"1580-316",ti:"SOCA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:6.99,au:6.99,cs:"FRIABLE",d2:0,du:50,eu:"PROPIO",fc:46286,fu:46336,lt:314,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1580-314",ti:"SOCA",tp:"GRANULADA",za:"5H3",zn:"Zona Norte"},{ar:14,au:14,cs:"FRIABLE",d2:0,du:69,eu:"PROPIO",fc:46270,fu:46339,lt:249,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1396-490",ti:"PLANTILLA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:18.01,au:18.01,cs:"FRIABLE",d2:0,du:62,eu:"PROPIO",fc:46228,fu:46290,lt:306,nv:"FRACCIONADA",ou:"NORMAL",p2:18.01,pu:0,s:"1580-306",ti:"PLANTILLA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"},{ar:11.95,au:11.95,cs:"FRIABLE",d2:0,du:46,eu:"PROPIO",fc:46291,fu:46337,lt:270,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-700",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:2.68,au:2.68,cs:"FRIABLE",d2:0,du:46,eu:"PROPIO",fc:46292,fu:46338,lt:267,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-670",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:5.87,au:5.87,cs:"FRIABLE",d2:0,du:46,eu:"PROPIO",fc:46292,fu:46338,lt:"267A",nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-671",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:5.84,au:5.84,cs:"FRIABLE",d2:0,du:45,eu:"PROPIO",fc:46293,fu:46338,lt:266,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1395-660",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:7.54,au:7.54,cs:"FRIABLE",d2:0,du:44,eu:"PROPIO",fc:46294,fu:46338,lt:275,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1395-750",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:12.08,au:12.08,cs:"FRIABLE",d2:0,du:42,eu:"PROPIO",fc:46295,fu:46337,lt:274,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1395-740",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:10.18,au:10.18,cs:"FRIABLE",d2:0,du:57,eu:"PROPIO",fc:46296,fu:46353,lt:254,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1396-540",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:8.91,au:8.91,cs:"FRIABLE",d2:0,du:57,eu:"PROPIO",fc:46296,fu:46353,lt:255,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1396-550",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:9.11,au:9.11,cs:"FRIABLE",d2:0,du:40,eu:"PROPIO",fc:46297,fu:46337,lt:253,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1396-530",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:9.29,au:9.29,cs:"FRIABLE",d2:0,du:42,eu:"PROPIO",fc:46297,fu:46339,lt:256,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1396-560",ti:"SOCA",tp:"GRANULADA",za:"6H2",zn:"Zona Norte"},{ar:1.99,au:1.99,cs:"FRIABLE",d2:0,du:40,eu:"PROPIO",fc:46298,fu:46338,lt:"252A",nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1396-521",ti:"SOCA",tp:"GRANULADA",za:"1H1",zn:"Zona Norte"},{ar:1.88,au:1.88,cs:"FRIABLE",d2:0,du:40,eu:"PROPIO",fc:46298,fu:46338,lt:247,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1396-470",ti:"SOCA",tp:"GRANULADA",za:"30H1",zn:"Zona Norte"},{ar:13.01,au:13.01,cs:"FRIABLE",d2:0,du:52,eu:"PROPIO",fc:46299,fu:46351,lt:244,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1396-440",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:6.02,au:6.02,cs:"FRIABLE",d2:0,du:39,eu:"PROPIO",fc:46299,fu:46338,lt:248,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1396-480",ti:"SOCA",tp:"GRANULADA",za:"30H1",zn:"Zona Norte"},{ar:4.42,au:4.42,cs:"FRIABLE",d2:0,du:51,eu:"PROPIO",fc:46300,fu:46351,lt:265,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-650",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:6.11,au:6.11,cs:"FRIABLE",d2:0,du:51,eu:"PROPIO",fc:46300,fu:46351,lt:264,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-640",ti:"SOCA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:10.77,au:10.77,cs:"FRIABLE",d2:0,du:51,eu:"PROPIO",fc:46301,fu:46352,lt:277,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-770",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:11.24,au:11.24,cs:"FRIABLE",d2:0,du:50,eu:"PROPIO",fc:46302,fu:46352,lt:278,nv:"UNICA",ou:"NORMAL",p2:0,pu:0,s:"1395-780",ti:"SOCA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:6.06,au:6.06,cs:"FRIABLE",d2:0,du:51,eu:"PROPIO",fc:46303,fu:46354,lt:249,nv:"UNICA",ou:"IDEAL",p2:0,pu:0,s:"1396-490",ti:"PLANTILLA",tp:"GRANULADA",za:"10H2",zn:"Zona Norte"},{ar:19.68,au:19.68,cs:"FRIABLE",d2:0,du:52,eu:"PROPIO",fc:46297,fu:46349,lt:226,nv:"FRACCIONADA",ou:"IDEAL",p2:19.68,pu:0,s:"1392-260",ti:"PLANTILLA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:2.21,d2:0,du:0,fc:46298,lt:"215A",nv:"UNICA",p2:0,pu:2.21,s:"1397-151",ti:"PLANTILLA",tp:"GRANULADA",za:"14H2",zn:"Zona Norte"},{ar:12.22,d2:0,du:0,fc:46303,lt:214,nv:"UNICA",p2:0,pu:12.22,s:"1397-140",ti:"PLANTILLA",tp:"GRANULADA",za:"11H0",zn:"Zona Norte"},{ar:20.4,d2:0,du:0,fc:46343,lt:272,nv:"UNICA",p2:0,pu:20.4,s:"1393-720",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:19.83,d2:0,du:0,fc:46342,lt:271,nv:"UNICA",p2:0,pu:19.83,s:"1393-710",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:15.97,d2:0,du:0,fc:46350,lt:287,nv:"UNICA",p2:0,pu:15.97,s:"1137-870",ti:"SOCA",tp:"GRANULADA",za:"23H0",zn:"Zona Norte"},{ar:4.03,d2:0,du:0,fc:46355,lt:217,nv:"UNICA",p2:0,pu:4.03,s:"1392-170",ti:"SOCA",tp:"GRANULADA",za:"7H1",zn:"Zona Norte"},{ar:16.7,d2:0,du:0,fc:46347,lt:302,nv:"UNICA",p2:0,pu:16.7,s:"1580-302",ti:"SOCA",tp:"GRANULADA",za:"10H3",zn:"Zona Norte"}];
+/* Precipitación: los valores del Excel (pegados, actualizados 21/10/2025) se descartaron por decisión del jefe de zona.
+   Se llenará con la lluvia diaria registrada en la app. */
+var PRECIP=[null,null,null,null,null,null,null,null,null,null,null,null];
+var MESC=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+var D={tab:'rot1', f:{}, corte:[], mes:[], tabla:false};
+var dashEl=document.getElementById('dash'), tipEl=document.getElementById('dtip');
+function nOp(v){v=norm(v||'').toUpperCase().trim(); if(v.indexOf('TARD')===0)return 'TARDIO'; if(v.indexOf('NORMAL')===0)return 'NORMAL'; if(v.indexOf('IDEAL')===0)return 'IDEAL'; return '';}
+function mOf(n){return n?sdate(n).getUTCMonth():-1;}
+function empL(e){return !e?'Sin asignar':(e==='PROPIO'?'Propio (Cavi)':cap(String(e).toLowerCase()));}
+function implL(i){return cap(String(i||'Sin dato').toLowerCase());}
+function liveOp(rk, fc){var r=S.rules[rk]; if(!r||!fc)return ''; var d=HOY-fc; return d<=r[0]?'IDEAL':(d<=r[1]?'NORMAL':'TARDIO');}
+function dashRecs(tab){
+  var out=[];
+  if(tab==='rot1') ROT.forEach(function(r){out.push({s:r.s||('Lote '+r.lt), lt:r.lt, za:r.za, prog:r.ar||0, real:r.a1||0, pend:Math.max(0,r.p1||0), fc:r.fc, f:r.f1, impl:r.i1||'POR DEFINIR', emp:r.e1||'', dias:r.d1, op:nOp(r.o1), suelo:r.c1||'', rk:'rot1'});});
+  else if(tab==='rot2') ROT.forEach(function(r){ if(!(r.i2||r.a2>0||r.p2>0)) return; out.push({s:r.s||('Lote '+r.lt), lt:r.lt, za:r.za, prog:(r.a2||0)+Math.max(0,r.p2||0), real:r.a2||0, pend:Math.max(0,r.p2||0), fc:r.fc, f:r.f2, impl:r.i2||'POR DEFINIR', emp:r.e2||'', dias:r.d2, op:nOp(r.o2), suelo:r.c2||'', rk:'rot2'});});
+  else FERT.forEach(function(r){ var uni=(r.nv||'UNICA')==='UNICA', soca=(r.ti||'SOCA')!=='PLANTILLA';
+    out.push({s:r.s||('Lote '+r.lt), lt:r.lt, za:r.za, prog:r.ar||0, real:(uni?r.au:r.ap)||0, pend:Math.max(0,(uni?r.pu:r.pp)||0), fc:r.fc||null, f:uni?r.fu:r.fp, impl:(r.tp||'GRANULADA')+(uni?'':' · 1ra fracción'), emp:(uni?r.eu:r.ep)||'', dias:uni?r.du:r.dp, op:nOp(uni?r.ou:r.op), suelo:r.cs||'', rk:'fert'+(soca?'SOCA':'PLANTILLA')+'1', tipo:soca?'SOCA':'PLANTILLA'});});
+  out.forEach(function(x){ x.mc=mOf(x.fc); x.ml=x.real>0?mOf(x.f):-1; x.pop=x.pend>0.1?(liveOp(x.rk,x.fc)||'IDEAL'):''; x.grp=x.op==='TARDIO'?'TARDIO':(x.op?'OPORTUNO':''); });
+  return out;
+}
+var DIMS={
+  impl:function(x,v){return x.impl===v;}, emp:function(x,v){return x.emp===v;},
+  op:function(x,v){return x.op===v;}, pop:function(x,v){return x.pop===v;},
+  cell:function(x,v){var p=v.split('|'); return x.suelo===p[0] && x.grp===p[1];}
+};
+function dfilter(recs, except){
+  return recs.filter(function(x){
+    if(D.corte.length && D.corte.indexOf(x.mc)<0) return false;
+    if(except!=='mes' && D.mes.length && D.mes.indexOf(x.ml)<0) return false;
+    for(var k in D.f){ if(k!==except && D.f[k]!=null && !DIMS[k](x,D.f[k])) return false; }
+    return true;
+  });
+}
+function sum(a,k){return a.reduce(function(s,x){return s+(x[k]||0);},0);}
+function pct(a,b){return b>0?a/b*100:0;}
+function pf(v){return v.toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';}
+function donut(p,color,size){size=size||120; var empty=(p==null||isNaN(p)); p=empty?0:p;
+  var sw=Math.max(7,Math.round(size*.12)), r=size/2-sw/2-2, c=2*Math.PI*r, d=Math.max(0,Math.min(100,p))/100*c, fs=Math.round((size-2*sw)*0.34);
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" aria-hidden="true" style="flex:none;display:block"><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="var(--surface-2)" stroke-width="'+sw+'"/>'+
+  (d>0?'<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="'+sw+'" stroke-dasharray="'+d+' '+c+'" transform="rotate(-90 '+size/2+' '+size/2+')" stroke-linecap="butt"/>':'')+
+  '<text x="50%" y="50%" dy=".35em" text-anchor="middle" font-family="Barlow Semi Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="'+fs+'" fill="var(--ink)">'+(empty?'—':Math.round(p)+'%')+'</text></svg>';}
+function sel(k,v){return D.f[k]===v;}
+function anySel(k){return D.f[k]!=null;}
+function tip(t){return ' data-tip="'+esc(t)+'"';}
+function bars(rows, key, total, color){
+  if(!rows.length) return '<div class="dnote">Sin datos con estos filtros.</div>';
+  var mx=Math.max.apply(null, rows.map(function(r){return r.v;}));
+  return '<div class="bars">'+rows.map(function(r){var on=sel(key,r.k), dim=anySel(key)&&!on;
+    return '<button class="brow'+(dim?' dim':'')+'" data-dk="'+key+'" data-dv="'+esc(r.k)+'" aria-pressed="'+on+'"'+tip(r.l+': '+ha(r.v)+' ha ('+pf(pct(r.v,total))+')')+'><span class="bl">'+esc(r.l)+'</span><span class="bt"><i style="width:'+(mx>0?r.v/mx*100:0)+'%;background:'+(color||'var(--dbar)')+'"></i></span><span class="bv"><b>'+ha(r.v)+'</b><small>'+pf(pct(r.v,total))+'</small></span></button>';}).join('')+'</div>';
+}
+function groupBy(recs, key, val){var m={}; recs.forEach(function(x){var k=x[key]||''; m[k]=(m[k]||0)+(x[val]||0);}); return Object.keys(m).map(function(k){return {k:k,v:m[k]};}).filter(function(r){return r.v>0.001;}).sort(function(a,b){return b.v-a.v;});}
+/* Gráficas por mes dibujadas al ancho real del contenedor: el texto siempre queda en 12 px */
+function monthChart(recs, W){
+  W=Math.max(300,Math.round(W||1000)); var narrow=W<620;
+  var real=[0,0,0,0,0,0,0,0,0,0,0,0]; recs.forEach(function(x){ if(x.ml>=0) real[x.ml]+=x.real; });
+  var H=narrow?180:210,pl=narrow?36:46,pr=8,pt=26,pb=28, bw=(W-pl-pr)/12;
+  var mxv=Math.max.apply(null,real), mx=Math.max(50, mxv); var step=mx>400?200:(mx>200?100:50); var top=Math.ceil(mx*1.08/step)*step;
+  var y=function(v){return pt+(H-pt-pb)*(1-v/top);};
+  var mlab=function(i){return narrow?MESC[i].charAt(0):MESC[i];};
+  var g='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Hectáreas realizadas por mes">';
+  g+='<text x="'+(pl-8)+'" y="12" font-size="11" text-anchor="end" fill="var(--ink-3)">ha</text>';
+  for(var t=0;t<=top;t+=step) g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(pl-8)+'" y="'+(y(t)+4)+'" font-size="12" text-anchor="end" fill="var(--ink-3)">'+t.toLocaleString('es-CO')+'</text>';
+  real.forEach(function(v,i){ var w=Math.min(narrow?16:28,bw*0.6), x0=pl+i*bw+(bw-w)/2, on=D.mes.indexOf(i)>=0, dim=D.mes.length&&!on, showLbl=v>0&&(!narrow||v===mxv||on);
+    g+='<g class="mbar" role="button" tabindex="0" aria-pressed="'+on+'" aria-label="'+MESC[i]+': '+ha(v)+' ha" data-dmes="'+i+'"'+tip(MESC[i]+' 2026: '+ha(v)+' ha realizadas')+'><rect x="'+(pl+i*bw)+'" y="'+pt+'" width="'+bw+'" height="'+(H-pt-pb)+'" fill="transparent"/>'+
+      (v>0?'<rect x="'+x0+'" y="'+y(v)+'" width="'+w+'" height="'+Math.max(1,y(0)-y(v))+'" rx="4" fill="var(--leaf)" opacity="'+(dim?0.3:1)+'"/>':'')+
+      (showLbl?'<text x="'+(x0+w/2)+'" y="'+(y(v)-7)+'" font-size="12" font-weight="700" text-anchor="middle" fill="var(--ink-2)">'+Math.round(v).toLocaleString('es-CO')+'</text>':'')+
+      '<text x="'+(pl+i*bw+bw/2)+'" y="'+(H-9)+'" font-size="12" text-anchor="middle" fill="'+(on?'var(--ink)':'var(--ink-3)')+'" font-weight="'+(on?700:400)+'">'+mlab(i)+'</text></g>'; });
+  g+='</svg>';
+  var H2=narrow?150:170, top2=250, y2=function(v){return pt+(H2-pt-pb)*(1-v/top2);};
+  var p='<svg width="'+W+'" height="'+H2+'" viewBox="0 0 '+W+' '+H2+'" role="img" aria-label="Precipitación promedio por mes en milímetros">';
+  p+='<text x="'+(pl-8)+'" y="12" font-size="11" text-anchor="end" fill="var(--ink-3)">mm</text>';
+  [0,100,200].forEach(function(t){p+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y2(t)+'" y2="'+y2(t)+'" stroke="var(--line)"/><text x="'+(pl-8)+'" y="'+(y2(t)+4)+'" font-size="12" text-anchor="end" fill="var(--ink-3)">'+t+'</text>';});
+  var pts=PRECIP.map(function(v,i){return v==null?null:[pl+i*bw+bw/2, y2(v), v, i];}).filter(Boolean);
+  p+='<path d="'+pts.map(function(q,i){return (i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);}).join('')+'" fill="none" stroke="var(--dline)" stroke-width="2" stroke-linejoin="round"/>';
+  pts.forEach(function(q){ var on=D.mes.indexOf(q[3])>=0, dim=D.mes.length&&!on, showLbl=!narrow||on||q[2]===Math.max.apply(null,PRECIP.filter(function(v){return v!=null;}));
+    p+='<g'+tip(MESC[q[3]]+': '+q[2].toLocaleString('es-CO',{maximumFractionDigits:1})+' mm de lluvia')+' opacity="'+(dim?0.35:1)+'"><circle cx="'+q[0]+'" cy="'+q[1]+'" r="14" fill="transparent"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+(on?7:5)+'" fill="var(--dline)" stroke="var(--surface)" stroke-width="2"/>'+
+      (showLbl?'<text x="'+q[0]+'" y="'+(q[1]-12)+'" font-size="12" font-weight="700" text-anchor="middle" fill="var(--ink-2)">'+Math.round(q[2])+'</text>':'')+'</g>'; });
+  MESC.forEach(function(m,i){p+='<text x="'+(pl+i*bw+bw/2)+'" y="'+(H2-9)+'" font-size="12" text-anchor="middle" fill="var(--ink-3)">'+mlab(i)+'</text>';});
+  p+='</svg>';
+  return {bars:g, rain:p};
+}
+function timeline(kind, months){
+  var arr=D[kind];
+  return '<div class="tl">'+MESC.map(function(m,i){var has=months.indexOf(i)>=0, on=arr.indexOf(i)>=0;
+    return '<button class="'+(has?'has':'')+'" data-dtl="'+kind+'" data-dm="'+i+'" aria-pressed="'+on+'" '+(has?'':'disabled')+'>'+m+'</button>';}).join('')+'</div>';
+}
+function renderDash(){
+  var tab=D.tab, all=dashRecs(tab);
+  var base=dfilter(all,null);
+  var prog=sum(base,'prog'), real=sum(base,'real'), pend=sum(base,'pend');
+  var withD=base.filter(function(x){return x.real>0 && x.dias>0;}), avgD=withD.length?withD.reduce(function(s,x){return s+x.dias;},0)/withD.length:0;
+  var contr=base.filter(function(x){return x.real>0 && x.emp && x.emp!=='PROPIO';}), contrHa=sum(contr,'real'), propHa=sum(base.filter(function(x){return x.real>0 && x.emp==='PROPIO';}),'real'), empty=!base.length, nd=function(v){return empty?'—':v;};
+  /* oportunidad (realizado) */
+  var bOp=dfilter(all,'op'), realOp=sum(bOp,'real');
+  var opv={IDEAL:0,NORMAL:0,TARDIO:0}; bOp.forEach(function(x){ if(opv[x.op]!=null) opv[x.op]+=x.real; });
+  /* matriz */
+  var bCell=dfilter(all,'cell'), cellv={};
+  bCell.forEach(function(x){ if(x.real>0 && x.suelo && x.grp){ var k=x.suelo+'|'+x.grp; cellv[k]=(cellv[k]||0)+x.real; } });
+  var rowTot=function(s){return (cellv[s+'|OPORTUNO']||0)+(cellv[s+'|TARDIO']||0);};
+  /* implementos y contratistas */
+  var bImpl=dfilter(all,'impl'), implRows=groupBy(bImpl.filter(function(x){return x.real>0;}),'impl','real').map(function(r){return {k:r.k,l:implL(r.k),v:r.v};});
+  var bEmp=dfilter(all,'emp'), empRows=groupBy(bEmp.filter(function(x){return x.real>0;}),'emp','real').map(function(r){return {k:r.k,l:empL(r.k),v:r.v};});
+  /* pendientes por oportunidad (hoy) */
+  var bPop=dfilter(all,'pop'), popv={IDEAL:0,NORMAL:0,TARDIO:0}; bPop.forEach(function(x){ if(x.pop) popv[x.pop]+=x.pend; }); var pendTot=popv.IDEAL+popv.NORMAL+popv.TARDIO;
+  var mc=monthChart(dfilter(all,'mes'), Math.min(1320,dashEl.clientWidth||1000)-Math.max(32,2*16)-36);
+  var monthsCorte=[], monthsLab=[]; all.forEach(function(x){ if(x.mc>=0&&monthsCorte.indexOf(x.mc)<0)monthsCorte.push(x.mc); if(x.ml>=0&&monthsLab.indexOf(x.ml)<0)monthsLab.push(x.ml); });
+  var r=tab==='fert'?null:S.rules[tab];
+  var params = tab==='fert'
+    ? '<span>Parámetros de oportunidad</span><span class="pi">Soca IDEAL ≤'+S.rules.fertSOCA1[0]+' · Plantilla ≤'+S.rules.fertPLANTILLA1[0]+'</span><span class="pn">NORMAL hasta '+S.rules.fertSOCA1[1]+' / '+S.rules.fertPLANTILLA1[1]+'</span><span class="pt">TARDÍO más de '+S.rules.fertSOCA1[1]+' / '+S.rules.fertPLANTILLA1[1]+'</span>'
+    : '<span>Parámetros de oportunidad</span><span class="pi">IDEAL (≤'+r[0]+')</span><span class="pn">NORMAL ('+(r[0]+1)+'–'+r[1]+')</span><span class="pt">TARDÍO (&gt;'+r[1]+')</span>';
+  var titles={rot1:'Primera labor de roturación', rot2:'Segunda labor de roturación', fert:'Fertilización (única y 1ra fracción)'};
+  var lab={rot1:'Fecha de roturación', rot2:'Fecha de roturación', fert:'Fecha de aplicación'}[tab];
+  var implT={rot1:'Por implemento', rot2:'Por implemento', fert:'Por tipo de fertilización'}[tab];
+  var diasT=tab==='fert'?'Promedio días fertilización':'Promedio días roturación';
+  /* filtros activos */
+  var act=[], names={impl:'Implemento',emp:'Contratista',op:'Oportunidad',pop:'Pendiente',cell:'Suelo y oportunidad'};
+  Object.keys(D.f).forEach(function(k){ if(D.f[k]!=null){ var v=D.f[k]; var lbl=k==='emp'?empL(v):(k==='impl'?implL(v):(k==='cell'?cap(v.replace('|',' · ').toLowerCase()):cap(v.toLowerCase()))); act.push('<button data-drm="'+k+'">'+names[k]+': '+esc(lbl)+' ✕</button>'); } });
+  if(D.corte.length) act.push('<button data-drm="corte">Corte: '+D.corte.map(function(i){return MESC[i];}).join(', ')+' ✕</button>');
+  if(D.mes.length) act.push('<button data-drm="mes">'+lab+': '+D.mes.map(function(i){return MESC[i];}).join(', ')+' ✕</button>');
+  var cell=function(s,g,label){var v=cellv[s+'|'+g]||0, t=rowTot(s), on=sel('cell',s+'|'+g), dim=anySel('cell')&&!on, col=g==='TARDIO'?'var(--bad)':'var(--ok)';
+    return '<button class="cell'+(dim?' dim':'')+'" data-dk="cell" data-dv="'+s+'|'+g+'" aria-pressed="'+on+'"'+tip((s==='FRIABLE'?'Friable':'Húmedo')+' · '+label+': '+ha(v)+' ha ('+pf(pct(v,t))+' del suelo '+(s==='FRIABLE'?'friable':'húmedo')+')')+'>'+donut(t>0?pct(v,t):null,col,76)+'<b>'+ha(v)+' ha</b></button>';};
+  var dcard=function(k,label,col,hint){var on=sel('op',k), dim=anySel('op')&&!on;
+    return '<div class="dc s4"><button class="donutc'+(dim?' dim':'')+'" data-dk="op" data-dv="'+k+'" aria-pressed="'+on+'"'+tip(label+': '+ha(opv[k])+' ha realizadas ('+pf(pct(opv[k],realOp))+')')+'>'+donut(realOp>0?pct(opv[k],realOp):null,col,120)+'<span><span class="dnote">Condición</span><br><b style="font-size:20px"><i class="sw" style="background:'+col+'"></i>'+label+'</b><br><span class="dnote">Hectáreas</span><br><span class="big">'+nd(ha(opv[k]))+'</span><br><span class="dnote">'+hint+'</span></span></button></div>';};
+  var popRow=function(k,label,col){var on=sel('pop',k), dim=anySel('pop')&&!on;
+    return '<button class="brow'+(dim?' dim':'')+'" data-dk="pop" data-dv="'+k+'" aria-pressed="'+on+'"'+tip(label+': '+ha(popv[k])+' ha pendientes')+'><span class="bl"><i class="sw" style="background:'+col+'"></i>'+label+'</span><span class="bt"><i style="width:'+pct(popv[k],pendTot)+'%;background:'+col+'"></i></span><span class="bv"><b>'+ha(popv[k])+'</b><small>'+pf(pct(popv[k],pendTot))+'</small></span></button>';};
+  var rowsT=base.slice().sort(function(a,b){return (b.f||0)-(a.f||0);});
+  var h='<div class="dwrap">'+
+   '<div class="dhead"><div class="dtop"><div class="dtitle">'+ic('tablero',34,2)+'<div><h2>Tablero · '+titles[tab]+'</h2><small>Indicadores operativos · Zona Norte · 2026 · toque una gráfica para filtrar las demás</small></div></div>'+
+     '<button class="dclose" data-dact="close" aria-label="Volver a la app">'+ic('atras',20,2.4)+'<span class="dcl">Volver a la app</span></button></div>'+
+     '<div class="dtop"><div class="dtabs">'+[['rot1','Roturación 1ra labor'],['rot2','Roturación 2da labor'],['fert','Fertilización']].map(function(t){return '<button data-dtab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</div><div class="params">'+params+'</div></div>'+
+     '<button class="ftoggle" data-dact="ftoggle" aria-expanded="'+!!D.fopen+'">'+ic('buscar',18,2.2)+'Filtros'+((act.length||0)?' ('+act.length+')':'')+'</button><div class="slicers'+(D.fopen?' open':'')+'"><div class="slicer"><span>Zona</span><div class="activef"><span class="zchip">Zona Norte</span></div></div>'+
+       '<div class="slicer"><span>Fecha de corte · 2026</span>'+timeline('corte',monthsCorte)+'</div>'+
+       '<div class="slicer"><span>'+lab+' · 2026</span>'+timeline('mes',monthsLab)+'</div>'+
+       (act.length?'<div class="slicer"><span>Filtros activos</span><div class="activef">'+act.join('')+'<button class="clr" data-dact="clear">Quitar todos</button></div></div>':'')+
+     '</div></div>'+
+   (empty?'<div class="dc dnote" role="status" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap">Ningún registro cumple los filtros elegidos. <button class="chip" data-dact="clear">Quitar filtros</button></div>':'')+
+   '<div class="dgrid">'+
+     '<div class="dc s3 kp"><span class="kic">'+ic('tractor',30)+'</span><span><b>'+nd(ha(prog))+'</b><span>Acumulado año (ha programadas)</span></span></div>'+
+     '<div class="dc s3 kp"><span class="kic" style="background:var(--ok-bg);color:var(--ok)">'+ic('check',30,2.4)+'</span><span><b>'+nd(ha(real))+'</b><span>Hectáreas realizadas</span><em>'+nd(pf(pct(real,prog)))+' de lo programado</em><span class="pb"><i style="width:'+Math.min(100,pct(real,prog))+'%;background:var(--ok)"></i></span></span></div>'+
+     '<div class="dc s3 kp"><span class="kic" style="background:var(--warn-bg);color:var(--warn)">'+ic('lista',30)+'</span><span><b>'+nd(ha(pend))+'</b><span>Hectáreas pendientes</span><em>'+nd(pf(pct(pend,prog)))+' de lo programado</em><span class="pb"><i style="width:'+Math.min(100,pct(pend,prog))+'%;background:var(--warn)"></i></span></span></div>'+
+     '<div class="dc s3 kp dark"><span class="kic">'+ic('reloj',30)+'</span><span><b>'+nd(avgD.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1}))+'</b><span>'+diasT+' después del corte</span><em>Propio (Cavi) '+nd(pf(pct(propHa,real)))+' · Contratistas '+nd(pf(pct(contrHa,real)))+'</em></span></div>'+
+     '<div class="dc s4"><h3>Distribución condición de suelo y oportunidad<small>Hectáreas realizadas · el anillo es el % dentro de cada condición de suelo</small></h3>'+
+       '<div class="matrix"><div></div><div class="mh">Oportuno</div><div class="mh">Tardío</div>'+
+       '<div class="mh">Friable</div>'+cell('FRIABLE','OPORTUNO','Oportuno')+cell('FRIABLE','TARDIO','Tardío')+
+       '<div class="mh">Húmedo</div>'+cell('HUMEDO','OPORTUNO','Oportuno')+cell('HUMEDO','TARDIO','Tardío')+'</div></div>'+
+     '<div class="s8" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px">'+
+       dcard('IDEAL','Ideal','var(--ok)', '% del área realizada')+dcard('NORMAL','Normal','var(--warn)','% del área realizada')+dcard('TARDIO','Tardía','var(--bad)','% del área realizada')+
+       '<div class="dc s12"><h3>Oportunidad del área pendiente<small>Calculada hoy, '+fdate(HOY)+', con las reglas vigentes · '+ha(pendTot)+' ha</small></h3><div class="bars">'+popRow('IDEAL','Ideal','var(--ok)')+popRow('NORMAL','Normal','var(--warn)')+popRow('TARDIO','Tardía','var(--bad)')+'</div></div>'+
+     '</div>'+
+     '<div class="dc s6"><h3>Área realizada<small>'+implT+' · hectáreas y porcentaje</small></h3>'+bars(implRows,'impl',sum(implRows,'v'))+'</div>'+
+     '<div class="dc s6"><h3>Área realizada<small>Por contratista · hectáreas y porcentaje</small></h3>'+bars(empRows,'emp',sum(empRows,'v'))+'</div>'+
+     '<div class="dc s12 mchart"><h3>Área realizada por mes<small>Hectáreas realizadas según '+lab.toLowerCase()+' · toque un mes para filtrar</small></h3>'+mc.bars+'<div class="dnote">La precipitación se mostrará aquí cuando se registre la lluvia diaria de los pluviómetros en la app.</div></div>'+
+     '<div class="dc s12"><div class="dchead"><h3>Detalle por suerte<small>'+rowsT.length+(rowsT.length===1?' suerte':' suertes')+' con los filtros actuales</small></h3><button class="chip" data-dact="tabla">'+(D.tabla?'Ocultar detalle':'Ver detalle')+'</button></div>'+
+       (D.tabla?'<div class="tblwrap"><table class="dtable"><thead><tr><th>Suerte</th><th>Lote</th><th>ZA</th><th>Corte</th><th>'+lab+'</th><th>'+(tab==='fert'?'Tipo':'Implemento')+'</th><th>Contratista</th><th class="n">Prog. ha</th><th class="n">Real. ha</th><th class="n">Pend. ha</th><th class="n">Días</th><th>Oportunidad</th><th>Suelo</th></tr></thead><tbody>'+
+         rowsT.map(function(x){var o=x.op||(x.pop?x.pop+' (pend.)':''); return '<tr><td><b>'+esc(x.s)+'</b></td><td>'+esc(x.lt||'')+'</td><td>'+esc(x.za||'')+'</td><td>'+(x.fc?fshort(x.fc):'')+'</td><td>'+(x.f?fshort(x.f):'—')+'</td><td>'+esc(implL(x.impl))+'</td><td>'+esc(empL(x.emp))+'</td><td class="n">'+ha(x.prog)+'</td><td class="n">'+ha(x.real)+'</td><td class="n">'+ha(x.pend)+'</td><td class="n">'+(x.dias||'')+'</td><td>'+esc(cap(o.toLowerCase()))+'</td><td>'+esc(cap(String(x.suelo).toLowerCase()))+'</td></tr>';}).join('')+
+         '</tbody></table></div>':'')+
+     '</div>'+
+   '</div>'+
+   '<div class="dnote">Datos: B.D. Roturación y B.D. Fertilización (libros de control 2026, Zona Norte). En la app real se calcula en vivo desde la base de datos.</div>'+
+  '</div>';
+  var sc=dashEl.scrollTop; dashEl.innerHTML=h; dashEl.scrollTop=sc;
+}
+function openDash(){ dashEl.hidden=false; document.body.style.overflow='hidden'; renderDash(); dashEl.scrollTop=0; }
+function closeDash(){ if(location.hash==='#tablero'){ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){} } dashEl.hidden=true; document.body.style.overflow=''; tipEl.hidden=true; }
+dashEl.addEventListener('click', function(ev){
+  var t=ev.target.closest('[data-dk],[data-dtab],[data-dact],[data-dtl],[data-drm],[data-dmes]'); if(!t) return;
+  ev.stopPropagation();
+  var a;
+  if((a=t.getAttribute('data-dk'))){ var v=t.getAttribute('data-dv'); D.f[a]=(D.f[a]===v?null:v); }
+  else if((a=t.getAttribute('data-dtab'))){ D.tab=a; D.f={}; D.corte=[]; D.mes=[]; }
+  else if((a=t.getAttribute('data-dtl'))){ var m=+t.getAttribute('data-dm'), arr=D[a], i=arr.indexOf(m); if(i>=0)arr.splice(i,1); else arr.push(m); }
+  else if(t.hasAttribute('data-dmes')){ var mm=+t.getAttribute('data-dmes'), j=D.mes.indexOf(mm); if(j>=0)D.mes.splice(j,1); else D.mes=[mm]; }
+  else if((a=t.getAttribute('data-drm'))){ if(a==='corte'||a==='mes') D[a]=[]; else D.f[a]=null; }
+  else if((a=t.getAttribute('data-dact'))){ if(a==='close'){ closeDash(); return; } if(a==='clear'){ D.f={}; D.corte=[]; D.mes=[]; } if(a==='tabla'){ D.tabla=!D.tabla; } if(a==='ftoggle'){ D.fopen=!D.fopen; } }
+  tipEl.hidden=true; renderDash();
+});
+document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && !dashEl.hidden) closeDash(); });
+dashEl.addEventListener('mousemove', function(ev){
+  var t=ev.target.closest('[data-tip]'); if(!t){ tipEl.hidden=true; return; }
+  tipEl.textContent=t.getAttribute('data-tip'); tipEl.hidden=false;
+  var x=ev.clientX+14, y=ev.clientY+14, w=tipEl.offsetWidth, h=tipEl.offsetHeight;
+  if(x+w>window.innerWidth-8) x=ev.clientX-w-14; if(y+h>window.innerHeight-8) y=ev.clientY-h-14;
+  tipEl.style.left=x+'px'; tipEl.style.top=y+'px';
+});
+dashEl.addEventListener('mouseleave', function(){ tipEl.hidden=true; });
+dashEl.addEventListener('keydown', function(e){ if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('[data-dmes]')){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click',{bubbles:true})); } });
+dashEl.addEventListener('focusin', function(e){ var t=e.target.closest('[data-tip]'); if(!t) return; var b=t.getBoundingClientRect(); tipEl.textContent=t.getAttribute('data-tip'); tipEl.hidden=false; tipEl.style.left=Math.max(8,Math.min(b.left, window.innerWidth-tipEl.offsetWidth-8))+'px'; tipEl.style.top=Math.min(b.bottom+6, window.innerHeight-tipEl.offsetHeight-8)+'px'; });
+dashEl.addEventListener('focusout', function(){ tipEl.hidden=true; });
+/* en pantallas táctiles el valor aparece al tocar, durante 2,5 s */
+var tipT; dashEl.addEventListener('pointerdown', function(e){ if(e.pointerType!=='touch') return; var t=e.target.closest('[data-tip]'); if(!t) return;
+  var txt=t.getAttribute('data-tip'); setTimeout(function(){ tipEl.textContent=txt; tipEl.hidden=false; var x=Math.max(8,Math.min(e.clientX-tipEl.offsetWidth/2, window.innerWidth-tipEl.offsetWidth-8)), y=Math.max(8,e.clientY-tipEl.offsetHeight-16); tipEl.style.left=x+'px'; tipEl.style.top=y+'px'; clearTimeout(tipT); tipT=setTimeout(function(){tipEl.hidden=true;},2500); },60); });
+var dashRT; window.addEventListener('resize', function(){ clearTimeout(dashRT); dashRT=setTimeout(function(){ if(!dashEl.hidden) renderDash(); },150); });
+
+render();
+if(S.online) trySync();
+function hashRoute(){ if(location.hash==='#tablero'||location.hash==='#inventario'){ if(!S.user){S.user='u1'; save(); V.screen='inicio'; render();} if(location.hash==='#tablero') openDash(); else if(window.INV) window.INV.open(); } }
+window.CLAPP={me:me};
+window.addEventListener('hashchange', hashRoute);
+setTimeout(hashRoute,0);
+})();
+</script>
+<script src="inventario-datos.js"></script>
+<script src="indicadores-datos.js"></script>
+<script src="inventario.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('Sin modo offline:', e); }); });
+}
+</script>
