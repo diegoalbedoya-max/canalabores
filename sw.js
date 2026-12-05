@@ -1,5 +1,5 @@
-/* CañaLabores · service worker · versión 20261203204754 */
-const CACHE = 'canalabores-20261203204754';
+/* CañaLabores · service worker · versión 20261205105155 */
+const CACHE = 'canalabores-20261205105155';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './iconos/icono-192.png', './iconos/icono-512.png', './iconos/icono-maskable-512.png', './iconos/apple-touch-icon.png',
