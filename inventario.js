@@ -772,13 +772,12 @@ function render(){
   var hdas={}; ROWS.forEach(function(r){if(enAlcance(r)&&(U.zona==='todas'||(U.zona==='norte')===r.norte))hdas[r.v['Hda']]=1;});
   var fo=ST.osa.fecha?fdate(ST.osa.fecha):'sin fecha';
   var h='<div class="inv-head"><h1>Inventario de suertes · Cronológico CAVI<small>'+(window.CLAPP&&window.CLAPP.etiqueta?esc(window.CLAPP.etiqueta())+' · ':'')+'OSA del '+fo+' · '+ROWS.filter(enAlcance).length+(NB?'':' de '+ROWS.length)+' suertes'+(NB?'<span class="inv-red" role="status">'+esc(redTexto())+'</span>':'')+'</small></h1>'+
-    (window.CLAPP&&window.CLAPP.menu?'<button class="inv-btn" data-ia="menu" title="Volver al menú: Inventario o Resumen APS">🏠 <span class="lbl">Menú</span></button>':'')+
     (puede('cargar_osa')?'<button class="inv-btn" data-ia="cargar" title="Cargar el OSA nuevo (.xlsx)">⬆ <span class="lbl">Cargar OSA nuevo</span></button>':'')+
     (puede('cargar_indicadores')?'<button class="inv-btn" data-ia="cargarPdf" title="Cargar el PDF «Indicadores Globales x Suerte»">📈 <span class="lbl">Cargar histórico (PDF)</span></button>':'')+
     (puede('descargar_excel')?'<button class="inv-btn pri" data-ia="excel" title="Descargar el Excel Final">⬇ <span class="lbl">Descargar Final.xlsx</span></button>':'')+
     (puede('administrar_usuarios')?'<button class="inv-btn" data-ia="usuarios" title="Usuarios, roles y grupos de datos">👥 <span class="lbl">Usuarios</span></button>':'')+
     (window.CLAPP&&window.CLAPP.cambiarClave?'<button class="inv-btn" data-ia="miClave" title="Cambiar mi contraseña">🔑 <span class="lbl">Mi contraseña</span></button>':'')+
-    (window.CLAPP&&window.CLAPP.salir?'<button class="inv-btn" data-ia="salir" title="Cambiar de usuario">⎋ <span class="lbl">Salir</span></button>':'')+
+    (window.CLAPP&&window.CLAPP.menu?'<button class="inv-btn" data-ia="menu" title="Volver al menú de aplicaciones">⎋ <span class="lbl">Salir</span></button>':window.CLAPP&&window.CLAPP.salir?'<button class="inv-btn" data-ia="salir" title="Cambiar de usuario">⎋ <span class="lbl">Salir</span></button>':'')+
     (SOLO?'':'<button class="inv-btn" data-ia="cerrar" aria-label="Volver a la app">✕ <span class="lbl">Volver</span></button>')+'</div>'+
     '<div class="inv-tabs" role="group" aria-label="Vista">'+[['lista','☰ Suertes'],['resumen','📊 Resumen y gráficos']].map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+((U.tab||'lista')===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>'+
     '<div class="inv-bar"><div class="inv-search"><span aria-hidden="true">🔍</span><input id="invQ" type="search" placeholder="Buscar suerte, lote, sector, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>'+

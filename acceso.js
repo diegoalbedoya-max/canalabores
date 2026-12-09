@@ -362,7 +362,7 @@ function mostrarMenu(){
     '<button class="acc-op" data-m="riegos"><span class="ic" aria-hidden="true">💧</span><span><b>Programación de riegos</b><small>Balance hídrico · prioridades, reporte por técnico, Excel</small></span></button>'+
     (u.edita?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
     '<div class="acc-row">'+(permiso(u.rol,'administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
-      '<button class="acc-btn" data-m="clave">🔑 Mi contraseña</button><button class="acc-btn" data-m="salir">⎋ Salir</button></div>'+
+      '<button class="acc-btn" data-m="clave">🔑 Mi contraseña</button><button class="acc-btn" data-m="salir" title="Cerrar la sesión y volver a la pantalla de ingreso">⎋ Salir</button></div>'+
   '</div>';
   menu.scrollTop=0;
 }
@@ -497,7 +497,7 @@ adm.addEventListener('click',function(ev){
   if((x=t.getAttribute('data-u'))){ M.irPanel=true; M.temp=null; M.sel=x; M.borrador=JSON.parse(JSON.stringify(user(x))); renderAdmin(); return; }
   if((x=t.getAttribute('data-g'))&&!a){ M.irPanel=true; M.sel=x; M.q=''; M.borrador=JSON.parse(JSON.stringify(grupo(x))); renderAdmin(); return; }
   if(a==='cerrar'){ cerrarAdmin(); return; }
-  if(a==='salir'){ window.CLAPP.salir(); return; }
+  if(a==='salir'){ if(NB){ M.desdeMenu=false; M.temp=null; adm.hidden=true; mostrarMenu(); return; } window.CLAPP.salir(); return; } /* con base de datos: vuelve al menú de aplicaciones */
   if(a==='miClave'){ window.CLAPP.cambiarClave(); return; }
   if(a==='confNo'){ M.confirm=null; renderAdmin(); return; }
   if(a==='nuevoU'){ M.irPanel=true; M.sel=null; M.temp=null; M.borrador={id:uid('u'),nuevo:true,nombre:'',rol:'tec',activo:true,todo:false,grupos:[],sectores:[],color:COLORES[A.usuarios.length%COLORES.length]}; renderAdmin(); var n=document.getElementById('uNom'); if(n)n.focus(); return; }
