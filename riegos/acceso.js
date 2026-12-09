@@ -29,7 +29,7 @@ function alcanceDe(u,v,k){ if(!u)return false; if(u.todo||(A.riegos&&A.riegos.ed
   return (A.grupos||[]).some(function(g){ if((u.grupos||[]).indexOf(g.id)<0)return false;
     if((g.haciendas||[]).some(function(h){return nh(h)===hda;}))return true;
     return (g.suertes||[]).some(function(x){ var p=String(x).split('|'); return nh(p[0])===hda&&String(p[1]||'').trim().toUpperCase()===(ks[1]||''); }); }); }
-function aplicarEstado(e){ e=e||{}; A.yo=e.yo||null; A.riegos=e.riegos||{}; A.grupos=e.grupos||[]; save(); }
+function aplicarEstado(e){ e=e||{}; A.yo=e.yo||null; A.uid=NB.sesionUid(); A.riegos=e.riegos||{}; A.grupos=e.grupos||[]; save(); }
 function cargarEstado(){ return NB.miEstado().then(aplicarEstado); }
 function reglas(c){ return [[c.length>=8,'Mínimo 8 caracteres'],[/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(c),'Al menos una letra'],[/\d/.test(c),'Al menos un número']]; }
 
@@ -40,7 +40,8 @@ window.CLAPP={
   alcance:function(v,k){ return alcanceDe(me(),v,k); },
     salir:function(){
     var p=NB.pendientes(); if(p){ toast('Hay '+p+(p===1?' cambio':' cambios')+' sin subir a la base de datos. Conéctese a internet y espere a que diga «Guardado» antes de salir.'); NB.sincronizar(); return; }
-    NB.salir(); A.yo=null; A.riegos={}; save(); if(window.RIE&&window.RIE.ocultar)window.RIE.ocultar(); if(window.RIE_MENU){ location.href="../?salir=1"; return; } abrirLogin(); },
+    /* La sesión es la del menú: «Salir» la cierra allá (con sus propias revisiones) */
+    NB.olvidarBase(); A.yo=null; A.riegos={}; save(); if(window.RIE&&window.RIE.ocultar)window.RIE.ocultar(); location.href="../?salir=1"; },
   sesionVencida:function(){ A.yo=null; save(); if(window.RIE&&window.RIE.ocultar)window.RIE.ocultar(); abrirLogin(); toast('Su sesión se cerró. Entre de nuevo con su contraseña.'); },
   actualizar:function(){ return cargarEstado(); },
   etiqueta:function(){var u=me();return u?u.nombre+' · '+(ROLN[u.rol]||u.rol)+(A.riegos&&A.riegos.edita?'':' · solo consulta'):'';},
@@ -167,7 +168,7 @@ function entrar(){
 window.RIE_LOGIN=true;
 window.RIE_MENU=true; /* el menú de inicio (raíz del sitio) lleva a Inventario, APS o Riegos; Salir cierra también la sesión del menú */
 function arrancar(){
-  if(A.yo&&NB.sesionId&&NB.sesionId()&&NB.sesionId()!==A.yo.id){ A.yo=null; save(); } /* la sesión la abrió el menú con otro usuario */
+  if(A.yo&&(!NB.haySesion()||NB.sesionUid()!==A.uid)){ A.yo=null; save(); NB.olvidarBase(); } /* la sesión del menú es de otro usuario (o se cerró) */
   if(me()){ entrar(); cargarEstado().then(function(){ if(!permiso('ver_riegos')){ window.CLAPP.salir(); return; } if(window.RIE&&window.RIE.refrescar)window.RIE.refrescar(); },function(e){ if(e&&e.sesionVencida)window.CLAPP.sesionVencida(); }); }
   else if(NB.haySesion()){ cargarEstado().then(function(){ if(me())entrar(); else abrirLogin(); },function(){ abrirLogin(); }); } /* viene del menú de inicio: sesión ya abierta con la contraseña */
   else abrirLogin();
