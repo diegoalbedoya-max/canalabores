@@ -55,5 +55,8 @@ document.getElementById('cargando').remove();
 /* Funciona sin internet cuando se instala desde un servidor propio (https). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) {
   navigator.serviceWorker.register('sw.js').catch(function(){});
+  /* Si se instala una versión nueva mientras la app está abierta, recarga una vez para mostrarla (2026-12-09) */
+  var habia = !!navigator.serviceWorker.controller, recargo = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){ if (habia && !recargo) { recargo = true; location.reload(); } });
 }
 </script>
