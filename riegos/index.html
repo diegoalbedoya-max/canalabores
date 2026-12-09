@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Programación de riegos · CAVI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#16324A">
+<meta name="description" content="Programación de riegos CAVI: carga el Inicial del balance hídrico, prioriza, registra riegos y genera el Excel, sin internet.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Riegos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{
+  --bg:#EEF1EC; --panel:#F8FAF6; --surface:#FFFFFF; --surface-2:#F2F5F0; --line:#D5DCD2;
+  --ink:#15201A; --ink-2:#4A574E; --ink-3:#6F7B72;
+  --brand:#17324D; --brand-ink:#FFFFFF; --brand-soft:#E3EAF2;
+  --ok:#1E7F3C; --ok-bg:#E2F3E6; --warn:#B57A00; --warn-bg:#FFF1CC; --bad:#C0352B; --bad-bg:#FBE3E0; --na:#6F7B72; --na-bg:#ECEFEA;
+  --dhead:#16324A; --water:#1F6FB2; --water-bg:#E1EEF9; --dhead-ink:#FFFFFF;
+  --f-body:"Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif;
+  --f-head:"Barlow Semi Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#101612; --panel:#151D18; --surface:#1B2520; --surface-2:#222E27; --line:#33413A;
+  --ink:#ECF2EC; --ink-2:#B8C4BB; --ink-3:#8D9A91;
+  --brand:#8DB4DC; --brand-ink:#0D1B2A; --brand-soft:#1F2E3D;
+  --water:#7DB8EC; --water-bg:#16283A; --ok:#5CC97A; --ok-bg:#183524; --warn:#F2C14E; --warn-bg:#3A2F12; --bad:#FF7B6E; --bad-bg:#3D1C19; --na:#9AA79E; --na-bg:#26302A;
+  color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.4}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.rie{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.cargando{display:grid;place-items:center;height:100%;font-family:var(--f-head);font-size:22px;color:var(--ink-3)}
+</style>
+<div class="cargando" id="cargando">Cargando programación de riegos…</div>
+<script>
+/* App independiente de Programación de riegos: abre a pantalla completa. */
+window.RIE_STANDALONE = true;
+window.RIE_LOGIN = true; /* abre solo después de entrar con usuario y clave (acceso.js) */
+</script>
+<script src="riegos-datos.js"></script>
+<script src="nube.js"></script>
+<script src="riegos.js"></script>
+<script src="acceso.js"></script>
+<script>
+document.getElementById('cargando').remove();
+/* Funciona sin internet cuando se instala desde un servidor propio (https). */
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
