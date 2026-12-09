@@ -1,10 +1,10 @@
-/* Inventario CAVI · service worker · versión 20261208213244 */
-const CACHE = 'inventario-20261208213244';
+/* Inventario CAVI · service worker · versión 20261208213637 */
+const CACHE = 'inventario-20261208213637';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   "./acceso.js",  "./icono-192.png",  "./icono-512.png",  "./icono.svg",  "./inventario.js",  "./nube.js",
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && (k.startsWith('inventario-') || k.startsWith('canalabores-'))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
   }
   if (url.origin === self.location.origin) {
     e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => {
-      const net = fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return r; }).catch(() => hit);
+      const net = fetch(req, {cache: 'no-cache'}).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return r; }).catch(() => hit);
       return hit || net;
     }));
   }
