@@ -137,7 +137,7 @@ function cuenta(fn){ return catalogo().filter(function(r){return fn({'Hda':r.hda
 window.CLAPP={
   requiereLogin:true,
   me:function(){var u=me();return u?{nombre:u.nombre,rol:u.rol}:null;},
-  puede:function(p){var u=me(); if(!u||!permiso(u.rol,p))return false; if(NB&&MODIFICA[p]&&!u.edita)return false; return true;},
+  puede:function(p){var u=me(); if(!u)return false; if(NB&&p==='administrar_usuarios')return !!u.edita; /* solo el Jefe de zona Norte administra usuarios (2026-12-09) */ if(!permiso(u.rol,p))return false; if(NB&&MODIFICA[p]&&!u.edita)return false; return true;},
   alcance:function(v,k){return alcanceDe(me(),v,k);},
   abrirAdmin:function(){abrirAdmin();},
   salir:function(){
@@ -361,7 +361,7 @@ function mostrarMenu(){
     '<button class="acc-op" data-m="aps"><span class="ic" aria-hidden="true">🚜</span><span><b>Resumen APS</b><small>Adecuación, preparación y siembra · Zona Norte y Sur</small></span></button>'+
     '<button class="acc-op" data-m="riegos"><span class="ic" aria-hidden="true">💧</span><span><b>Programación de riegos</b><small>Balance hídrico · prioridades, reporte por técnico, Excel</small></span></button>'+
     (u.edita?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
-    '<div class="acc-row">'+(permiso(u.rol,'administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
+    '<div class="acc-row">'+(window.CLAPP.puede('administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
       '<button class="acc-btn" data-m="clave">🔑 Mi contraseña</button><button class="acc-btn" data-m="salir" title="Cerrar la sesión y volver a la pantalla de ingreso">⎋ Salir</button></div>'+
   '</div>';
   menu.scrollTop=0;
@@ -385,7 +385,7 @@ var adm=document.createElement('div'); adm.className='acc acc-adm'; adm.hidden=t
 document.body.appendChild(adm);
 var tst=null;
 function toast(m){ if(tst)tst.remove(); tst=document.createElement('div'); tst.className='acc-toast'; tst.setAttribute('role','status'); tst.textContent=m; document.body.appendChild(tst); var me_=tst; setTimeout(function(){if(me_.parentNode)me_.remove();},3000); }
-function abrirAdmin(){ var u=me(); if(!u||!permiso(u.rol,'administrar_usuarios'))return; adm.hidden=false; M.sel=null; M.borrador=null; renderAdmin(); adm.scrollTop=0; }
+function abrirAdmin(){ var u=me(); if(!u||!window.CLAPP.puede('administrar_usuarios'))return; adm.hidden=false; M.sel=null; M.borrador=null; renderAdmin(); adm.scrollTop=0; }
 function cerrarAdmin(){ M.temp=null; adm.hidden=true; var u=me(); if(u&&NB&&M.desdeMenu){ M.desdeMenu=false; mostrarMenu(); return; } if(u&&permiso(u.rol,'ver_inventario')&&window.INV){window.INV.open();} else if(!u) abrirLogin(); }
 function hdasSectores(){ var m={}; catalogo().forEach(function(r){ m[r.hda]=m[r.hda]||{}; if(r.sector)m[r.hda][r.sector]=(m[r.hda][r.sector]||0)+1; }); return m; }
 function resumenAlcance(u){
@@ -426,7 +426,7 @@ function tabUsuarios(){
       '<div style="display:grid;gap:8px"><b>Sectores sueltos</b>'+Object.keys(hs).sort().map(function(hd){
         return '<div class="acc-hda"><span class="acc-note">'+esc(hdaCorta(hd))+'</span><div class="acc-cols" style="padding-left:0">'+Object.keys(hs[hd]).sort().map(function(s){return '<label class="acc-ck"><input type="checkbox" data-us="'+esc(s)+'"'+(d.sectores.indexOf(s)>=0?' checked':'')+'> '+esc(s)+' <small>'+hs[hd][s]+'</small></label>';}).join('')+'</div></div>';}).join('')+'</div>';
   }
-  p+='<div class="acc-sum" id="uSum">Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+esc(ROLN[d.rol])+': '+OBJ.filter(function(o){return permiso(d.rol,o[0])&&!(NB&&MODIFICA[o[0]]&&!d.edita);}).map(function(o){return o[1].toLowerCase();}).join(', ')+'</div>'+
+  p+='<div class="acc-sum" id="uSum">Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+esc(ROLN[d.rol])+': '+OBJ.filter(function(o){return (NB&&o[0]==='administrar_usuarios')?!!d.edita:(permiso(d.rol,o[0])&&!(NB&&MODIFICA[o[0]]&&!d.edita));}).map(function(o){return o[1].toLowerCase();}).join(', ')+'</div>'+
     '<div class="acc-row"><button class="acc-btn pri" data-a="guardarU" style="flex:1">✓ Guardar usuario</button>'+(d.nuevo?'':'<button class="acc-btn bad" data-a="borrarU">Eliminar</button>')+'</div></div>';
   return '<div class="acc-body">'+lista+p+'</div>';
 }
@@ -450,9 +450,9 @@ function guardarU(){
 }
 /* ---- Roles ---- */
 function tabRoles(){
-  return '<div class="acc-body full"><div class="acc-panel"><h2>Permisos por rol</h2><p class="acc-note">Marque qué puede hacer cada rol. Los datos que ve cada persona se asignan en Usuarios. Los permisos en gris no se pueden quitar al Administrador.</p>'+
+  return '<div class="acc-body full"><div class="acc-panel"><h2>Permisos por rol</h2><p class="acc-note">'+(NB?'Marque qué puede ver o descargar cada rol. Por regla, solo el Jefe de zona Norte modifica datos y administra usuarios: aunque un rol tenga marcado registrar, corregir, editar o cargar, los demás quedan de solo consulta.':'Marque qué puede hacer cada rol. Los datos que ve cada persona se asignan en Usuarios. Los permisos en gris no se pueden quitar al Administrador.')+'</p>'+
     '<div class="acc-tw"><table><thead><tr><th>Objeto (función)</th>'+ROLES.map(function(r){return '<th class="c">'+r[1]+'</th>';}).join('')+'</tr></thead><tbody>'+
-    OBJ.map(function(o){return '<tr><td><b>'+o[1]+'</b>'+(o[2]?'<small>'+o[2]+'</small>':'')+'</td>'+ROLES.map(function(r){var fijo=FIJOS[r[0]]&&FIJOS[r[0]][o[0]];
+    OBJ.filter(function(o){return !(NB&&o[0]==='administrar_usuarios');}).map(function(o){return '<tr><td><b>'+o[1]+'</b>'+(o[2]?'<small>'+o[2]+'</small>':'')+'</td>'+ROLES.map(function(r){var fijo=FIJOS[r[0]]&&FIJOS[r[0]][o[0]];
       return '<td class="c"><input type="checkbox" aria-label="'+esc(r[1]+': '+o[1])+'" data-p="'+r[0]+'|'+o[0]+'"'+(permiso(r[0],o[0])?' checked':'')+(fijo?' disabled':'')+'></td>';}).join('')+'</tr>';}).join('')+
     '</tbody></table></div><div class="acc-row"><button class="acc-btn" data-a="rolesDef">Restaurar permisos por defecto</button></div>'+notaPrototipo()+'</div></div>';
 }
@@ -529,7 +529,7 @@ adm.addEventListener('click',function(ev){
 adm.addEventListener('change',function(ev){
   var t=ev.target;
   if(M.tab==='usuarios'&&M.borrador&&(t.id==='uRol'||t.hasAttribute('data-ug')||t.hasAttribute('data-us'))){ leerU(); var s=document.getElementById('uSum'); var d=M.borrador;
-    if(s)s.textContent='Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+ROLN[d.rol]+': '+OBJ.filter(function(o){return permiso(d.rol,o[0])&&!(NB&&MODIFICA[o[0]]&&!d.edita);}).map(function(o){return o[1].toLowerCase();}).join(', '); }
+    if(s)s.textContent='Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+ROLN[d.rol]+': '+OBJ.filter(function(o){return (NB&&o[0]==='administrar_usuarios')?!!d.edita:(permiso(d.rol,o[0])&&!(NB&&MODIFICA[o[0]]&&!d.edita));}).map(function(o){return o[1].toLowerCase();}).join(', '); }
   if(M.tab==='grupos'&&M.borrador&&(t.hasAttribute('data-gh')||t.hasAttribute('data-gs'))){ leerG(); renderAdmin(); }
 });
 adm.addEventListener('input',function(ev){ if(ev.target.id==='gQ'){ leerG(); M.q=ev.target.value; clearTimeout(adm._q); adm._q=setTimeout(function(){ renderAdmin(); var q=document.getElementById('gQ'); if(q){q.focus(); q.setSelectionRange(q.value.length,q.value.length);} },200); } });

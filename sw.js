@@ -1,5 +1,5 @@
-/* Inventario CAVI · service worker · versión 20261209054324 */
-const CACHE = 'inventario-20261209054324';
+/* Inventario CAVI · service worker · versión 20261209060355 */
+const CACHE = 'inventario-20261209060355';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   "./acceso.js",  "./icono-192.png",  "./icono-512.png",  "./icono.svg",  "./inventario.js",  "./nube.js",
 ];
