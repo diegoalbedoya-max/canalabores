@@ -557,7 +557,7 @@ var css=
 '.inv-dl{display:flex;gap:8px}.inv-dl .inv-btn{justify-content:center}'+'@media (max-width:760px){.inv-dl{flex:1 1 100%}.inv-dl .inv-btn{flex:1 1 0;min-width:0}}'+
 '.inv-edad{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.inv-edad .lb{font-weight:700;font-size:14px;color:var(--ink-2)}.inv-edad input{width:78px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:15px var(--f-body);padding:0 10px}'+
 '@media (max-width:760px){.inv-edad{flex:1 1 100%}.inv-edad input{flex:1;width:auto;min-width:0}.inv-edad select{flex:1 1 100%}.inv-edad .lb{flex:1 1 100%}}'+
-'.inv-seg.mov{display:none}'+
+'@media (min-width:761px){.inv.e-tarjetas .inv-tw,.inv.e-tarjetas .inv-seg.vis{display:none}.inv.e-tarjetas .inv-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}}'+
 '.inv-drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);z-index:70;box-shadow:-8px 0 30px rgba(0,0,0,.25);display:flex;flex-direction:column}'+
 '.inv-drawer[hidden]{display:none}'+
 '.inv-dh{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}'+
@@ -612,7 +612,7 @@ var styleEl=document.createElement('style'); styleEl.textContent=css; document.h
 
 var root=document.createElement('div'); root.className='inv'; root.hidden=true; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Inventario de suertes');
 document.body.appendChild(root);
-var U={met:'tch',indSel:null,zona:'norte',hda:'',q:'',edMin:'',edMax:'',orden:'final',vista:'clave',movil:(function(){try{return localStorage.getItem("canalabores-inv-vistamovil")||"tarjetas";}catch(e){return "tarjetas";}})(),solo:'',sel:null,modal:null,toast:null};
+var U={met:'tch',indSel:null,zona:'norte',hda:'',q:'',edMin:'',edMax:'',orden:'final',vista:'clave',movil:(function(){try{return localStorage.getItem("canalabores-inv-vistamovil")||"tarjetas";}catch(e){return "tarjetas";}})(),pc:(function(){try{return localStorage.getItem("canalabores-inv-vistapc")||"tabla";}catch(e){return "tabla";}})(),solo:'',sel:null,modal:null,toast:null};
 var filePdf=document.createElement('input'); filePdf.type='file'; filePdf.accept='.pdf,application/pdf'; filePdf.hidden=true; document.body.appendChild(filePdf);
 var file=document.createElement('input'); file.type='file'; file.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; file.hidden=true; document.body.appendChild(file);
 
@@ -719,7 +719,7 @@ function render(){
     '<div class="inv-edad" role="group" aria-label="Filtro por edad"><span class="lb">Edad (meses)</span><input id="invEdMin" type="text" inputmode="decimal" placeholder="desde" value="'+esc(U.edMin)+'" aria-label="Edad desde"><span>a</span><input id="invEdMax" type="text" inputmode="decimal" placeholder="hasta" value="'+esc(U.edMax)+'" aria-label="Edad hasta">'+
       '<select id="invOrden" aria-label="Ordenar">'+[['final','Orden del Final'],['edDesc','Edad: mayor a menor'],['edAsc','Edad: menor a mayor']].map(function(o){return '<option value="'+o[0]+'"'+(U.orden===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
       ((U.edMin!==''||U.edMax!==''||U.orden!=='final')?'<button class="inv-btn lt" data-ia="limpiarEdad">✕ Quitar</button>':'')+'</div>'+
-    '<div class="inv-seg mov" role="group" aria-label="Forma de ver">'+[['tarjetas','▦ Tarjetas'],['tabla','☰ Tabla']].map(function(z){return '<button data-movil="'+z[0]+'" aria-pressed="'+(U.movil===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
+    '<div class="inv-seg mov" role="group" aria-label="Forma de ver">'+[['tarjetas','▦ Tarjetas'],['tabla','☰ Tabla']].map(function(z){return '<button data-movil="'+z[0]+'" aria-pressed="'+((esMovil()?U.movil:U.pc)===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     (function(){ var sh=puedeCompartirArchivos(); return '<div class="inv-dl" role="group" aria-label="Enviar la tabla">'+
       '<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="png" title="Imagen de la tabla con los filtros puestos (para pocas suertes)">'+(sh?'📤 Enviar imagen':'🖼 Descargar imagen')+'</button>'+
       '<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="pdf" title="PDF por páginas con los filtros puestos (mejor para tablas grandes)">'+(sh?'📤 Enviar PDF':'📄 Descargar PDF')+'</button></div>'; })()+
@@ -730,7 +730,7 @@ function render(){
     '<p style="font-size:13px;color:var(--ink-3);margin:10px 2px 0">'+(U.orden==='final'?'Orden igual al Final: de mayor a menor edad, Renovación al final.':'Ordenado por Edad a fecha reporte, '+(U.orden==='edAsc'?'de menor a mayor':'de mayor a menor')+'.')+((U.edMin!==''||U.edMax!=='')?' Mostrando '+list.length+' suertes con edad '+(U.edMin!==''?'desde '+esc(U.edMin)+' ':'')+(U.edMax!==''?'hasta '+esc(U.edMax)+' ':'')+'meses.':'')+' Amarillo = dato corregido por usted · Verde = cosecha digitada. Toque una suerte para registrar su cosecha o corregir datos.</p></div>';
   var sc=root.querySelector('.inv-main'), top=sc?sc.scrollTop:0, tw=root.querySelector('.inv-tw'), tl=tw?tw.scrollLeft:0, tt=tw?tw.scrollTop:0;
   var fid=document.activeElement&&/^inv(Q|EdMin|EdMax)$/.test(document.activeElement.id)?document.activeElement.id:null, focusQ=!!fid, caret=focusQ?document.activeElement.selectionStart:0;
-  root.classList.toggle('m-tabla',U.movil==='tabla');
+  root.classList.toggle('m-tabla',U.movil==='tabla'); root.classList.toggle('e-tarjetas',U.pc==='tarjetas');
   root.innerHTML=h+drawerHTML()+modalHTML()+(U.toast?'<div class="inv-toast" role="status">'+esc(U.toast)+'</div>':'');
   sc=root.querySelector('.inv-main'); if(sc)sc.scrollTop=top; tw=root.querySelector('.inv-tw'); if(tw){tw.scrollLeft=tl;tw.scrollTop=tt;}
   if(focusQ){var q=document.getElementById(fid); q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}
@@ -1019,7 +1019,7 @@ root.addEventListener('click',function(ev){
   var a;
   if((a=t.getAttribute('data-zona'))){U.zona=a;U.hda='';render();return;}
   if((a=t.getAttribute('data-vista'))){U.vista=a;render();return;}
-  if((a=t.getAttribute('data-movil'))){U.movil=a;try{localStorage.setItem('canalabores-inv-vistamovil',a);}catch(e){}render();var tw0=root.querySelector('.inv-tw');if(tw0){tw0.scrollLeft=0;tw0.scrollTop=0;}return;}
+  if((a=t.getAttribute('data-movil'))){ if(esMovil()){U.movil=a;try{localStorage.setItem('canalabores-inv-vistamovil',a);}catch(e){}} else {U.pc=a;try{localStorage.setItem('canalabores-inv-vistapc',a);}catch(e){}}render();var tw0=root.querySelector('.inv-tw');if(tw0){tw0.scrollLeft=0;tw0.scrollTop=0;}return;}
   if(t.hasAttribute('data-solo')){U.solo=t.getAttribute('data-solo');render();return;}
   if(t.hasAttribute('data-k')&&!t.hasAttribute('data-ia')){U.indSel=null;U.sel=t.getAttribute('data-k');render();var d=root.querySelector('.inv-db');if(d)d.scrollTop=0;return;}
   a=t.getAttribute('data-ia'); var r=U.sel?rowByKey(U.sel):null;
