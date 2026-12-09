@@ -891,6 +891,7 @@ function renderBase(){
   var h='<header class="aps-head"><h1>🚜 Resumen APS<small>Adecuación, preparación y siembra · Zona Norte y Zona Sur · '+(VISTA?'Cierre '+VISTA.anio+' (solo consulta)':'Año '+ST.anio+' · Actualizado '+fdate(fAct()))+(who?' · '+esc(who):'')+(redTxt()?' · <b class="aps-red">'+redTxt()+'</b>':'')+'</small></h1>'+
     (puede('ingresar_suerte')&&!VISTA?'<button class="aps-btn pri" data-a="nueva">＋ Ingresar suerte</button>':'')+
     (puede('descargar_excel')?'<button class="aps-btn" data-a="excel">⬇ Excel</button><button class="aps-btn" data-a="imagen">📷 Imagen</button>':'')+
+    '<button class="aps-btn" data-a="inicio" title="Volver al menú: Inventario o Resumen APS">🏠 Menú</button>'+
     '<button class="aps-btn" data-a="menu" aria-label="Más opciones">☰ Más</button></header>'+
     (VISTA?'<div class="aps-vista">📁 Está viendo el <b>cierre '+VISTA.anio+'</b>: la foto del informe al '+fdate(VISTA.ref)+'. Solo consulta; los días lucro quedan a esa fecha.<button class="aps-btn lt" data-a="salirCierre">Volver al año '+ST.anio+'</button></div>':'')+
     '<nav class="aps-tabs">'+[['resumen','Resumen'],['proceso','En proceso ('+enProceso(list).length+')'],['sembradas','Sembradas ('+sembradas(list).length+')']].concat(puede('ver_historial')?[['historial','Historial']]:[]).concat(ST.cierres.length?[['anios','Años anteriores']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav>';
@@ -1113,6 +1114,7 @@ root.addEventListener('click',function(ev){
   else if(x==='salirCierre'){ U.cierre=null; U.tab='anios'; render(); }
   else if(x==='imagen'){ conCierre(cierreDe(U.cierre),imgBlob).then(function(b){ U.modal={tipo:'imagen',url:URL.createObjectURL(b),blob:b}; renderModal(); }); }
   else if(x==='menu'){ U.modal={tipo:'menu'}; renderModal(); }
+  else if(x==='inicio'){ location.href='../'; }
 });
 root.addEventListener('input',function(ev){ if(ev.target.id==='apsQ'){ U.q=ev.target.value; clearTimeout(root._q); root._q=setTimeout(function(){U._focusQ=true;render();},200); } });
 document.addEventListener('keydown',function(ev){ if(ev.key!=='Escape'||root.hidden)return; if(U.modal){U.modal=null;renderModal();} else if(U.sel){U.sel=null;renderDrawer();} });

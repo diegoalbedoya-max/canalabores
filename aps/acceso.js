@@ -33,7 +33,7 @@ window.CLAPP={
   abrirAdmin:function(){},
   salir:function(){
     var p=NB.pendientes(); if(p){ toast('Hay '+p+(p===1?' cambio':' cambios')+' sin subir a la base de datos. Conéctese a internet y espere a que diga «Guardado» antes de salir.'); NB.sincronizar(); return; }
-    NB.salir(); A.yo=null; A.aps={}; save(); if(window.APS&&window.APS.olvidar)window.APS.olvidar(); if(window.APS&&window.APS.ocultar)window.APS.ocultar(); abrirLogin(); },
+    NB.salir(); A.yo=null; A.aps={}; save(); if(window.APS&&window.APS.olvidar)window.APS.olvidar(); if(window.APS&&window.APS.ocultar)window.APS.ocultar(); if(window.APS_MENU){ location.href="../?salir=1"; return; } abrirLogin(); },
   sesionVencida:function(){ A.yo=null; save(); if(window.APS&&window.APS.ocultar)window.APS.ocultar(); abrirLogin(); toast('Su sesión se cerró. Entre de nuevo con su contraseña.'); },
   actualizar:function(){ return cargarEstado(); },
   etiqueta:function(){var u=me();return u?u.nombre+' · '+(ROLN[u.rol]||u.rol)+(A.aps&&A.aps.edita?'':' · solo consulta'):'';},
@@ -158,8 +158,11 @@ function entrar(){
 }
 /* Al abrir: si ya hay sesión en este equipo, entra directo (también sin internet) y actualiza permisos en segundo plano */
 window.APS_LOGIN=true;
+window.APS_MENU=true; /* 2026-12-08: el menú de inicio (raíz del sitio) lleva a Inventario o a APS; Salir cierra la sesión de las dos */
 function arrancar(){
+  if(A.yo&&NB.sesionId&&NB.sesionId()&&NB.sesionId()!==A.yo.id){ A.yo=null; save(); } /* la sesión la abrió el menú con otro usuario */
   if(me()){ entrar(); cargarEstado().then(function(){ if(!permiso('ver_aps')){ window.CLAPP.salir(); return; } if(window.APS&&window.APS.refrescar)window.APS.refrescar(); },function(e){ if(e&&e.sesionVencida)window.CLAPP.sesionVencida(); }); }
+  else if(NB.haySesion()){ cargarEstado().then(function(){ if(me())entrar(); else abrirLogin(); },function(){ abrirLogin(); }); } /* viene del menú de inicio: sesión ya abierta con la contraseña */
   else abrirLogin();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar); else arrancar();
