@@ -89,7 +89,13 @@ function load(){try{var t=localStorage.getItem(KEY);if(t)ST=JSON.parse(t);}catch
    Las notas no cuentan. Va en la app, la imagen, el nombre de los archivos y la celda «Corte» del Excel.
    Los días lucro, en cambio, se calculan a la fecha en que se genera la imagen o el Excel. */
 function fAct(){ return ST.act&&typeof ST.act.d==='number'?ST.act.d:todaySerial(); }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){toast('No se pudo guardar en el equipo: '+e.message);}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){toast('No se pudo guardar en el equipo: '+e.message);} if(NUBE_ON())window.NUBE.programar();}
+/* Base de datos (nube.js): la copia del equipo es la caché; los cambios se suben solos y se baja lo de los demás equipos. */
+function NUBE_ON(){ return !!(window.NUBE&&window.NUBE.activa&&window.NUBE.haySesion()); }
+var RED='';
+function redTxt(){ if(!NUBE_ON())return ''; var p=window.NUBE.pendientes();
+  if(RED==='sincronizando')return '☁ Guardando…'; if(RED==='sin señal')return '⚠ Sin señal'+(p?' · '+p+(p===1?' cambio':' cambios')+' por subir':'');
+  if(RED==='error')return '⚠ No se pudo guardar en la base'; return p?'☁ '+p+(p===1?' cambio':' cambios')+' por subir':'☁ Guardado'; }
 load();
 function usuario(){try{var a=window.CLAPP&&window.CLAPP.me();return a?a.nombre:'Usuario';}catch(e){return 'Usuario';}}
 function puede(p){ try{ if(window.CLAPP&&window.CLAPP.puede)return !!window.CLAPP.puede(p); }catch(e){} return true; }
@@ -451,6 +457,7 @@ function cerrarAnio(){
   ST.suertes=ST.suertes.filter(function(s){return s.labor!==SEMBRADA;});
   ST.suertes.forEach(function(s){ if(s.labor===SIEMBRA)s.asAnt=r2(asTot(s)); });
   ST.anio=anio+1;
+  ST.logDesde=new Date().toISOString(); /* el historial del año nuevo arranca aquí (en la base queda todo) */
   ST.log=[{lote:'—',suerte:'',zona:'',campo:'Cierre del año '+anio,antes:'',despues:d.sem.length+' sembradas ('+nf(d.haSem,2)+' ha) pasan al cierre; '+ST.suertes.length+' suertes siguen en '+(anio+1),u:usuario(),t:new Date().toISOString()}];
   ST.act={d:hoy,u:usuario(),t:new Date().toISOString(),que:'Cierre del año '+anio};
   CERRANDO=false;
@@ -881,7 +888,7 @@ function render(){
 function renderBase(){
   var list=visibles(), who=''; try{who=window.CLAPP?window.CLAPP.etiqueta():''; var pw=who.split(' · '); if(pw.length===2&&pw[0]===pw[1])who=pw[0];}catch(e){}
   if(U.tab==='anios'&&!ST.cierres.length)U.tab='resumen';
-  var h='<header class="aps-head"><h1>🚜 Resumen APS<small>Adecuación, preparación y siembra · Zona Norte y Zona Sur · '+(VISTA?'Cierre '+VISTA.anio+' (solo consulta)':'Año '+ST.anio+' · Actualizado '+fdate(fAct()))+(who?' · '+esc(who):'')+'</small></h1>'+
+  var h='<header class="aps-head"><h1>🚜 Resumen APS<small>Adecuación, preparación y siembra · Zona Norte y Zona Sur · '+(VISTA?'Cierre '+VISTA.anio+' (solo consulta)':'Año '+ST.anio+' · Actualizado '+fdate(fAct()))+(who?' · '+esc(who):'')+(redTxt()?' · <b class="aps-red">'+redTxt()+'</b>':'')+'</small></h1>'+
     (puede('ingresar_suerte')&&!VISTA?'<button class="aps-btn pri" data-a="nueva">＋ Ingresar suerte</button>':'')+
     (puede('descargar_excel')?'<button class="aps-btn" data-a="excel">⬇ Excel</button><button class="aps-btn" data-a="imagen">📷 Imagen</button>':'')+
     '<button class="aps-btn" data-a="menu" aria-label="Más opciones">☰ Más</button></header>'+
@@ -1110,13 +1117,25 @@ root.addEventListener('click',function(ev){
 root.addEventListener('input',function(ev){ if(ev.target.id==='apsQ'){ U.q=ev.target.value; clearTimeout(root._q); root._q=setTimeout(function(){U._focusQ=true;render();},200); } });
 document.addEventListener('keydown',function(ev){ if(ev.key!=='Escape'||root.hidden)return; if(U.modal){U.modal=null;renderModal();} else if(U.sel){U.sel=null;renderDrawer();} });
 
-function abrir(){ root.hidden=false; render(); }
+function abrir(){ root.hidden=false; render(); if(NUBE_ON())window.NUBE.sincronizar(); }
 function ocultar(){ root.hidden=true; drawer.hidden=true; modal.hidden=true; }
 /* API para acceso.js */
 window.APS={
-  open:abrir, ocultar:ocultar, refrescar:function(){ if(!root.hidden)render(); },
+  open:abrir, ocultar:ocultar, olvidar:function(){ RED=''; }, refrescar:function(){ if(!root.hidden)render(); },
   catalogo:function(){ return (ST.maestro.rows||[]).map(function(r){return {k:'L|'+loteKey(r[3]),hda:r[1],sector:r[2],suerte:r[4]||r[3],lote:r[3]};}); },
   _estado:function(){return ST;}, _fijarHoy:function(n){ HOY_PRUEBA=n==null?null:n; render(); }, _reiniciar:function(){ST=blank();idxMaestro();save();render();}, _xlsx:buildXlsx, _cargarOSA:cargarOSA
 };
+/* Conexión con la base de datos */
+if(window.NUBE&&window.NUBE.activa){ window.NUBE.conectar({
+  leer:function(){ return ST; },
+  puedeEditar:function(){ return puede('ingresar_suerte'); },
+  reemplazar:function(N){ ST.maestro=N.maestro||ST.maestro; ST.suertes=N.suertes||[]; ST.log=N.log||[]; ST.act=N.act||ST.act; ST.anio=N.anio||ST.anio; ST.mig=N.mig||ST.mig||{}; ST.logDesde=N.logDesde||null; ST.cierres=N.cierres||[];
+    idxMaestro(); try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){}
+    if(!root.hidden&&!U.modal&&drawer.hidden)render(); else refrescarCabecera(); },
+  estado:function(e){ RED=e; refrescarCabecera(); },
+  aviso:function(m){ toast(m); },
+  sesionVencida:function(){ if(window.CLAPP&&window.CLAPP.sesionVencida)window.CLAPP.sesionVencida(); }
+}); }
+function refrescarCabecera(){ var r=root.querySelector('.aps-red'); if(r)r.textContent=redTxt(); else if(!root.hidden&&!U.modal&&drawer.hidden&&redTxt())render(); }
 if(!window.APS_LOGIN) abrir();
 })();
