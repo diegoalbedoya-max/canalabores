@@ -542,6 +542,29 @@ var css=
 '.inv-kpi b{display:block;font-family:var(--f-head);font-size:26px;line-height:1.1}.inv-kpi span{font-size:13px;color:var(--ink-3)}'+
 '.inv-kpi[aria-pressed="true"]{outline:3px solid var(--brand);outline-offset:-2px}'+
 '.inv-main{flex:1;overflow:auto;padding:0 18px 18px}'+
+'.inv-tabs{display:flex;gap:4px;padding:8px 18px 0;background:var(--panel,var(--surface));border-bottom:1px solid var(--line)}'+
+'.inv-tabs button{border:0;background:transparent;color:var(--ink-2);font:700 15px var(--f-body);padding:10px 16px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer;border-bottom:3px solid transparent}'+
+'.inv-tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--brand)}'+
+'.inv.v-resumen .inv-seg.mov,.inv.v-resumen .inv-dl,.inv.v-resumen .inv-seg.vis,.inv.v-resumen #invOrden{display:none!important}'+
+'.inv.v-resumen .inv-main{display:grid;gap:14px;align-content:start;padding-top:12px}'+
+'.inv-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:14px}'+
+'.inv-panel h2{margin:0;font-family:var(--f-head);font-size:21px;line-height:1.15}.inv-panel h2 small{display:block;font:400 13.5px var(--f-body);color:var(--ink-3);margin-top:4px}'+
+'.inv-panel .gr-h{font-size:clamp(22px,2.6vw,28px)}'+
+'.gr-hd{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:flex-start}.gr-hd h2{flex:1 1 280px}'+
+'.gr-find{margin:0;font-size:16px;line-height:1.5;max-width:80ch}'+
+'.gr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}'+
+'.gr-kpi{background:var(--surface);padding:12px 14px;display:grid;gap:2px;align-content:start}.gr-kpi span{font-size:13px;font-weight:700;color:var(--ink-2)}.gr-kpi b{font-family:var(--f-head);font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.gr-kpi small{font-size:12.5px;color:var(--ink-3)}'+
+'.vr-bars{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) minmax(86px,auto);gap:6px 12px;align-items:center}'+
+'.vr-row{display:contents}.vr-row:hover .vr-tr i{filter:brightness(.92)}'+
+'.vr-lb{display:grid;min-width:0}.vr-lb b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vr-lb small{font-size:12px;color:var(--ink-3)}'+
+'.vr-tr{height:26px;background:var(--surface-2);border-radius:5px;overflow:hidden}.vr-tr i{display:block;height:100%;border-radius:5px;background:color-mix(in srgb,var(--brand) 32%,var(--surface))}'+
+'.vr-row.top .vr-tr i{background:var(--brand)}.vr-row.top .vr-lb b{color:var(--brand)}'+
+'.vr-row.ren .vr-tr i{background:repeating-linear-gradient(135deg,var(--surface-2) 0 5px,var(--ink-3) 5px 7px)}'+
+'.vr-vl{display:grid;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.vr-vl b{font-size:15px}.vr-vl small{font-size:12px;color:var(--ink-3)}'+
+'.vr-cut{grid-column:1/-1;border-top:2px dashed var(--brand);margin:4px 0 6px;position:relative;height:0}.vr-cut span{position:absolute;right:0;top:-11px;background:var(--surface);color:var(--brand);font-size:12.5px;font-weight:800;padding:0 6px}'+
+'.vr-lgd{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink-2)}.vr-lgd span{display:inline-flex;align-items:center;gap:6px}.vr-lgd i{width:14px;height:14px;border-radius:3px;background:color-mix(in srgb,var(--brand) 32%,var(--surface))}.vr-lgd i.top{background:var(--brand)}.vr-lgd i.ren{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,var(--ink-3) 4px 6px)}'+
+'@media (max-width:760px){.inv-tabs{padding:6px 12px 0}.inv-tabs button{flex:1;padding:10px 8px;font-size:14px}.inv-panel{padding:14px 12px}.gr-kpis{grid-template-columns:1fr 1fr}.gr-kpi b{font-size:22px}.gr-kpi:last-child:nth-child(odd){grid-column:1/-1}'+
+'.vr-bars{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;grid-auto-flow:row dense}.vr-lb{grid-column:1}.vr-vl{grid-column:2}.vr-tr{grid-column:1/-1;height:18px;margin-bottom:10px}.vr-cut{margin:2px 0 14px}}'+
 '.inv-tw{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:auto;max-height:100%}'+
 '.inv table{border-collapse:separate;border-spacing:0;font-size:13.5px;min-width:100%}'+
 '.inv th{position:sticky;top:0;z-index:2;background:var(--surface-2);text-align:left;font-weight:700;padding:9px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap;font-size:12.5px;color:var(--ink-2)}'+
@@ -613,7 +636,7 @@ var styleEl=document.createElement('style'); styleEl.textContent=css; document.h
 
 var root=document.createElement('div'); root.className='inv'; root.hidden=true; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Inventario de suertes');
 document.body.appendChild(root);
-var U={met:'tch',indSel:null,zona:'norte',hda:'',q:'',edMin:'',edMax:'',orden:'final',vista:'clave',movil:(function(){try{return localStorage.getItem("canalabores-inv-vistamovil")||"tarjetas";}catch(e){return "tarjetas";}})(),pc:(function(){try{return localStorage.getItem("canalabores-inv-vistapc")||"tabla";}catch(e){return "tabla";}})(),solo:'',sel:null,modal:null,toast:null};
+var U={tab:(function(){try{return localStorage.getItem("canalabores-inv-pestana")||"lista";}catch(e){return "lista";}})(),gunit:(function(){try{return localStorage.getItem("canalabores-inv-gunit")||"pct";}catch(e){return "pct";}})(),met:'tch',indSel:null,zona:'norte',hda:'',q:'',edMin:'',edMax:'',orden:'final',vista:'clave',movil:(function(){try{return localStorage.getItem("canalabores-inv-vistamovil")||"tarjetas";}catch(e){return "tarjetas";}})(),pc:(function(){try{return localStorage.getItem("canalabores-inv-vistapc")||"tabla";}catch(e){return "tabla";}})(),solo:'',sel:null,modal:null,toast:null};
 var filePdf=document.createElement('input'); filePdf.type='file'; filePdf.accept='.pdf,application/pdf'; filePdf.hidden=true; document.body.appendChild(filePdf);
 var file=document.createElement('input'); file.type='file'; file.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; file.hidden=true; document.body.appendChild(file);
 
@@ -700,10 +723,52 @@ function cardsHTML(list){
       (histDe(r.k)?'<span class="m spk-card">TCH histórico '+sparkHTML(r.k)+'</span>':'')+(tg?'<span>'+tg+'</span>':'')+'</button>';
   }).join('')+'</div>';
 }
+/* ================= Resumen y gráficos (2026-12-09) =================
+   Área por variedad con las suertes que dejan ver los filtros (zona, hacienda, búsqueda, edad).
+   Barras acostadas de mayor a menor; se resaltan las variedades que juntas forman el 50 % del área.
+   Botón para ver hectáreas o porcentaje. El % es sobre el área total filtrada (incluye la renovación). */
+function esRenov(n){ return /^renovaci[oó]n$/i.test(String(n||'').trim()); }
+function pctArea(a,tot){ if(!tot)return '0 %'; var p=a/tot*100; return (p>0&&p<0.1?'<0,1':nf(p,1))+' %'; }
+function variedades(list){
+  var tot=0, m={};
+  list.forEach(function(r){ var a=num(r.v['Area']); if(isNaN(a))a=0; var n=String(r.v['Variedad']==null?'':r.v['Variedad']).trim()||'(sin variedad)';
+    var o=m[n]=m[n]||{n:n,a:0,c:0,ren:esRenov(n)}; o.a+=a; o.c++; tot+=a; });
+  var V=Object.keys(m).map(function(k){return m[k];}).sort(function(x,y){return y.a-x.a||x.n.localeCompare(y.n);});
+  var acum=0, top=[]; V.forEach(function(x){ if(x.ren)return; x.top=acum<tot*0.5; acum+=x.a; if(x.top)top.push(x); });
+  return {V:V,tot:tot,top:top,topA:top.reduce(function(s,x){return s+x.a;},0),ren:V.filter(function(x){return x.ren;})[0]||null};
+}
+function resumenHTML(list){
+  var R=variedades(list), tot=R.tot, P=U.gunit==='pct', V=R.V, mx=V.length?V[0].a:1, nv=V.filter(function(x){return !x.ren;}).length;
+  var filtro=[U.zona==='norte'?'Zona Norte':U.zona==='sur'?'Zona Sur':'Zonas Norte y Sur',U.hda?hdaCorta(U.hda):'',U.q?'búsqueda «'+U.q+'»':'',(U.edMin!==''||U.edMax!=='')?'edad '+(U.edMin!==''?'desde '+U.edMin+' ':'')+(U.edMax!==''?'hasta '+U.edMax+' ':'')+'meses':''].filter(Boolean).join(' · ');
+  if(!list.length)return '<div class="inv-empty">No hay suertes con esos filtros.</div>';
+  var p1=V.filter(function(x){return !x.ren;})[0];
+  var h='<section class="inv-panel"><h2 class="gr-h">Resumen del inventario<small>OSA del '+(ST.osa.fecha?fdate(ST.osa.fecha):'—')+' · '+esc(filtro)+'</small></h2>'+
+    '<div class="gr-kpis">'+[
+      ['Área total',nf(tot,1),'ha · '+list.length+' suertes'],
+      ['Variedades',String(nv),'sembradas en esta área'],
+      ['Forman el 50 % del área',String(R.top.length),(R.top.length===1?'variedad':'variedades')+' · '+pctArea(R.topA,tot)+' ('+nf(R.topA,1)+' ha)'],
+      ['Variedad principal',p1?esc(p1.n):'—',p1?pctArea(p1.a,tot)+' del área · '+nf(p1.a,1)+' ha':'']
+    ].concat(R.ren?[['En renovación',nf(R.ren.a,1),'ha · '+pctArea(R.ren.a,tot)+' · '+R.ren.c+' suertes']]:[]).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
+  h+='<section class="inv-panel"><div class="gr-hd"><h2>Área por variedad<small>De mayor a menor. Resaltadas en azul (y separadas por la línea), las variedades que juntas forman el 50 % del área. '+(P?'Porcentaje sobre el área total ('+nf(tot,1)+' ha).':'En hectáreas.')+'</small></h2>'+
+    '<div class="inv-seg" role="group" aria-label="Unidad del gráfico">'+[['pct','% Porcentaje'],['ha','Hectáreas']].map(function(m){return '<button type="button" data-gunit="'+m[0]+'" aria-pressed="'+((m[0]==='pct')===P)+'">'+m[1]+'</button>';}).join('')+'</div></div>'+
+    (R.top.length?'<p class="gr-find"><b>'+R.top.length+(R.top.length===1?' variedad forma':' variedades forman')+' el '+pctArea(R.topA,tot)+' del área</b> ('+nf(R.topA,1)+' de '+nf(tot,1)+' ha): '+R.top.map(function(x){return esc(x.n);}).join(', ')+'.</p>':'')+
+    '<div class="vr-bars" role="list">';
+  var corte=false;
+  V.forEach(function(x){
+    if(!x.ren&&!x.top&&!corte&&R.top.length){ corte=true; h+='<div class="vr-cut" role="presentation"><span>▲ Hasta aquí, el '+pctArea(R.topA,tot)+' del área</span></div>'; }
+    var w=Math.max(x.a/mx*100,x.a>0?0.6:0);
+    h+='<div class="vr-row'+(x.top?' top':'')+(x.ren?' ren':'')+'" role="listitem" title="'+esc(x.n)+': '+nf(x.a,2)+' ha · '+pctArea(x.a,tot)+' del área · '+x.c+' suertes">'+
+      '<div class="vr-lb"><b>'+esc(x.ren?'Renovación':x.n)+'</b><small>'+x.c+(x.c===1?' suerte':' suertes')+(x.ren?' · sin variedad':'')+'</small></div>'+
+      '<div class="vr-tr"><i style="width:'+w.toFixed(2)+'%"></i></div>'+
+      '<div class="vr-vl"><b>'+(P?pctArea(x.a,tot):nf(x.a,1)+' ha')+'</b><small>'+(P?nf(x.a,1)+' ha':pctArea(x.a,tot))+'</small></div></div>';
+  });
+  h+='</div><div class="vr-lgd"><span><i class="top"></i>Forman el 50 % del área</span><span><i></i>Resto de variedades</span>'+(R.ren?'<span><i class="ren"></i>Renovación</span>':'')+'</div></section>';
+  return h;
+}
 function render(){
   if(root.hidden)return;
   build();
-  var list=filtered(), ed=puedeEditar();
+  var RES=U.tab==='resumen', s0=U.solo; if(RES)U.solo=''; var list=filtered(), ed=puedeEditar(); U.solo=s0;
   var hdas={}; ROWS.forEach(function(r){if(enAlcance(r)&&(U.zona==='todas'||(U.zona==='norte')===r.norte))hdas[r.v['Hda']]=1;});
   var fo=ST.osa.fecha?fdate(ST.osa.fecha):'sin fecha';
   var h='<div class="inv-head"><h1>Inventario de suertes · Cronológico CAVI<small>'+(window.CLAPP&&window.CLAPP.etiqueta?esc(window.CLAPP.etiqueta())+' · ':'')+'OSA del '+fo+' · '+ROWS.filter(enAlcance).length+(NB?'':' de '+ROWS.length)+' suertes'+(NB?'<span class="inv-red" role="status">'+esc(redTexto())+'</span>':'')+'</small></h1>'+
@@ -715,6 +780,7 @@ function render(){
     (window.CLAPP&&window.CLAPP.cambiarClave?'<button class="inv-btn" data-ia="miClave" title="Cambiar mi contraseña">🔑 <span class="lbl">Mi contraseña</span></button>':'')+
     (window.CLAPP&&window.CLAPP.salir?'<button class="inv-btn" data-ia="salir" title="Cambiar de usuario">⎋ <span class="lbl">Salir</span></button>':'')+
     (SOLO?'':'<button class="inv-btn" data-ia="cerrar" aria-label="Volver a la app">✕ <span class="lbl">Volver</span></button>')+'</div>'+
+    '<div class="inv-tabs" role="group" aria-label="Vista">'+[['lista','☰ Suertes'],['resumen','📊 Resumen y gráficos']].map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+((U.tab||'lista')===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>'+
     '<div class="inv-bar"><div class="inv-search"><span aria-hidden="true">🔍</span><input id="invQ" type="search" placeholder="Buscar suerte, lote, sector, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>'+
     '<div class="inv-seg" role="group" aria-label="Zona">'+[['norte','Zona Norte'],['sur','Zona Sur'],['todas','Todas']].map(function(z){return '<button data-zona="'+z[0]+'" aria-pressed="'+(U.zona===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     '<select id="invHda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(x){return '<option value="'+esc(x)+'"'+(U.hda===x?' selected':'')+'>'+esc(hdaCorta(x))+'</option>';}).join('')+'</select>'+
@@ -727,12 +793,12 @@ function render(){
       '<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="pdf" title="PDF por páginas con los filtros puestos (mejor para tablas grandes)">'+(sh?'📤 Enviar PDF':'📄 Descargar PDF')+'</button></div>'; })()+
     '<div class="inv-seg vis" role="group" aria-label="Columnas">'+[['clave','Columnas clave'],['todas','Las 80 columnas']].map(function(z){return '<button data-vista="'+z[0]+'" aria-pressed="'+(U.vista===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     (puede('ver_historial')?'<button class="inv-btn lt" data-ia="log">Historial</button>':'')+'</div>'+
-    kpis(list)+
-    '<div class="inv-main">'+(U.zona==='norte'?'':'')+tableHTML(list)+cardsHTML(list)+
-    '<p style="font-size:13px;color:var(--ink-3);margin:10px 2px 0">'+(U.orden==='final'?'Orden igual al Final: de mayor a menor edad, Renovación al final.':'Ordenado por Edad a fecha reporte, '+(U.orden==='edAsc'?'de menor a mayor':'de mayor a menor')+'.')+((U.edMin!==''||U.edMax!=='')?' Mostrando '+list.length+' suertes con edad '+(U.edMin!==''?'desde '+esc(U.edMin)+' ':'')+(U.edMax!==''?'hasta '+esc(U.edMax)+' ':'')+'meses.':'')+' Amarillo = dato corregido por usted · Verde = cosecha digitada. Toque una suerte para registrar su cosecha o corregir datos.</p></div>';
+    (RES?'':kpis(list))+
+    '<div class="inv-main">'+(U.zona==='norte'?'':'')+(RES?resumenHTML(list):tableHTML(list)+cardsHTML(list))+
+    (RES?'':'<p style="font-size:13px;color:var(--ink-3);margin:10px 2px 0">'+(U.orden==='final'?'Orden igual al Final: de mayor a menor edad, Renovación al final.':'Ordenado por Edad a fecha reporte, '+(U.orden==='edAsc'?'de menor a mayor':'de mayor a menor')+'.')+((U.edMin!==''||U.edMax!=='')?' Mostrando '+list.length+' suertes con edad '+(U.edMin!==''?'desde '+esc(U.edMin)+' ':'')+(U.edMax!==''?'hasta '+esc(U.edMax)+' ':'')+'meses.':'')+' Amarillo = dato corregido por usted · Verde = cosecha digitada. Toque una suerte para registrar su cosecha o corregir datos.</p>')+'</div>';
   var sc=root.querySelector('.inv-main'), top=sc?sc.scrollTop:0, tw=root.querySelector('.inv-tw'), tl=tw?tw.scrollLeft:0, tt=tw?tw.scrollTop:0;
   var fid=document.activeElement&&/^inv(Q|EdMin|EdMax)$/.test(document.activeElement.id)?document.activeElement.id:null, focusQ=!!fid, caret=focusQ?document.activeElement.selectionStart:0;
-  root.classList.toggle('m-tabla',U.movil==='tabla'); root.classList.toggle('e-tarjetas',U.pc==='tarjetas');
+  root.classList.toggle('m-tabla',U.movil==='tabla'); root.classList.toggle('e-tarjetas',U.pc==='tarjetas'); root.classList.toggle('v-resumen',U.tab==='resumen');
   root.innerHTML=h+drawerHTML()+modalHTML()+(U.toast?'<div class="inv-toast" role="status">'+esc(U.toast)+'</div>':'');
   sc=root.querySelector('.inv-main'); if(sc)sc.scrollTop=top; tw=root.querySelector('.inv-tw'); if(tw){tw.scrollLeft=tl;tw.scrollTop=tt;}
   if(focusQ){var q=document.getElementById(fid); q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}
@@ -1015,10 +1081,12 @@ function toast(msg){U.toast=msg;render();clearTimeout(toast._t);toast._t=setTime
 
 /* ================= Eventos ================= */
 root.addEventListener('click',function(ev){
-  var t=ev.target.closest('[data-ia],[data-zona],[data-vista],[data-movil],[data-solo],[data-k],[data-im],[data-iy]'); if(!t)return;
+  var t=ev.target.closest('[data-ia],[data-tab],[data-gunit],[data-zona],[data-vista],[data-movil],[data-solo],[data-k],[data-im],[data-iy]'); if(!t)return;
   if(t.hasAttribute('data-im')){ U.met=t.getAttribute('data-im'); render(); return; }
   if(t.hasAttribute('data-iy')){ U.indSel=+t.getAttribute('data-iy'); render(); return; }
   var a;
+  if((a=t.getAttribute('data-tab'))){U.tab=a;try{localStorage.setItem('canalabores-inv-pestana',a);}catch(e){}render();var m0=root.querySelector('.inv-main');if(m0)m0.scrollTop=0;return;}
+  if((a=t.getAttribute('data-gunit'))){U.gunit=a;try{localStorage.setItem('canalabores-inv-gunit',a);}catch(e){}render();return;}
   if((a=t.getAttribute('data-zona'))){U.zona=a;U.hda='';render();return;}
   if((a=t.getAttribute('data-vista'))){U.vista=a;render();return;}
   if((a=t.getAttribute('data-movil'))){ if(esMovil()){U.movil=a;try{localStorage.setItem('canalabores-inv-vistamovil',a);}catch(e){}} else {U.pc=a;try{localStorage.setItem('canalabores-inv-vistapc',a);}catch(e){}}render();var tw0=root.querySelector('.inv-tw');if(tw0){tw0.scrollLeft=0;tw0.scrollTop=0;}return;}
