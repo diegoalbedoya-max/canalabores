@@ -17,10 +17,13 @@ var EDITA={ingresar_suerte:1,cambiar_labor:1,corregir_datos:1,quitar_suerte:1,ca
 function permiso(p){ var u=me(), a=A.aps||{}; if(!u||!a.ve)return false;
   if(p==='ver_aps'||p==='descargar_excel'||p==='ver_historial')return true;
   if(EDITA[p])return !!a.edita; if(p==='cerrar_anio')return !!(a.edita&&a.cerrar); return false; }
+/* El Inventario nombra las haciendas «002  La Floresta (Base 2)»; APS, «La Floresta»: se comparan sin código ni base */
+function nHda(h){ return String(h||'').replace(/^\d+\s+/,'').replace(/\s*\(.*\)\s*$/,'').trim().toLowerCase(); }
+function nSec(x){ return String(x||'').trim().toLowerCase(); }
 function alcanceDe(u,v){ if(!u)return false; if(u.todo)return true;
-  var hda=v&&v.Hda, sec=v&&v.Sector;
-  if(sec&&(u.sectores||[]).indexOf(sec)>=0)return true;
-  return (A.grupos||[]).some(function(g){ return (u.grupos||[]).indexOf(g.id)>=0&&((g.haciendas||[]).indexOf(hda)>=0||(sec&&(g.sectores||[]).indexOf(sec)>=0)); }); }
+  var hda=nHda(v&&v.Hda), sec=nSec(v&&v.Sector);
+  if(sec&&(u.sectores||[]).map(nSec).indexOf(sec)>=0)return true;
+  return (A.grupos||[]).some(function(g){ return (u.grupos||[]).indexOf(g.id)>=0&&((g.haciendas||[]).map(nHda).indexOf(hda)>=0||(sec&&(g.sectores||[]).map(nSec).indexOf(sec)>=0)); }); }
 function aplicarEstado(e){ e=e||{}; A.yo=e.yo||null; A.aps=e.aps||{}; A.grupos=e.grupos||[]; save(); }
 function cargarEstado(){ return NB.miEstado().then(aplicarEstado); }
 function reglas(c){ return [[c.length>=8,'Mínimo 8 caracteres'],[/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(c),'Al menos una letra'],[/\d/.test(c),'Al menos un número']]; }
