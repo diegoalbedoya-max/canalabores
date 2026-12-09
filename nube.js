@@ -75,8 +75,15 @@ function sesionAps(id,clave){
     .then(function(j){ escribir(KS_APS,{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id,id:id}); return true; })
     .catch(function(){ return false; });
 }
+/* Lo mismo para Programación de riegos (/riegos/, 2026-12-08): su propia sesión, la que lee riegos-app/nube.js */
+var KS_RIE='canalabores-riegos-nube-sesion';
+function sesionRiegos(id,clave){
+  return pedir('POST','/auth/v1/token?grant_type=password',{email:correo(id),password:clave},{anon:true})
+    .then(function(j){ escribir(KS_RIE,{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id,id:id}); return true; })
+    .catch(function(){ return false; });
+}
 function salir(){
-  var s=S; S=null; escribir(KS,null); escribir(KB,null); escribir(KS_APS,null);
+  var s=S; S=null; escribir(KS,null); escribir(KB,null); escribir(KS_APS,null); escribir(KS_RIE,null);
   if(s&&s.access_token){ fetch(URL_+'/auth/v1/logout',{method:'POST',headers:{apikey:LLAVE,Authorization:'Bearer '+s.access_token}}).catch(function(){}); }
 }
 /* Lista de nombres para la pantalla de entrada (se guarda para abrir sin internet) */
@@ -263,7 +270,7 @@ function cargarOSA(nuevo,plan){
 window.NUBE={
   activa:true,
   haySesion:function(){ return !!S; },
-  entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin, sesionAps:sesionAps,
+  entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin, sesionAps:sesionAps, sesionRiegos:sesionRiegos,
   listaGuardada:function(){ return leer(KL,[]); },
   rpc:rpc, sinRed:sinRed,
   conectar:function(c){ INVc=c; },
