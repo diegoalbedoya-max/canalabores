@@ -636,7 +636,7 @@ var styleEl=document.createElement('style'); styleEl.textContent=css; document.h
 
 var root=document.createElement('div'); root.className='inv'; root.hidden=true; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Inventario de suertes');
 document.body.appendChild(root);
-var U={tab:(function(){try{return localStorage.getItem("canalabores-inv-pestana")||"lista";}catch(e){return "lista";}})(),gunit:(function(){try{return localStorage.getItem("canalabores-inv-gunit")||"pct";}catch(e){return "pct";}})(),met:'tch',indSel:null,zona:'norte',hda:'',q:'',edMin:'',edMax:'',orden:'final',vista:'clave',movil:(function(){try{return localStorage.getItem("canalabores-inv-vistamovil")||"tarjetas";}catch(e){return "tarjetas";}})(),pc:(function(){try{return localStorage.getItem("canalabores-inv-vistapc")||"tabla";}catch(e){return "tabla";}})(),solo:'',sel:null,modal:null,toast:null};
+var U={tab:(function(){try{return localStorage.getItem("canalabores-inv-pestana")||"lista";}catch(e){return "lista";}})(),gunit:(function(){try{return localStorage.getItem("canalabores-inv-gunit")||"pct";}catch(e){return "pct";}})(),gunitC:(function(){try{return localStorage.getItem("canalabores-inv-gunitC")||"pct";}catch(e){return "pct";}})(),met:'tch',indSel:null,zona:'norte',hda:'',q:'',edMin:'',edMax:'',orden:'final',vista:'clave',movil:(function(){try{return localStorage.getItem("canalabores-inv-vistamovil")||"tarjetas";}catch(e){return "tarjetas";}})(),pc:(function(){try{return localStorage.getItem("canalabores-inv-vistapc")||"tabla";}catch(e){return "tabla";}})(),solo:'',sel:null,modal:null,toast:null};
 var filePdf=document.createElement('input'); filePdf.type='file'; filePdf.accept='.pdf,application/pdf'; filePdf.hidden=true; document.body.appendChild(filePdf);
 var file=document.createElement('input'); file.type='file'; file.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; file.hidden=true; document.body.appendChild(file);
 
@@ -724,45 +724,57 @@ function cardsHTML(list){
   }).join('')+'</div>';
 }
 /* ================= Resumen y gráficos (2026-12-09) =================
-   Área por variedad con las suertes que dejan ver los filtros (zona, hacienda, búsqueda, edad).
-   Barras acostadas de mayor a menor; se resaltan las variedades que juntas forman el 50 % del área.
-   Botón para ver hectáreas o porcentaje. El % es sobre el área total filtrada (incluye la renovación). */
+   Con las suertes que dejan ver los filtros (zona, hacienda, búsqueda, edad):
+   · Área por variedad  · Área por número de corte
+   Barras acostadas de mayor a menor; se resaltan los grupos que juntos forman el 50 % del área.
+   Cada gráfica tiene su botón para ver porcentaje o hectáreas. El % es sobre el área total filtrada (incluye la renovación). */
 function esRenov(n){ return /^renovaci[oó]n$/i.test(String(n||'').trim()); }
 function pctArea(a,tot){ if(!tot)return '0 %'; var p=a/tot*100; return (p>0&&p<0.1?'<0,1':nf(p,1))+' %'; }
-function variedades(list){
+/* Agrupa el área por la clave que devuelva fn(r) → {k, n (nombre), ren}; ordena de mayor a menor y marca los que forman el 50 % */
+function agrupar(list,fn){
   var tot=0, m={};
-  list.forEach(function(r){ var a=num(r.v['Area']); if(isNaN(a))a=0; var n=String(r.v['Variedad']==null?'':r.v['Variedad']).trim()||'(sin variedad)';
-    var o=m[n]=m[n]||{n:n,a:0,c:0,ren:esRenov(n)}; o.a+=a; o.c++; tot+=a; });
-  var V=Object.keys(m).map(function(k){return m[k];}).sort(function(x,y){return y.a-x.a||x.n.localeCompare(y.n);});
+  list.forEach(function(r){ var a=num(r.v['Area']); if(isNaN(a))a=0; var g=fn(r);
+    var o=m[g.k]=m[g.k]||{k:g.k,n:g.n,a:0,c:0,ren:!!g.ren,ord:g.ord}; o.a+=a; o.c++; tot+=a; });
+  var V=Object.keys(m).map(function(k){return m[k];}).sort(function(x,y){return (x.ren-y.ren)||y.a-x.a||String(x.n).localeCompare(String(y.n));}); /* Renovación siempre al final */
   var acum=0, top=[]; V.forEach(function(x){ if(x.ren)return; x.top=acum<tot*0.5; acum+=x.a; if(x.top)top.push(x); });
   return {V:V,tot:tot,top:top,topA:top.reduce(function(s,x){return s+x.a;},0),ren:V.filter(function(x){return x.ren;})[0]||null};
 }
-function resumenHTML(list){
-  var R=variedades(list), tot=R.tot, P=U.gunit==='pct', V=R.V, mx=V.length?V[0].a:1, nv=V.filter(function(x){return !x.ren;}).length;
-  var filtro=[U.zona==='norte'?'Zona Norte':U.zona==='sur'?'Zona Sur':'Zonas Norte y Sur',U.hda?hdaCorta(U.hda):'',U.q?'búsqueda «'+U.q+'»':'',(U.edMin!==''||U.edMax!=='')?'edad '+(U.edMin!==''?'desde '+U.edMin+' ':'')+(U.edMax!==''?'hasta '+U.edMax+' ':'')+'meses':''].filter(Boolean).join(' · ');
-  if(!list.length)return '<div class="inv-empty">No hay suertes con esos filtros.</div>';
-  var p1=V.filter(function(x){return !x.ren;})[0];
-  var h='<section class="inv-panel"><h2 class="gr-h">Resumen del inventario<small>OSA del '+(ST.osa.fecha?fdate(ST.osa.fecha):'—')+' · '+esc(filtro)+'</small></h2>'+
-    '<div class="gr-kpis">'+[
-      ['Área total',nf(tot,1),'ha · '+list.length+' suertes'],
-      ['Variedades',String(nv),'sembradas en esta área'],
-      ['Forman el 50 % del área',String(R.top.length),(R.top.length===1?'variedad':'variedades')+' · '+pctArea(R.topA,tot)+' ('+nf(R.topA,1)+' ha)'],
-      ['Variedad principal',p1?esc(p1.n):'—',p1?pctArea(p1.a,tot)+' del área · '+nf(p1.a,1)+' ha':'']
-    ].concat(R.ren?[['En renovación',nf(R.ren.a,1),'ha · '+pctArea(R.ren.a,tot)+' · '+R.ren.c+' suertes']]:[]).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
-  h+='<section class="inv-panel"><div class="gr-hd"><h2>Área por variedad<small>De mayor a menor. Resaltadas en azul (y separadas por la línea), las variedades que juntas forman el 50 % del área. '+(P?'Porcentaje sobre el área total ('+nf(tot,1)+' ha).':'En hectáreas.')+'</small></h2>'+
-    '<div class="inv-seg" role="group" aria-label="Unidad del gráfico">'+[['pct','% Porcentaje'],['ha','Hectáreas']].map(function(m){return '<button type="button" data-gunit="'+m[0]+'" aria-pressed="'+((m[0]==='pct')===P)+'">'+m[1]+'</button>';}).join('')+'</div></div>'+
-    (R.top.length?'<p class="gr-find"><b>'+R.top.length+(R.top.length===1?' variedad forma':' variedades forman')+' el '+pctArea(R.topA,tot)+' del área</b> ('+nf(R.topA,1)+' de '+nf(tot,1)+' ha): '+R.top.map(function(x){return esc(x.n);}).join(', ')+'.</p>':'')+
+function variedades(list){ return agrupar(list,function(r){ var n=String(r.v['Variedad']==null?'':r.v['Variedad']).trim()||'(sin variedad)'; return esRenov(n)?{k:'~ren',n:'Renovación',ren:true}:{k:n,n:n}; }); }
+function cortesN(r){ var v=r.v['Numero Cortes'], n=num(v); return (v==null||String(v).trim()===''||isNaN(n))?0:n; }
+function cortes(list){ return agrupar(list,function(r){ if(esRenov(r.v['Variedad']))return {k:'~ren',n:'Renovación',ren:true}; var n=cortesN(r); return {k:'c'+n,n:n?n+(n===1?' corte':' cortes'):'Plantilla'}; }); }
+/* Gráfica de barras acostadas. o = {titulo, uno, varios (nombres del grupo), gk (llave de U para % / ha), nota (renovación)} */
+function barrasHTML(R,o){
+  var tot=R.tot, P=U[o.gk]!=='ha', V=R.V, mx=V.length?V[0].a:1;
+  var h='<section class="inv-panel"><div class="gr-hd"><h2>'+o.titulo+'<small>De mayor a menor. Resaltadas en azul (y separadas por la línea), '+(o.art||'las')+' '+o.varios+' que '+(o.art==='los'?'juntos':'juntas')+' forman el 50 % del área. '+(P?'Porcentaje sobre el área total ('+nf(tot,1)+' ha).':'En hectáreas.')+'</small></h2>'+
+    '<div class="inv-seg" role="group" aria-label="Unidad de la gráfica">'+[['pct','% Porcentaje'],['ha','Hectáreas']].map(function(m){return '<button type="button" data-gk="'+o.gk+'" data-gunit="'+m[0]+'" aria-pressed="'+((m[0]==='pct')===P)+'">'+m[1]+'</button>';}).join('')+'</div></div>'+
+    (R.top.length?'<p class="gr-find"><b>'+R.top.length+' '+(R.top.length===1?o.uno+' forma':o.varios+' forman')+' el '+pctArea(R.topA,tot)+' del área</b> ('+nf(R.topA,1)+' de '+nf(tot,1)+' ha): '+R.top.map(function(x){return esc(x.n);}).join(', ')+'.</p>':'')+
     '<div class="vr-bars" role="list">';
-  var corte=false;
+  var cut=false;
   V.forEach(function(x){
-    if(!x.ren&&!x.top&&!corte&&R.top.length){ corte=true; h+='<div class="vr-cut" role="presentation"><span>▲ Hasta aquí, el '+pctArea(R.topA,tot)+' del área</span></div>'; }
+    if(!x.ren&&!x.top&&!cut&&R.top.length){ cut=true; h+='<div class="vr-cut" role="presentation"><span>▲ Hasta aquí, el '+pctArea(R.topA,tot)+' del área</span></div>'; }
     var w=Math.max(x.a/mx*100,x.a>0?0.6:0);
     h+='<div class="vr-row'+(x.top?' top':'')+(x.ren?' ren':'')+'" role="listitem" title="'+esc(x.n)+': '+nf(x.a,2)+' ha · '+pctArea(x.a,tot)+' del área · '+x.c+' suertes">'+
-      '<div class="vr-lb"><b>'+esc(x.ren?'Renovación':x.n)+'</b><small>'+x.c+(x.c===1?' suerte':' suertes')+(x.ren?' · sin variedad':'')+'</small></div>'+
+      '<div class="vr-lb"><b>'+esc(x.n)+'</b><small>'+x.c+(x.c===1?' suerte':' suertes')+(x.ren&&o.nota?' · '+o.nota:'')+'</small></div>'+
       '<div class="vr-tr"><i style="width:'+w.toFixed(2)+'%"></i></div>'+
       '<div class="vr-vl"><b>'+(P?pctArea(x.a,tot):nf(x.a,1)+' ha')+'</b><small>'+(P?nf(x.a,1)+' ha':pctArea(x.a,tot))+'</small></div></div>';
   });
-  h+='</div><div class="vr-lgd"><span><i class="top"></i>Forman el 50 % del área</span><span><i></i>Resto de variedades</span>'+(R.ren?'<span><i class="ren"></i>Renovación</span>':'')+'</div></section>';
+  return h+'</div><div class="vr-lgd"><span><i class="top"></i>Forman el 50 % del área</span><span><i></i>Resto</span>'+(R.ren?'<span><i class="ren"></i>Renovación</span>':'')+'</div></section>';
+}
+function resumenHTML(list){
+  if(!list.length)return '<div class="inv-empty">No hay suertes con esos filtros.</div>';
+  var R=variedades(list), C=cortes(list), tot=R.tot, nv=R.V.filter(function(x){return !x.ren;}).length, p1=R.V.filter(function(x){return !x.ren;})[0];
+  var cs=list.filter(function(r){return !esRenov(r.v['Variedad']);}), ca=0, cn=0;
+  cs.forEach(function(r){ var a=num(r.v['Area']); if(isNaN(a))a=0; ca+=a; cn+=a*cortesN(r); });
+  var filtro=[U.zona==='norte'?'Zona Norte':U.zona==='sur'?'Zona Sur':'Zonas Norte y Sur',U.hda?hdaCorta(U.hda):'',U.q?'búsqueda «'+U.q+'»':'',(U.edMin!==''||U.edMax!=='')?'edad '+(U.edMin!==''?'desde '+U.edMin+' ':'')+(U.edMax!==''?'hasta '+U.edMax+' ':'')+'meses':''].filter(Boolean).join(' · ');
+  var h='<section class="inv-panel"><h2 class="gr-h">Resumen del inventario<small>OSA del '+(ST.osa.fecha?fdate(ST.osa.fecha):'—')+' · '+esc(filtro)+'</small></h2>'+
+    '<div class="gr-kpis">'+[
+      ['Área total',nf(tot,1),'ha · '+list.length+' suertes'],
+      ['Variedades',String(nv),R.top.length+' forman el 50 % del área'],
+      ['Variedad principal',p1?esc(p1.n):'—',p1?pctArea(p1.a,tot)+' del área · '+nf(p1.a,1)+' ha':''],
+      ['Corte promedio',ca?nf(cn/ca,1):'—','ponderado por área (plantilla = 0)']
+    ].concat(R.ren?[['En renovación',nf(R.ren.a,1),'ha · '+pctArea(R.ren.a,tot)+' · '+R.ren.c+' suertes']]:[]).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
+  h+=barrasHTML(R,{titulo:'Área por variedad',uno:'variedad',varios:'variedades',gk:'gunit',nota:'sin variedad'});
+  h+=barrasHTML(C,{titulo:'Área por número de corte',uno:'grupo de corte',varios:'grupos de corte',art:'los',gk:'gunitC',nota:'no cuenta en los cortes'});
   return h;
 }
 function render(){
@@ -1085,7 +1097,7 @@ root.addEventListener('click',function(ev){
   if(t.hasAttribute('data-iy')){ U.indSel=+t.getAttribute('data-iy'); render(); return; }
   var a;
   if((a=t.getAttribute('data-tab'))){U.tab=a;try{localStorage.setItem('canalabores-inv-pestana',a);}catch(e){}render();var m0=root.querySelector('.inv-main');if(m0)m0.scrollTop=0;return;}
-  if((a=t.getAttribute('data-gunit'))){U.gunit=a;try{localStorage.setItem('canalabores-inv-gunit',a);}catch(e){}render();return;}
+  if((a=t.getAttribute('data-gunit'))){var gk=t.getAttribute('data-gk')==='gunitC'?'gunitC':'gunit'; U[gk]=a;try{localStorage.setItem('canalabores-inv-'+gk,a);}catch(e){}render();return;}
   if((a=t.getAttribute('data-zona'))){U.zona=a;U.hda='';render();return;}
   if((a=t.getAttribute('data-vista'))){U.vista=a;render();return;}
   if((a=t.getAttribute('data-movil'))){ if(esMovil()){U.movil=a;try{localStorage.setItem('canalabores-inv-vistamovil',a);}catch(e){}} else {U.pc=a;try{localStorage.setItem('canalabores-inv-vistapc',a);}catch(e){}}render();var tw0=root.querySelector('.inv-tw');if(tw0){tw0.scrollLeft=0;tw0.scrollTop=0;}return;}
