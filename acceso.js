@@ -88,9 +88,13 @@ function reglas(c){ return [[c.length>=8,'Mínimo 8 caracteres'],[/[A-Za-zÁÉÍ
 function claveTemporal(){ var n=new Uint8Array(2); try{crypto.getRandomValues(n);}catch(e){n=[Math.random()*256|0,Math.random()*256|0];} return 'Cavi'+(1000+((n[0]<<8|n[1])%9000)); }
 
 /* ================= Estado ================= */
-var KEY='canalabores-acceso-v2', A;
+/* Con base de datos (nube.js): usuarios, roles y grupos viven en Supabase; aquí solo queda una copia para abrir sin internet. */
+var NB=(window.NUBE&&window.NUBE.activa)?window.NUBE:null;
+var KEY=NB?'canalabores-acceso-nube':'canalabores-acceso-v2', A;
 var VERSION_PERMISOS=4; /* 2: el tecnólogo pasa a solo visualización · 3: permiso para cargar el histórico PDF · 4: el Jefe de zona Norte también ve Zona Sur */
-function load(){ try{var t=localStorage.getItem(KEY); if(t)A=JSON.parse(t);}catch(e){} if(!A||!A.usuarios)A=inicial();
+function load(){ try{var t=localStorage.getItem(KEY); if(t)A=JSON.parse(t);}catch(e){}
+  if(NB){ if(!A||!A.roles)A={roles:JSON.parse(JSON.stringify(PERM0)),grupos:[],usuarios:[],lista:[],yo:null,sesion:null}; if(!A.lista||!A.lista.length)A.lista=NB.listaGuardada(); if(!NB.haySesion()){A.sesion=null;A.yo=null;} return; }
+  if(!A||!A.usuarios)A=inicial();
   var vp=A.vPermisos||1;
   if(vp<2){ A.roles.tec=JSON.parse(JSON.stringify(PERM0.tec)); }
   if(vp<3){ Object.keys(PERM0).forEach(function(r){ A.roles[r]=A.roles[r]||{}; if(A.roles[r].cargar_indicadores==null)A.roles[r].cargar_indicadores=PERM0[r].cargar_indicadores; }); }
@@ -101,9 +105,23 @@ load();
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function hdaCorta(h){return String(h||'').replace(/^\d+\s+/,'').replace(/\s*\(.*\)\s*$/,'');}
 function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
-function user(id){for(var i=0;i<A.usuarios.length;i++)if(A.usuarios[i].id===id)return A.usuarios[i];return null;}
+function user(id){for(var i=0;i<A.usuarios.length;i++)if(A.usuarios[i].id===id)return A.usuarios[i];
+  if(NB){ if(A.yo&&A.yo.id===id)return A.yo; var l=A.lista||[]; for(var j=0;j<l.length;j++)if(l[j].id===id)return {id:l[j].id,nombre:l[j].nombre,rol:l[j].rol,color:l[j].color,activo:true,todo:false,grupos:[],sectores:[]}; }
+  return null;}
 function grupo(id){for(var i=0;i<A.grupos.length;i++)if(A.grupos[i].id===id)return A.grupos[i];return null;}
-function me(){var u=user(A.sesion);return u&&u.activo?u:null;}
+function me(){ if(NB)return (NB.haySesion()&&A.yo&&A.yo.activo&&A.sesion===A.yo.id)?A.yo:null; var u=user(A.sesion);return u&&u.activo?u:null;}
+/* ---- Base de datos: estado del usuario conectado ---- */
+function perfilApp(p){ return p?{id:p.id,nombre:p.nombre,rol:p.rol,activo:p.activo!==false,todo:!!p.todo,grupos:p.grupos||[],sectores:p.sectores||[],color:p.color||'#4A574E',debeCambiar:!!p.debe_cambiar}:null; }
+function aplicarEstado(est){
+  if(!est)return;
+  A.yo=perfilApp(est.yo); if(est.roles)A.roles=est.roles; A.grupos=est.grupos||[];
+  A.usuarios=(est.usuarios&&est.usuarios.length)?est.usuarios.map(perfilApp):(A.yo?[A.yo]:[]);
+  save();
+  if(A.sesion&&(!A.yo||!A.yo.activo)){ A.sesion=null; save(); NB.salir(); if(window.INV){window.INV.olvidar();window.INV.ocultar();} adm.hidden=true; abrirLogin(); toast('Su usuario fue desactivado. Hable con el Administrador.'); return; }
+  refrescarInv(); if(!adm.hidden)renderAdmin();
+}
+function cargarEstado(){ return NB.rpc('mi_estado').then(aplicarEstado); }
+function errNube(e){ return NB.sinRed(e)?'Sin conexión a internet. Intente de nuevo cuando tenga señal.':(e.message||String(e)); }
 function permiso(rol,p){ if(FIJOS[rol]&&FIJOS[rol][p])return true; return !!(A.roles[rol]&&A.roles[rol][p]); }
 function enGrupo(g,v,k){ return g.haciendas.indexOf(v['Hda'])>=0 || g.sectores.indexOf(v['Sector'])>=0 || g.suertes.indexOf(k)>=0; }
 function alcanceDe(u,v,k){
@@ -121,7 +139,12 @@ window.CLAPP={
   puede:function(p){var u=me();return !!u&&permiso(u.rol,p);},
   alcance:function(v,k){return alcanceDe(me(),v,k);},
   abrirAdmin:function(){abrirAdmin();},
-  salir:function(){A.sesion=null;save();if(window.INV&&window.INV.ocultar)window.INV.ocultar();abrirLogin();},
+  salir:function(){
+    if(NB){ var p=NB.pendientes(); if(p){ toast('Hay '+p+(p===1?' cambio':' cambios')+' sin subir a la base de datos. Conéctese a internet y espere a que diga «Guardado» antes de salir.'); NB.sincronizar(); return; }
+      NB.salir(); A.yo=null; A.usuarios=[]; if(window.INV&&window.INV.olvidar)window.INV.olvidar(); }
+    A.sesion=null;save();if(window.INV&&window.INV.ocultar)window.INV.ocultar();abrirLogin();},
+  actualizar:function(est){ if(NB)aplicarEstado(est); },
+  sesionVencida:function(){ if(!NB)return; A.sesion=null; save(); if(window.INV&&window.INV.ocultar)window.INV.ocultar(); adm.hidden=true; abrirLogin(); L.err=''; toast('Su sesión se cerró. Entre de nuevo con su contraseña.'); },
   etiqueta:function(){var u=me();return u?u.nombre+' · '+ROLN[u.rol]:'';},
   cambiarClave:function(){var u=me(); if(!u)return; if(window.INV&&window.INV.ocultar)window.INV.ocultar(); adm.hidden=true; L={paso:'cambiar',u:u.id,err:'',voluntario:true}; login.hidden=false; renderLogin();}
 };
@@ -196,7 +219,8 @@ function renderLogin(){
   if(login.hidden)return;
   var h='<div class="acc-card">';
   if(L.paso==='lista'){
-    var act=A.usuarios.filter(function(u){return u.activo;});
+    var act=NB?(A.lista||[]):A.usuarios.filter(function(u){return u.activo;});
+    if(NB&&!act.length)h+='<p class="acc-note">'+(L.cargandoLista?'Cargando usuarios…':'No se pudo traer la lista de usuarios. Revise la conexión a internet.')+'</p>';
     var grupos=[['jefe','Jefes de zona'],['tec','Tecnólogos'],['cons','Gerencia'],['admin','Administración']];
     h+='<h1>Inventario de suertes<small>¿Quién va a entrar? Toque su nombre.</small></h1>'+
       grupos.map(function(g){ var us=act.filter(function(u){return u.rol===g[0];}); if(!us.length)return '';
@@ -223,7 +247,8 @@ function renderLogin(){
         '<button class="acc-btn pri" type="submit">Guardar contraseña'+(obligado?' y entrar':'')+'</button></form>';
     }
   }
-  login.innerHTML=h+'<p class="acc-note" style="text-align:center">Prototipo · las contraseñas se guardan cifradas en este equipo.</p></div>';
+  if(L.ocupado)h=h.replace(/(<button class="acc-btn pri" type="submit")/,'$1 disabled');
+  login.innerHTML=h+'<p class="acc-note" style="text-align:center">'+(NB?(L.ocupado?'Conectando con la base de datos…':'CAVI · Zona Norte · datos guardados en la base de datos'):'Prototipo · las contraseñas se guardan cifradas en este equipo.')+'</p></div>';
   var f=login.querySelector('input[type=password]'); if(f)setTimeout(function(){try{f.focus();}catch(e){}},30);
 }
 function reglasHTML(c){ var cf=document.getElementById('cConf'); var lista=reglas(c).concat([[!!c&&cf&&cf.value===c,'Las dos contraseñas coinciden']]);
@@ -242,6 +267,7 @@ login.addEventListener('click',function(ev){
 login.addEventListener('input',function(ev){ if(ev.target.id==='cNueva'||ev.target.id==='cConf'){ var r=document.getElementById('cReglas'); if(r)r.innerHTML=reglasHTML(val('cNueva')); } });
 login.addEventListener('submit',function(ev){
   ev.preventDefault(); var form=ev.target.getAttribute('data-form'), u=user(L.u); if(!u)return;
+  if(NB){ if(!L.ocupado)enviarNube(form,u); return; }
   if(form==='entrar'){
     if(bloqueo(u.id)){renderLogin();return;}
     var c=val('lClave'); if(!c){L.err='Escriba su contraseña.';renderLogin();return;}
@@ -262,9 +288,53 @@ login.addEventListener('submit',function(ev){
     ponerClave(u,nueva,false); A.sesion=u.id; save(); L={paso:'lista',u:null,err:''}; login.hidden=true; toast('Contraseña cambiada'); entrar(); return;
   }
 });
-function abrirLogin(){ adm.hidden=true; L={paso:'lista',u:null,err:''}; login.hidden=false; renderLogin(); }
+/* Entrada y cambio de contraseña contra la base de datos (Supabase Auth) */
+function enviarNube(form,u){
+  var fallo=function(e,msg){ L.ocupado=false; L.err=msg||errNube(e); renderLogin(); };
+  if(form==='entrar'){
+    if(bloqueo(u.id)){renderLogin();return;}
+    var c=val('lClave'); if(!c){L.err='Escriba su contraseña.';renderLogin();return;}
+    L.ocupado=true; L.err=''; renderLogin();
+    NB.entrar(u.id,c).then(function(){ INTENTOS[u.id]={n:0,hasta:0}; A.sesion=u.id; return cargarEstado(); }).then(function(){
+      L.ocupado=false; save();
+      if(!A.yo){ NB.salir(); A.sesion=null; fallo(null,'Su usuario no tiene perfil en la base de datos. Hable con el Administrador.'); return; }
+      if(A.yo.debeCambiar){ L={paso:'cambiar',u:u.id,err:'',actualOk:true}; L.temp=c; renderLogin(); return; }
+      L={paso:'lista',u:null,err:''}; login.hidden=true; entrar();
+    },function(e){
+      A.sesion=null; if(NB.haySesion()&&!A.yo)NB.salir();
+      if(e&&(e.status===400||e.code==='invalid_credentials')){ var b=INTENTOS[u.id]=INTENTOS[u.id]||{n:0,hasta:0}; b.n++;
+        if(b.n>=5){ b.n=0; b.hasta=Date.now()+30000; setTimeout(renderLogin,30500); }
+        fallo(e,'Contraseña incorrecta.'+(b.n>=3?' Le quedan '+(5-b.n)+' intentos.':'')); return; }
+      fallo(e,NB.sinRed(e)?'Sin conexión a internet. Para entrar se necesita señal (después la app funciona sin internet).':null);
+    });
+    return;
+  }
+  if(form==='cambiar'){
+    var obligado=u.debeCambiar&&!L.voluntario;
+    var actual=L.actualOk?L.temp:val('cActual'), nueva=val('cNueva'), conf=val('cConf');
+    if(!actual){ L.err='Escriba '+(obligado?'la contraseña temporal':'su contraseña actual')+'.'; renderLogin(); return; }
+    var malas=reglas(nueva).filter(function(r){return !r[0];});
+    if(malas.length){ L.err='La contraseña nueva no cumple: '+malas.map(function(r){return r[1].toLowerCase();}).join(', ')+'.'; renderLogin(); return; }
+    if(nueva!==conf){ L.err='Las dos contraseñas nuevas no coinciden.'; renderLogin(); return; }
+    if(nueva===actual){ L.err='La contraseña nueva debe ser distinta de la anterior.'; renderLogin(); return; }
+    L.ocupado=true; L.err=''; renderLogin();
+    NB.entrar(u.id,actual).catch(function(e){ if(e&&(e.status===400||e.code==='invalid_credentials')){ e.claveMala=true; } throw e; })
+      .then(function(){ return NB.cambiarClave(nueva); }).then(function(){ A.sesion=u.id; return cargarEstado(); }).then(function(){
+        L={paso:'lista',u:null,err:''}; save(); login.hidden=true; toast('Contraseña cambiada'); entrar();
+      },function(e){
+        if(e&&e.claveMala){ fallo(e,(obligado?'La contraseña temporal':'La contraseña actual')+' no es correcta.'); return; }
+        if(e&&e.code==='same_password'){ fallo(e,'La contraseña nueva debe ser distinta de la anterior.'); return; }
+        if(e&&e.code==='weak_password'){ fallo(e,'La contraseña nueva es muy débil. Use al menos 8 caracteres con letras y números.'); return; }
+        fallo(e);
+      });
+  }
+}
+function abrirLogin(){ adm.hidden=true; L={paso:'lista',u:null,err:''}; login.hidden=false;
+  if(NB){ L.cargandoLista=!(A.lista&&A.lista.length); NB.usuariosLogin().then(function(l){ A.lista=l; save(); L.cargandoLista=false; if(L.paso==='lista')renderLogin(); },function(){ L.cargandoLista=false; if(L.paso==='lista')renderLogin(); }); }
+  renderLogin(); }
 function entrar(){
   var u=me(); if(!u){abrirLogin();return;}
+  if(NB&&u.debeCambiar){ login.hidden=false; L={paso:'cambiar',u:u.id,err:''}; renderLogin(); return; }
   if(!permiso(u.rol,'ver_inventario')){ if(permiso(u.rol,'administrar_usuarios')){abrirAdmin();return;} A.sesion=null;save();abrirLogin();toast('Su rol no tiene permiso para ver el inventario.');return; }
   if(window.INV){ window.INV.open(); }
 }
@@ -332,6 +402,8 @@ function guardarU(){
   var prev=d.nuevo?null:user(d.id);
   var obj={id:d.id,nombre:d.nombre,rol:d.rol,activo:d.activo,todo:!!d.todo,grupos:d.todo?[]:d.grupos,sectores:d.todo?[]:d.sectores,color:d.color,
     sal:prev?prev.sal:'',hash:prev?prev.hash:'',debeCambiar:prev?prev.debeCambiar:true};
+  if(NB){ adminNube('admin_guardar_usuario',{u:{id:obj.id,nombre:obj.nombre,rol:obj.rol,activo:obj.activo,todo:obj.todo,grupos:obj.grupos,sectores:obj.sectores,color:obj.color}},function(res){
+    if(res&&res.clave)M.temp={id:obj.id,clave:res.clave}; M.sel=obj.id; var nu=user(obj.id); M.borrador=nu?JSON.parse(JSON.stringify(nu)):null; toast('Usuario guardado'); }); return; }
   if(d.nuevo){ var tmp=claveTemporal(); ponerClave(obj,tmp,true); M.temp={id:obj.id,clave:tmp}; A.usuarios.push(obj); }
   else A.usuarios[A.usuarios.indexOf(prev)]=obj;
   save(); M.sel=obj.id; M.borrador=JSON.parse(JSON.stringify(obj)); toast('Usuario guardado'); renderAdmin(); refrescarInv();
@@ -368,13 +440,19 @@ function tabGrupos(){
 function leerG(){ var d=M.borrador; if(!d)return; var n=document.getElementById('gNom'); if(n)d.nombre=n.value.trim();
   d.haciendas=[].map.call(adm.querySelectorAll('[data-gh]:checked'),function(x){return x.getAttribute('data-gh');});
   d.sectores=[].map.call(adm.querySelectorAll('[data-gs]:checked'),function(x){return x.getAttribute('data-gs');}); }
-function notaPrototipo(){return '<p class="acc-warn">Prototipo: los usuarios, claves y permisos se guardan en este equipo. En la versión con servidor cada persona entra con su cuenta y la base de datos aplica estas mismas reglas.</p>';}
+/* Cambios de administración: van a la base de datos y luego se recarga el estado */
+function adminNube(fn,args,ok){
+  toast('Guardando…');
+  NB.rpc(fn,args).then(function(res){ return cargarEstado().then(function(){ if(ok)ok(res); M.confirm=null; renderAdmin(); refrescarInv(); }); },
+    function(e){ M.confirm=null; toast(errNube(e)); cargarEstado().catch(function(){}).then(function(){ renderAdmin(); }); });
+}
+function notaPrototipo(){ if(NB)return '<p class="acc-note">Usuarios, contraseñas y permisos se guardan en la base de datos. La base aplica estas reglas: cada persona solo recibe las suertes que tiene asignadas.</p>'; return '<p class="acc-warn">Prototipo: los usuarios, claves y permisos se guardan en este equipo. En la versión con servidor cada persona entra con su cuenta y la base de datos aplica estas mismas reglas.</p>';}
 function refrescarInv(){ try{ if(window.INV&&window.INV.refrescar)window.INV.refrescar(); }catch(e){} }
 
 adm.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-a],[data-tab],[data-u],[data-g],[data-p]'); if(!t)return;
   var a=t.getAttribute('data-a'), x;
-  if(t.hasAttribute('data-p')){ var pr=t.getAttribute('data-p').split('|'); A.roles[pr[0]]=A.roles[pr[0]]||{}; A.roles[pr[0]][pr[1]]=t.checked?1:0; save(); refrescarInv(); toast(ROLN[pr[0]]+': '+(t.checked?'puede':'ya no puede')+' '+OBJ.filter(function(o){return o[0]===pr[1];})[0][1].toLowerCase()); return; }
+  if(t.hasAttribute('data-p')){ var pr=t.getAttribute('data-p').split('|'); A.roles[pr[0]]=A.roles[pr[0]]||{}; A.roles[pr[0]][pr[1]]=t.checked?1:0; if(NB){ adminNube('admin_guardar_roles',{p:A.roles},function(){ toast(ROLN[pr[0]]+': '+(t.checked?'puede':'ya no puede')+' '+OBJ.filter(function(o){return o[0]===pr[1];})[0][1].toLowerCase()); }); return; } save(); refrescarInv(); toast(ROLN[pr[0]]+': '+(t.checked?'puede':'ya no puede')+' '+OBJ.filter(function(o){return o[0]===pr[1];})[0][1].toLowerCase()); return; }
   if((x=t.getAttribute('data-tab'))){ M.tab=x; M.sel=null; M.borrador=null; M.q=''; renderAdmin(); return; }
   if((x=t.getAttribute('data-u'))){ M.irPanel=true; M.temp=null; M.sel=x; M.borrador=JSON.parse(JSON.stringify(user(x))); renderAdmin(); return; }
   if((x=t.getAttribute('data-g'))&&!a){ M.irPanel=true; M.sel=x; M.q=''; M.borrador=JSON.parse(JSON.stringify(grupo(x))); renderAdmin(); return; }
@@ -386,21 +464,26 @@ adm.addEventListener('click',function(ev){
   if(a==='todoSi'||a==='todoNo'){ leerU(); M.borrador.todo=(a==='todoSi'); renderAdmin(); return; }
   if(a==='guardarU'){ guardarU(); return; }
   if(a==='resetClave'){ M.confirm={msg:'¿Restablecer la contraseña de '+M.borrador.nombre+'? Se crea una temporal y deberá cambiarla al entrar.',ok:'Sí, restablecer',act:'resetClaveOk'}; renderAdmin(); return; }
+  if(a==='resetClaveOk'&&NB){ var rid=M.borrador.id; adminNube('admin_restablecer_clave',{p_id:rid},function(clave){ M.temp={id:rid,clave:clave}; var nu=user(rid); if(nu)M.borrador=JSON.parse(JSON.stringify(nu)); toast('Contraseña restablecida'); }); return; }
   if(a==='resetClaveOk'){ var ru=user(M.borrador.id), tc=claveTemporal(); ponerClave(ru,tc,true); save(); M.confirm=null; M.temp={id:ru.id,clave:tc}; M.borrador.debeCambiar=true; toast('Contraseña restablecida'); renderAdmin(); return; }
   if(a==='borrarU'){ var d=M.borrador; if(d.id===A.sesion){toast('No puede eliminar el usuario con el que entró');return;} if(user(d.id).rol==='admin'&&adminsActivos(d.id)===0){toast('Debe quedar al menos un Administrador activo');return;}
     M.confirm={msg:'¿Eliminar a '+d.nombre+'? Ya no podrá entrar. Los cambios que registró se conservan en el historial.',ok:'Sí, eliminar',act:'borrarUOk'}; renderAdmin(); return; }
+  if(a==='borrarUOk'&&NB){ adminNube('admin_borrar_usuario',{p_id:M.borrador.id},function(){ M.sel=null; M.borrador=null; toast('Usuario eliminado'); }); return; }
   if(a==='borrarUOk'){ A.usuarios=A.usuarios.filter(function(u){return u.id!==M.borrador.id;}); save(); M.confirm=null; M.sel=null; M.borrador=null; toast('Usuario eliminado'); renderAdmin(); return; }
   if(a==='rolesDef'){ M.confirm={msg:'¿Volver a los permisos por defecto de los cuatro roles?',ok:'Sí, restaurar',act:'rolesDefOk'}; renderAdmin(); return; }
+  if(a==='rolesDefOk'&&NB){ adminNube('admin_guardar_roles',{p:JSON.parse(JSON.stringify(PERM0))},function(){ toast('Permisos restaurados'); }); return; }
   if(a==='rolesDefOk'){ A.roles=JSON.parse(JSON.stringify(PERM0)); save(); M.confirm=null; toast('Permisos restaurados'); renderAdmin(); refrescarInv(); return; }
   if(a==='nuevoG'){ M.irPanel=true; M.sel=null; M.q=''; M.borrador={id:uid('g'),nuevo:true,nombre:'',haciendas:[],sectores:[],suertes:[]}; renderAdmin(); var gn=document.getElementById('gNom'); if(gn)gn.focus(); return; }
   if(a==='agregarS'){ leerG(); M.borrador.suertes.push(t.getAttribute('data-s')); renderAdmin(); return; }
   if(a==='quitarS'){ leerG(); var s=t.getAttribute('data-s'); M.borrador.suertes=M.borrador.suertes.filter(function(k){return k!==s;}); renderAdmin(); return; }
   if(a==='guardarG'){ leerG(); var g=M.borrador; if(!g.nombre){toast('Escriba el nombre del grupo');return;}
     var obj={id:g.id,nombre:g.nombre,haciendas:g.haciendas,sectores:g.sectores,suertes:g.suertes};
+    if(NB){ adminNube('admin_guardar_grupo',{g:obj},function(){ M.sel=obj.id; var ng=grupo(obj.id); M.borrador=ng?JSON.parse(JSON.stringify(ng)):null; toast('Grupo guardado'); }); return; }
     if(g.nuevo)A.grupos.push(obj); else A.grupos[A.grupos.indexOf(grupo(g.id))]=obj;
     save(); M.sel=obj.id; M.borrador=JSON.parse(JSON.stringify(obj)); toast('Grupo guardado'); renderAdmin(); refrescarInv(); return; }
   if(a==='borrarG'){ var us=A.usuarios.filter(function(u){return u.grupos.indexOf(M.borrador.id)>=0;}).map(function(u){return u.nombre;});
     M.confirm={msg:'¿Eliminar el grupo «'+M.borrador.nombre+'»?'+(us.length?' Se quitará a: '+us.join(', ')+'.':''),ok:'Sí, eliminar',act:'borrarGOk'}; renderAdmin(); return; }
+  if(a==='borrarGOk'&&NB){ adminNube('admin_borrar_grupo',{p_id:M.borrador.id},function(){ M.sel=null; M.borrador=null; toast('Grupo eliminado'); }); return; }
   if(a==='borrarGOk'){ var id=M.borrador.id; A.grupos=A.grupos.filter(function(g){return g.id!==id;}); A.usuarios.forEach(function(u){u.grupos=u.grupos.filter(function(x){return x!==id;});}); save(); M.confirm=null; M.sel=null; M.borrador=null; toast('Grupo eliminado'); renderAdmin(); refrescarInv(); return; }
 });
 adm.addEventListener('change',function(ev){
@@ -413,7 +496,9 @@ adm.addEventListener('input',function(ev){ if(ev.target.id==='gQ'){ leerG(); M.q
 document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&!adm.hidden){ if(M.confirm){M.confirm=null;renderAdmin();} else cerrarAdmin(); } });
 
 /* ================= Arranque ================= */
-function arrancar(){ if(me())entrar(); else abrirLogin(); }
+function arrancar(){
+  if(NB&&me()){ entrar(); cargarEstado().catch(function(e){ if(e&&e.sesionVencida)window.CLAPP.sesionVencida(); }); return; }
+  if(me())entrar(); else abrirLogin(); }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar); else setTimeout(arrancar,0);
 window.ACCESO={_estado:function(){return A;},_reiniciar:function(){A=inicial();save();}};
 })();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#262B33">
-<meta name="description" content="Inventario de suertes Cronológico CAVI: carga el OSA, registra cosechas y genera el Excel Final, sin internet.">
+<meta name="description" content="Inventario de suertes Cronológico CAVI: carga el OSA, registra cosechas y genera el Excel Final. Datos en base de datos, funciona sin internet.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Inventario">
@@ -46,8 +46,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 window.INV_STANDALONE = true;
 window.INV_LOGIN = true; /* el inventario abre solo después de entrar con usuario y clave (acceso.js) */
 </script>
-<script src="inventario-datos.js"></script>
-<script src="indicadores-datos.js"></script>
+<script src="nube.js"></script>
 <script src="inventario.js"></script>
 <script src="acceso.js"></script>
 <script>

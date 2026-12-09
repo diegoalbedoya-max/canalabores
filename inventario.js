@@ -63,13 +63,32 @@ function hdaCorta(h){return String(h||'').replace(/^\d+\s+/,'').replace(/\s*\(.*
 function same(a,b){ if(a===b)return true; if((a==null||a==='')&&(b==null||b===''))return true; var na=num(a),nb=num(b); if(!isNaN(na)&&!isNaN(nb)&&typeof a!=='string'&&typeof b!=='string')return Math.abs(na-nb)<1e-9; return String(a).trim()===String(b).trim(); }
 
 /* ================= Estado ================= */
-var KEY='canalabores-inv-v1', ST, SOLO=!!window.INV_STANDALONE;
-function blank(){var s=JSON.parse(JSON.stringify(window.INV_SEED||{osa:{cols:[],rows:[]},edits:{},cosechas:{},ppto27:{}}));s.historial=s.historial||[];s.log=s.log||[];return s;}
-function load(){try{var t=localStorage.getItem(KEY);if(t){ST=JSON.parse(t);}}catch(e){} if(!ST)ST=blank(); migrar();}
+/* Con base de datos (nube.js): la copia del equipo es solo caché; los datos vienen de Supabase. */
+var NB=(window.NUBE&&window.NUBE.activa)?window.NUBE:null;
+var KEY=NB?'canalabores-inv-nube':'canalabores-inv-v1', ST, SOLO=!!window.INV_STANDALONE;
+function vacio(){return {osa:{cols:[],rows:[]},edits:{},cosechas:{},ppto27:{},historial:[],log:[]};}
+function blank(){var s=JSON.parse(JSON.stringify((!NB&&window.INV_SEED)||vacio()));s.historial=s.historial||[];s.log=s.log||[];return s;}
+function load(){try{var t=localStorage.getItem(KEY);if(t){ST=JSON.parse(t);}}catch(e){} if(!ST)ST=blank(); if(!NB)migrar();}
 function migrar(){ Object.keys(ST.cosechas||{}).forEach(function(k){ var e=ST.edits[k]&&ST.edits[k]['Numero Cortes'];
   if(e&&num(e.v)===cortesTrasCosecha(e.base)){ delete ST.edits[k]['Numero Cortes']; if(!Object.keys(ST.edits[k]).length)delete ST.edits[k]; } }); }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){toast('No se pudo guardar en el equipo: '+e.message);}}
+function guardarLocal(){try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){toast('No se pudo guardar en el equipo: '+e.message);}}
+function save(){guardarLocal(); if(NB)NB.programar();}
 load();
+var RED=''; /* estado de la sincronización: 'sincronizando' | 'al día' | 'sin señal' | 'error' */
+function redTexto(){ if(!NB)return ''; var p=NB.pendientes();
+  if(RED==='sin señal')return '⚠ Sin señal'+(p?' · '+p+(p===1?' cambio por subir':' cambios por subir'):'');
+  if(RED==='sincronizando')return '⟳ Sincronizando…';
+  if(RED==='error')return '⚠ No se pudo sincronizar'+(p?' · '+p+' por subir':'');
+  return p?'⟳ '+p+(p===1?' cambio por subir':' cambios por subir'):'☁ Guardado en la base de datos'; }
+if(NB){ NB.conectar({
+  leer:function(){return ST;},
+  reemplazar:function(N){ N.historial=N.historial||[]; N.log=N.log||[]; N.edits=N.edits||{}; N.cosechas=N.cosechas||{}; N.ppto27=N.ppto27||{}; if(!N.osa)N.osa=vacio().osa;
+    ST=N; guardarLocal(); indRefrescar(); if(!root.hidden&&((!U.modal&&!U.sel)||(U.modal&&U.modal.tipo==='cargando'))){ if(U.zona==='norte'){build(); if(ROWS.length&&!ROWS.some(function(r){return r.norte&&enAlcance(r);}))U.zona='todas';} render(); } },
+  aviso:function(m){toast(m);},
+  estado:function(e){ RED=e; var s=root.querySelector('.inv-red'); if(s)s.textContent=redTexto(); },
+  perfil:function(est){ try{ if(window.CLAPP&&window.CLAPP.actualizar)window.CLAPP.actualizar(est); }catch(e){} },
+  sesionVencida:function(){ try{ if(window.CLAPP&&window.CLAPP.sesionVencida)window.CLAPP.sesionVencida(); }catch(e){} }
+}); }
 function usuario(){try{var a=window.CLAPP&&window.CLAPP.me();return a?a.nombre:'Usuario';}catch(e){return 'Usuario';}}
 /* Permisos por objeto y alcance de datos (los define acceso.js; sin él, todo permitido según el rol de la maqueta). */
 function puede(p){ try{ if(window.CLAPP&&window.CLAPP.puede)return !!window.CLAPP.puede(p); }catch(e){} return p==='ver_inventario'||p==='descargar_excel'||p==='ver_historial'||puedeEditar(); }
@@ -507,6 +526,7 @@ var css=
 '.inv-head{background:var(--dhead);color:var(--dhead-ink);padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}'+
 '.inv-head h1{font-family:var(--f-head);font-size:22px;margin:0;line-height:1.1;flex:1 1 260px}'+
 '.inv-head h1 small{display:block;font-family:var(--f-body);font-weight:400;font-size:13px;opacity:.8;margin-top:3px}'+
+'.inv-red{display:block;margin-top:2px}'+
 '.inv-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;font:700 15px var(--f-body);cursor:pointer}'+
 '.inv-btn.pri{background:#3E9B4F;border-color:#3E9B4F;color:#fff}.inv-btn:disabled{opacity:.45;cursor:not-allowed}'+
 '.inv-btn.lt{border-color:var(--line);background:var(--surface);color:var(--ink)}.inv-btn.lt.pri{background:var(--ok);border-color:var(--ok);color:#fff}.inv-btn.lt.bad{color:var(--bad)}'+
@@ -685,7 +705,7 @@ function render(){
   var list=filtered(), ed=puedeEditar();
   var hdas={}; ROWS.forEach(function(r){if(enAlcance(r)&&(U.zona==='todas'||(U.zona==='norte')===r.norte))hdas[r.v['Hda']]=1;});
   var fo=ST.osa.fecha?fdate(ST.osa.fecha):'sin fecha';
-  var h='<div class="inv-head"><h1>Inventario de suertes · Cronológico CAVI<small>'+(window.CLAPP&&window.CLAPP.etiqueta?esc(window.CLAPP.etiqueta())+' · ':'')+'OSA del '+fo+' · '+ROWS.filter(enAlcance).length+' de '+ROWS.length+' suertes</small></h1>'+
+  var h='<div class="inv-head"><h1>Inventario de suertes · Cronológico CAVI<small>'+(window.CLAPP&&window.CLAPP.etiqueta?esc(window.CLAPP.etiqueta())+' · ':'')+'OSA del '+fo+' · '+ROWS.filter(enAlcance).length+(NB?'':' de '+ROWS.length)+' suertes'+(NB?'<span class="inv-red" role="status">'+esc(redTexto())+'</span>':'')+'</small></h1>'+
     (puede('cargar_osa')?'<button class="inv-btn" data-ia="cargar" title="Cargar el OSA nuevo (.xlsx)">⬆ <span class="lbl">Cargar OSA nuevo</span></button>':'')+
     (puede('cargar_indicadores')?'<button class="inv-btn" data-ia="cargarPdf" title="Cargar el PDF «Indicadores Globales x Suerte»">📈 <span class="lbl">Cargar histórico (PDF)</span></button>':'')+
     (puede('descargar_excel')?'<button class="inv-btn pri" data-ia="excel" title="Descargar el Excel Final">⬇ <span class="lbl">Descargar Final.xlsx</span></button>':'')+
@@ -967,11 +987,11 @@ function modalHTML(){
       (pl.sinHist.length?'<li>Sin historial en este PDF: '+esc(pl.sinHist.slice(0,10).map(function(k){return hdaCorta(k.split('|')[0])+' '+k.split('|')[1];}).join(', '))+(pl.sinHist.length>10?' y '+(pl.sinHist.length-10)+' más':'')+'</li>':'')+
       '</ul>'+(pl.total<20?'<p style="color:var(--bad);font-weight:700">⚠ Se encontraron muy pocas suertes. Revise que sea el PDF «Indicadores Globales x Suerte».</p>':'')+
       '<div class="inv-row"><button class="inv-btn lt" data-ia="cerrarModal">Cancelar</button><button class="inv-btn lt pri" data-ia="aplicarInd" style="flex:1"'+(pl.total?'':' disabled')+'>Usar este histórico</button></div></div></div>'; }
-  if(m.tipo==='cargando')return '<div class="inv-modal"><div class="inv-mc"><h2>Leyendo el OSA…</h2><p>'+esc(m.nombre)+'</p></div></div>';
+  if(m.tipo==='cargando')return '<div class="inv-modal"><div class="inv-mc"><h2>'+esc(m.titulo||'Leyendo el OSA…')+'</h2><p>'+esc(m.nombre)+'</p></div></div>';
   if(m.tipo==='error')return '<div class="inv-modal"><div class="inv-mc"><h2>No se pudo leer el archivo</h2><p>'+esc(m.msg)+'</p><div class="inv-row"><button class="inv-btn lt pri" data-ia="cerrarModal">Entendido</button></div></div></div>';
   if(m.tipo==='log')return '<div class="inv-modal"><div class="inv-mc"><h2>Historial de cambios</h2><div class="inv-log">'+(ST.log.length?ST.log.slice(0,120).map(function(x){return '<div>'+(x.k!=='—'?'<b>'+esc(x.k.replace('|',' · lote '))+'</b> · ':'')+logLine(x).slice(5);}).join(''):'Aún no hay cambios hechos en la app.')+'</div>'+
     (ST.historial.length?'<h2 style="font-size:19px">Cosechas ya incluidas en un OSA</h2><div class="inv-log">'+ST.historial.slice(0,60).map(function(c){return '<div>'+esc(c.k.replace('|',' · lote '))+': '+nf(c.ton,2)+' t · ingreso '+fdate(c.fecha)+'</div>';}).join('')+'</div>':'')+
-    '<div class="inv-row"><button class="inv-btn lt pri" data-ia="cerrarModal">Cerrar</button>'+(puede('cargar_osa')?'<button class="inv-btn lt bad" data-ia="reset">Volver a los datos iniciales</button>':'')+'</div></div></div>';
+    '<div class="inv-row"><button class="inv-btn lt pri" data-ia="cerrarModal">Cerrar</button>'+(puede('cargar_osa')&&!NB?'<button class="inv-btn lt bad" data-ia="reset">Volver a los datos iniciales</button>':'')+'</div></div></div>';
   if(m.tipo==='plan'){var p=m.plan, n=m.nuevo;
     function lst(a,f){return a.length?'<ul>'+a.slice(0,12).map(f).join('')+(a.length>12?'<li>… y '+(a.length-12)+' más</li>':'')+'</ul>':'';}
     function kk(k){return esc(k.replace(/^\d+\s+/,'').replace(/\s*\(.*?\)/,'').replace('|',' · lote '));}
@@ -1019,7 +1039,12 @@ root.addEventListener('click',function(ev){
   if(a==='reset'){ if(!puede('cargar_osa'))return; U.modal={tipo:'confirm',msg:'¿Borrar los cambios hechos en la app y volver al OSA del 24 nov con los datos del Final? No se puede deshacer.',ok:'Sí, volver a los datos iniciales',act:'resetOk'}; render(); return;}
   if(a==='resetOk'){ if(!puede('cargar_osa'))return; ST=blank();migrar();save();indRefrescar();U.modal=null;U.sel=null;toast('Datos iniciales restaurados'); return;}
   if(a==='confirmNo'){ U.modal=null; render(); return;}
-  if(a==='aplicar'){ if(!puede('cargar_osa'))return;applyImport(U.modal.nuevo,U.modal.plan);U.modal=null;U.sel=null;toast('OSA cargado. Ya puede descargar el Final.');return;}
+  if(a==='aplicar'){ if(!puede('cargar_osa'))return;
+    if(NB){ var mn=U.modal.nuevo, mp=U.modal.plan; U.modal={tipo:'cargando',titulo:'Guardando el OSA…',nombre:mn.nombre}; render();
+      NB.cargarOSA(mn,mp).then(function(id){ mn.id=id; applyImport(mn,mp); U.modal=null;U.sel=null; toast('OSA cargado para todos los usuarios. Ya puede descargar el Final.'); NB.programar(300); },
+        function(e){ U.modal={tipo:'error',msg:(NB.sinRed(e)?'Para cargar el OSA se necesita internet. Conéctese e intente de nuevo.':'La base de datos no aceptó el OSA: '+e.message)}; render(); });
+      return; }
+    applyImport(U.modal.nuevo,U.modal.plan);U.modal=null;U.sel=null;toast('OSA cargado. Ya puede descargar el Final.');return;}
   if(!r||!enAlcance(r))return;
   if(a==='guardarCos'){ if(!puede('registrar_cosecha'))return;
     var ton=num(val('cTon')), pp=num(val('cPp')), fe=serialOfIso(val('cFe'));
@@ -1066,12 +1091,16 @@ file.addEventListener('change',function(){
   f.arrayBuffer().then(readXlsx).then(function(book){ var n=parseOSA(book,f.name); if(!n.rows.length)throw new Error('La hoja no tiene suertes.'); U.modal={tipo:'plan',nuevo:n,plan:planImport(n)}; render(); })
    .catch(function(e){console.error(e);U.modal={tipo:'error',msg:e.message||String(e)};render();});
 });
-function open(){ root.hidden=false; document.body.style.overflow='hidden'; build(); if(U.zona==='norte'&&!ROWS.some(function(r){return r.norte&&enAlcance(r);}))U.zona='todas'; render(); }
+function open(){ root.hidden=false; document.body.style.overflow='hidden'; build(); if(U.zona==='norte'&&ROWS.length&&!ROWS.some(function(r){return r.norte&&enAlcance(r);}))U.zona='todas';
+  if(NB){ if(!ST.osa.rows.length){ U.modal={tipo:'cargando',titulo:'Cargando el inventario…',nombre:'Trayendo los datos de la base de datos'}; } NB.sincronizar().then(function(){ if(U.modal&&U.modal.tipo==='cargando'&&!ST.osa.rows.length){ U.modal={tipo:'error',msg:'No se pudo traer el inventario. Revise la conexión a internet y vuelva a entrar.'}; } else if(U.modal&&U.modal.tipo==='cargando')U.modal=null; render(); }); }
+  render(); }
+/* Al salir con base de datos se borra la copia del equipo (el siguiente usuario no ve datos ajenos) */
+function olvidar(){ ST=blank(); try{localStorage.removeItem(KEY);}catch(e){} U.sel=null; U.modal=null; RED=''; }
 function ocultar(){ root.hidden=true; U.sel=null; U.modal=null; }
 function close(){ if(SOLO)return; root.hidden=true; U.sel=null; U.modal=null; document.body.style.overflow=''; if(location.hash==='#inventario'){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}} }
 build();
 if(SOLO){ root.classList.add('solo'); if(!window.INV_LOGIN){ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open); else open(); } }
-window.INV={open:open,close:close,ocultar:ocultar,refrescar:function(){ if(!root.hidden)render(); },
+window.INV={open:open,close:close,ocultar:ocultar,olvidar:olvidar,refrescar:function(){ if(!root.hidden)render(); },
   catalogo:function(){ build(); return ROWS.map(function(r){return {k:r.k,hda:r.v['Hda'],sector:r.v['Sector'],lote:r.v['Lote'],suerte:r.v['Suerte Ing.'],norte:r.norte};}); },
   resumen:function(){build();return {suertes:ROWS.length,cosechas:Object.keys(ST.cosechas).length,fecha:ST.osa.fecha};},
   _test:{readXlsx:readXlsx,parseOSA:parseOSA,planImport:planImport,applyImport:applyImport,buildXlsx:buildXlsx,state:function(){return ST;},rows:function(){build();return ROWS;},order:finalOrder,leerPDF:function(b,f){return leerIndicadoresPDF(b,f);},planInd:function(p,n){return planIndicadores(p,n);},aplicarInd:function(pl){aplicarIndicadores(pl);},showPlan:function(n){open();U.modal={tipo:'plan',nuevo:n,plan:planImport(n)};render();}}};

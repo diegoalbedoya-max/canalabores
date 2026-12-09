@@ -1,13 +1,13 @@
-/* Inventario CAVI · service worker · versión 20261208201248 */
-const CACHE = 'inventario-20261208201248';
+/* Inventario CAVI · service worker · versión 20261208210143 */
+const CACHE = 'inventario-20261208210143';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
-  "./acceso.js",  "./icono-192.png",  "./icono-512.png",  "./icono.svg",  "./indicadores-datos.js",  "./inventario-datos.js",  "./inventario.js",
+  "./acceso.js",  "./icono-192.png",  "./icono-512.png",  "./icono.svg",  "./inventario.js",  "./nube.js",
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && (k.startsWith('inventario-') || k.startsWith('canalabores-'))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
