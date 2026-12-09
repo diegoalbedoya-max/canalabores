@@ -1,6 +1,6 @@
 /* Service worker: guarda la app en el equipo para que abra sin internet. Cambie VERSION al publicar cambios.
    Publicada en labores.desarrolloscavi.com/riegos/ (mismo dominio que el Inventario y APS): solo borra cachés «riegos-*». */
-var VERSION = 'riegos-v24';
+var VERSION = 'riegos-v25';
 var ARCHIVOS = ['./', './index.html', './riegos.js', './acceso.js', './nube.js', './riegos-datos.js', './manifest.webmanifest', './icono.svg', './icono-192.png', './icono-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

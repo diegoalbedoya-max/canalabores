@@ -956,8 +956,7 @@ function render(){
     (puede('descargar_excel')?'<button class="rie-btn pri" data-ia="excel" title="Descargar el Excel de programación">⬇ <span>Descargar Excel</span></button>':'')+
     (puede('descargar_excel')?'<button class="rie-btn" data-ia="whats" title="Imagen con las suertes de cada técnico, para enviar por WhatsApp">🖼 <span>Reporte por técnico</span></button>':'')+
     (puede('administrar_usuarios')?'<button class="rie-btn" data-ia="usuarios">👥 <span>Usuarios</span></button>':'')+
-    (window.RIE_MENU?'<button class="rie-btn" data-ia="inicio" title="Volver al menú: Inventario, Resumen APS o Riegos">🏠 <span>Menú</span></button>':'')+
-    (window.CLAPP&&window.CLAPP.salir?'<button class="rie-btn" data-ia="salir" title="Cambiar de usuario">⎋ <span>Salir</span></button>':'')+'</div>'+
+    (window.CLAPP&&window.CLAPP.alMenu?'<button class="rie-btn" data-ia="inicio" title="Volver al menú de aplicaciones">⎋ <span>Salir</span></button>':'')+'</div>'+
     '<div class="rie-tabs" role="group" aria-label="Vista">'+[['prog','Programación'],['dash','Resumen y gráficos']].map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+
     (puede('ver_historial')?'<button data-ia="log" style="margin-left:auto">Historial</button>':'')+'</div>'+
     '<div class="rie-bar">'+(U.tab==='prog'?'<div class="rie-search"><span aria-hidden="true">🔍</span><input id="rieQ" type="search" placeholder="Buscar suerte, hacienda, técnico, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>':'')+
@@ -1090,7 +1089,7 @@ root.addEventListener('click',function(ev){
   if(a==='log'){if(puede('ver_historial')){U.modal={tipo:'log'};render();}return;}
   if(a==='usuarios'){ if(window.CLAPP&&window.CLAPP.abrirAdmin){ ocultar(); window.CLAPP.abrirAdmin(); } return; }
   if(a==='salir'){ if(window.CLAPP&&window.CLAPP.salir) window.CLAPP.salir(); return; }
-  if(a==='inicio'){ location.href='../'; return; }
+  if(a==='inicio'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; return; }
   if(a==='reset'){ if(!puede('cargar_inicial'))return; U.modal={tipo:'confirm',msg:'¿Borrar riegos, técnicos, correcciones y notas hechos en la app y volver al Inicial del 29 nov 2026? No se puede deshacer.',ok:'Sí, volver a los datos iniciales',act:'resetOk'}; render(); return;}
   if(a==='resetOk'){ if(!puede('cargar_inicial'))return; ST=blank();save();U.modal=null;U.sel=null;toast('Datos iniciales restaurados'); return;}
   if(a==='aplicar'){ if(!puede('cargar_inicial'))return; var fe=serialOfIso(val('mFe')); if(!fe){toast('Escriba la fecha del reporte');return;} U.modal.nuevo.fecha=fe; var asg=U.modal.asg||{}; var pl=planImport(U.modal.nuevo); applyImport(U.modal.nuevo,pl); var na=puede('cambiar_tecnico')?guardarAsignados(asg):0; if(na)save(); U.modal=null;U.sel=null; build(); var qf=sinTecnico().length; toast('Inicial cargado'+(na?' · '+na+(na===1?' técnico asignado':' técnicos asignados'):'')+(qf?' · '+qf+(qf===1?' suerte quedó sin técnico':' suertes quedaron sin técnico'):'. Ya puede descargar el Excel.'));return;}
