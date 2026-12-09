@@ -1,17 +1,18 @@
 {
-  "name": "CañaLabores Zona Norte",
-  "short_name": "CañaLabores",
-  "description": "Registro y control de labores de caña: roturación, abono, malezas, preparación y lluvia.",
+  "name": "Inventario de suertes · CAVI",
+  "short_name": "Inventario",
+  "description": "Carga el OSA, registra cosechas y correcciones, y genera el Excel Final. Funciona sin internet.",
   "lang": "es-CO",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#EEF1EC",
-  "theme_color": "#17324D",
+  "theme_color": "#262B33",
   "icons": [
-    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {"src": "icono-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icono-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icono.svg", "sizes": "any", "type": "image/svg+xml"}
   ]
 }
