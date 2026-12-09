@@ -304,7 +304,6 @@ function enviarNube(form,u){
       if(!A.yo){ NB.salir(); A.sesion=null; fallo(null,'Su usuario no tiene perfil en la base de datos. Hable con el Administrador.'); return; }
       if(A.yo.debeCambiar){ L={paso:'cambiar',u:u.id,err:'',actualOk:true}; L.temp=c; renderLogin(); return; }
       if(NB.sesionAps)APS_P=NB.sesionAps(u.id,c);
-      if(NB.sesionRiegos)RIE_P=NB.sesionRiegos(u.id,c);
       L={paso:'lista',u:null,err:''}; login.hidden=true; entrar();
     },function(e){
       A.sesion=null; if(NB.haySesion()&&!A.yo)NB.salir();
@@ -327,7 +326,6 @@ function enviarNube(form,u){
     NB.entrar(u.id,actual).catch(function(e){ if(e&&(e.status===400||e.code==='invalid_credentials')){ e.claveMala=true; } throw e; })
       .then(function(){ return NB.cambiarClave(nueva); }).then(function(){ A.sesion=u.id; return cargarEstado(); }).then(function(){
         if(NB.sesionAps)APS_P=NB.sesionAps(u.id,nueva);
-        if(NB.sesionRiegos)RIE_P=NB.sesionRiegos(u.id,nueva);
         L={paso:'lista',u:null,err:''}; save(); login.hidden=true; toast('Contraseña cambiada'); entrar();
       },function(e){
         if(e&&e.claveMala){ fallo(e,(obligado?'La contraseña temporal':'La contraseña actual')+' no es correcta.'); return; }
@@ -337,7 +335,7 @@ function enviarNube(form,u){
       });
   }
 }
-function abrirLogin(){ adm.hidden=true; menu.hidden=true; APS_P=null; RIE_P=null;L={paso:'lista',u:null,err:''}; login.hidden=false;
+function abrirLogin(){ adm.hidden=true; menu.hidden=true; APS_P=null;L={paso:'lista',u:null,err:''}; login.hidden=false;
   if(NB){ L.cargandoLista=!(A.lista&&A.lista.length); NB.usuariosLogin().then(function(l){ A.lista=l; save(); L.cargandoLista=false; if(L.paso==='lista')renderLogin(); },function(){ L.cargandoLista=false; if(L.paso==='lista')renderLogin(); }); }
   renderLogin(); }
 function entrar(){
@@ -352,7 +350,6 @@ function entrar(){
 var menu=document.createElement('div'); menu.className='acc acc-menu'; menu.hidden=true; menu.setAttribute('role','dialog'); menu.setAttribute('aria-label','Menú');
 document.body.appendChild(menu);
 var APS_P=null; /* sesión aparte para el Resumen APS, pedida al entrar con la contraseña */
-var RIE_P=null; /* ídem para Programación de riegos (/riegos/) */
 function mostrarMenu(){
   var u=me(); if(!u){ abrirLogin(); return; }
   if(window.INV&&window.INV.ocultar)window.INV.ocultar(); adm.hidden=true; login.hidden=true; menu.hidden=false;
@@ -376,9 +373,7 @@ menu.addEventListener('click',function(ev){
   if(m==='aps'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…';
     var ir=function(){ location.href='aps/'; };
     if(APS_P){ Promise.race([APS_P,new Promise(function(r){setTimeout(r,6000);})]).then(ir,ir); } else ir(); return; }
-  if(m==='riegos'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…';
-    var irR=function(){ location.href='riegos/'; };
-    if(RIE_P){ Promise.race([RIE_P,new Promise(function(r){setTimeout(r,6000);})]).then(irR,irR); } else irR(); return; }
+  if(m==='riegos'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='riegos/'; return; } /* Riegos usa esta misma sesión: no pide contraseña */
   if(m==='usuarios'){ menu.hidden=true; M.desdeMenu=true; abrirAdmin(); return; }
   if(m==='clave'){ menu.hidden=true; window.CLAPP.cambiarClave(); return; }
   if(m==='salir'){ window.CLAPP.salir(); return; }

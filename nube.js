@@ -37,15 +37,24 @@ function ponerSesion(j){
   escribir(KS,S);
 }
 var refrescando=null;
+/* La sesión se comparte con Programación de riegos (/riegos/, 2026-12-09): antes de usarla o renovarla
+   se relee la guardada en el equipo, por si la otra app ya la renovó (así no se dañan una a la otra). */
+function sincronizarS(){ var o=leer(KS,null); if(!o||!S)return; if(o.uid===S.uid&&o.access_token!==S.access_token&&(o.expires_at||0)>=(S.expires_at||0))S=o; }
 function refrescar(){
+  var antes=S&&S.refresh_token; sincronizarS();
   if(!S)return Promise.reject(error(401,null,'Sin sesión'));
   if(refrescando)return refrescando;
-  refrescando=pedir('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:S.refresh_token},{anon:true})
+  if(S.refresh_token!==antes&&(S.expires_at*1000)-Date.now()>90000)return Promise.resolve(); /* ya la renovó la otra app */
+  var usado=S.refresh_token;
+  refrescando=pedir('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:usado},{anon:true})
     .then(function(j){ ponerSesion(j); refrescando=null; },
-          function(e){ refrescando=null; if(e.status===400||e.status===401||e.status===403){ S=null; escribir(KS,null); e.sesionVencida=true; } throw e; });
+          function(e){ refrescando=null;
+            var o=leer(KS,null); if(o&&o.refresh_token!==usado&&o.uid===(S&&S.uid)){ S=o; return; } /* la renovó la otra app al mismo tiempo */
+            if(e.status===400||e.status===401||e.status===403){ S=null; escribir(KS,null); e.sesionVencida=true; } throw e; });
   return refrescando;
 }
 function vigente(){
+  sincronizarS();
   if(!S)return Promise.reject(error(401,null,'Sin sesión'));
   if((S.expires_at*1000)-Date.now()>90000)return Promise.resolve();
   return refrescar();
@@ -75,13 +84,7 @@ function sesionAps(id,clave){
     .then(function(j){ escribir(KS_APS,{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id,id:id}); return true; })
     .catch(function(){ return false; });
 }
-/* Lo mismo para Programación de riegos (/riegos/, 2026-12-08): su propia sesión, la que lee riegos-app/nube.js */
-var KS_RIE='canalabores-riegos-nube-sesion';
-function sesionRiegos(id,clave){
-  return pedir('POST','/auth/v1/token?grant_type=password',{email:correo(id),password:clave},{anon:true})
-    .then(function(j){ escribir(KS_RIE,{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id,id:id}); return true; })
-    .catch(function(){ return false; });
-}
+var KS_RIE='canalabores-riegos-nube-sesion'; /* sesión aparte de la primera versión de /riegos/: ya no se usa (Riegos comparte la sesión del menú); se borra al salir */
 function salir(){
   var s=S; S=null; escribir(KS,null); escribir(KB,null); escribir(KS_APS,null); escribir(KS_RIE,null);
   if(s&&s.access_token){ fetch(URL_+'/auth/v1/logout',{method:'POST',headers:{apikey:LLAVE,Authorization:'Bearer '+s.access_token}}).catch(function(){}); }
@@ -270,7 +273,7 @@ function cargarOSA(nuevo,plan){
 window.NUBE={
   activa:true,
   haySesion:function(){ return !!S; },
-  entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin, sesionAps:sesionAps, sesionRiegos:sesionRiegos,
+  entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin, sesionAps:sesionAps,
   listaGuardada:function(){ return leer(KL,[]); },
   rpc:rpc, sinRed:sinRed,
   conectar:function(c){ INVc=c; },
