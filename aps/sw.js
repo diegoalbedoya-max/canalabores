@@ -1,5 +1,5 @@
 /* Service worker: guarda la app en el equipo para que abra sin internet. Cambie VERSION al publicar cambios. */
-var VERSION = 'aps-v21';
+var VERSION = 'aps-v22';
 var ARCHIVOS = ['./', './index.html', './aps.js', './acceso.js', './aps-datos.js', './aps-estado.js', './nube.js', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS.map(function (u) { return new Request(u, { cache: 'reload' }); })); /* sin la caché HTTP del navegador: GitHub Pages guarda 10 min */ }).then(function () { return self.skipWaiting(); }));

@@ -891,7 +891,7 @@ function renderBase(){
   var h='<header class="aps-head"><h1>🚜 Resumen APS<small>Adecuación, preparación y siembra · Zona Norte y Zona Sur · '+(VISTA?'Cierre '+VISTA.anio+' (solo consulta)':'Año '+ST.anio+' · Actualizado '+fdate(fAct()))+(who?' · '+esc(who):'')+(redTxt()?' · <b class="aps-red">'+redTxt()+'</b>':'')+'</small></h1>'+
     (puede('ingresar_suerte')&&!VISTA?'<button class="aps-btn pri" data-a="nueva">＋ Ingresar suerte</button>':'')+
     (puede('descargar_excel')?'<button class="aps-btn" data-a="excel">⬇ Excel</button><button class="aps-btn" data-a="imagen">📷 Imagen</button>':'')+
-    '<button class="aps-btn" data-a="inicio" title="Volver al menú: Inventario o Resumen APS">🏠 Menú</button>'+
+    (window.CLAPP&&window.CLAPP.alMenu?'<button class="aps-btn" data-a="inicio" title="Volver al menú de aplicaciones">⎋ Salir</button>':'')+
     '<button class="aps-btn" data-a="menu" aria-label="Más opciones">☰ Más</button></header>'+
     (VISTA?'<div class="aps-vista">📁 Está viendo el <b>cierre '+VISTA.anio+'</b>: la foto del informe al '+fdate(VISTA.ref)+'. Solo consulta; los días lucro quedan a esa fecha.<button class="aps-btn lt" data-a="salirCierre">Volver al año '+ST.anio+'</button></div>':'')+
     '<nav class="aps-tabs">'+[['resumen','Resumen'],['proceso','En proceso ('+enProceso(list).length+')'],['sembradas','Sembradas ('+sembradas(list).length+')']].concat(puede('ver_historial')?[['historial','Historial']]:[]).concat(ST.cierres.length?[['anios','Años anteriores']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav>';
@@ -1056,7 +1056,7 @@ function renderModal(){
       (puedeCerrar()?'<button class="aps-btn lt big" data-n="cierre">📁 Cerrar año '+ST.anio+'</button><p class="aps-note">Guarda la foto de fin de año, descarga Excel e imagen y arranca '+(ST.anio+1)+' con el área sembrada en 0.</p>':ultimoCierreHTML())+
       (puede('cargar_osa')?'<button class="aps-btn lt big" data-n="osa">📂 Cargar OSA nuevo (maestro de lotes)</button><p class="aps-note">Actual: '+esc(ST.maestro.nombre||'—')+'. Solo actualiza sector, suerte y área del maestro; las fechas y labores siguen siendo las suyas.</p>':'')+
       (window.CLAPP&&window.CLAPP.puede&&window.CLAPP.puede('administrar_usuarios')?'<button class="aps-btn lt big" data-n="usuarios">👥 Usuarios y permisos</button>':'')+
-      (window.CLAPP?'<button class="aps-btn lt big" data-n="salir">↩ Salir (cambiar de usuario)</button>':'')+
+      (window.CLAPP&&window.CLAPP.alMenu?'<button class="aps-btn lt big" data-n="salir">⎋ Salir al menú de aplicaciones</button>':'')+
       '</div><div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cerrar</button></div></div>'; }
   else if(m.tipo==='imagen'){ h='<div class="aps-mc wide"><h2>Imagen para WhatsApp</h2><div class="aps-prev"><img alt="Vista previa del Resumen APS" src="'+m.url+'"></div><div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cerrar</button><button class="aps-btn lt" data-n="bajarImg">⬇ Imagen</button><button class="aps-btn lt" data-n="bajarPdf">📄 PDF</button><button class="aps-btn lt pri" data-n="compartir" style="flex:1">'+(puedeCompartir()?'📤 Compartir':'📋 Copiar para WhatsApp')+'</button></div></div>'; }
   else if(m.tipo==='cierre'){ h=htmlConfirmaCierre(); }
@@ -1089,7 +1089,7 @@ modal.addEventListener('click',function(ev){
   if(a==='okCierre'){ if(t.disabled)return; t.disabled=true; t.textContent='Cerrando…'; setTimeout(cerrarAnio,30); return; }
   if(a==='osa'){ U.modal=null; renderModal(); fileIn.click(); return; }
   if(a==='usuarios'){ U.modal=null; renderModal(); ocultar(); window.CLAPP.abrirAdmin(); return; }
-  if(a==='salir'){ U.modal=null; renderModal(); window.CLAPP.salir(); return; }
+  if(a==='salir'){ U.modal=null; renderModal(); window.CLAPP.alMenu(); return; }
   if(a==='bajarImg'){ descargarImg(); return; }
   if(a==='bajarPdf'){ descargarPdf(); return; }
   if(a==='compartir'){ compartirImg(); return; }
@@ -1114,7 +1114,7 @@ root.addEventListener('click',function(ev){
   else if(x==='salirCierre'){ U.cierre=null; U.tab='anios'; render(); }
   else if(x==='imagen'){ conCierre(cierreDe(U.cierre),imgBlob).then(function(b){ U.modal={tipo:'imagen',url:URL.createObjectURL(b),blob:b}; renderModal(); }); }
   else if(x==='menu'){ U.modal={tipo:'menu'}; renderModal(); }
-  else if(x==='inicio'){ location.href='../'; }
+  else if(x==='inicio'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
 });
 root.addEventListener('input',function(ev){ if(ev.target.id==='apsQ'){ U.q=ev.target.value; clearTimeout(root._q); root._q=setTimeout(function(){U._focusQ=true;render();},200); } });
 document.addEventListener('keydown',function(ev){ if(ev.key!=='Escape'||root.hidden)return; if(U.modal){U.modal=null;renderModal();} else if(U.sel){U.sel=null;renderDrawer();} });
