@@ -93,7 +93,7 @@ function usuario(){try{var a=window.CLAPP&&window.CLAPP.me();return a?a.nombre:'
 /* Permisos por objeto y alcance de datos (los define acceso.js; sin él, todo permitido según el rol de la maqueta). */
 function puede(p){ try{ if(window.CLAPP&&window.CLAPP.puede)return !!window.CLAPP.puede(p); }catch(e){} return p==='ver_inventario'||p==='descargar_excel'||p==='ver_historial'||puedeEditar(); }
 function enAlcance(r){ try{ return !(window.CLAPP&&window.CLAPP.alcance)||!!window.CLAPP.alcance(r.v,r.k); }catch(e){ return true; } }
-function puedeEditar(){try{var u=window.CLAPP&&window.CLAPP.me();return !u||u.rol==='admin'||u.rol==='jefe';}catch(e){return true;}}
+function puedeEditar(){try{ if(window.CLAPP&&window.CLAPP.puede)return ['registrar_cosecha','corregir_datos','editar_ppto'].some(function(p){return !!window.CLAPP.puede(p);}); var u=window.CLAPP&&window.CLAPP.me();return !u||u.rol==='admin'||u.rol==='jefe';}catch(e){return true;}}
 function logAdd(k,campo,antes,despues){ST.log.unshift({k:k,campo:campo,antes:antes,despues:despues,u:usuario(),t:new Date().toISOString()}); if(ST.log.length>500)ST.log.length=500;}
 
 /* ================= Filas calculadas ================= */
@@ -550,6 +550,7 @@ var css=
 '.inv tbody tr{cursor:pointer}.inv tbody tr:hover td{background:var(--brand-soft)}'+
 '.inv td.ed{background:var(--warn-bg);font-weight:700}.inv td.cs{background:var(--ok-bg);font-weight:700}'+
 '.inv .sticky1{position:sticky;left:0;z-index:1;background:var(--surface)}.inv th.sticky1{z-index:3;background:var(--surface-2)}'+
+'.inv-tw.mt .sticky1{min-width:64px;max-width:110px;white-space:normal}.inv-tw.mt td.sticky1 b{display:block}.inv-tw.mt td.sticky1 .tag{display:inline-block;margin-top:3px}'+
 '.inv .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;margin-right:4px}'+
 '.inv .t-cos{background:var(--ok-bg);color:var(--ok)}.inv .t-ed{background:var(--warn-bg);color:var(--warn)}.inv .t-ren{background:var(--na-bg);color:var(--na)}'+
 '.inv .neg{color:var(--bad);font-weight:700}.inv .pos{color:var(--ok);font-weight:700}'+
@@ -679,7 +680,7 @@ function fmtMov(h,v){
   return fmtCell(h,v);
 }
 function tableHTML(list){
-  var mov=U.movil==='tabla'&&U.vista!=='todas'&&esMovil();
+  var mov=U.vista!=='todas'&&(esMovil()?U.movil==='tabla':true); /* computador: mismas columnas clave que el celular */
   var cols=U.vista==='todas'?COLS.map(function(c){return [c[0],c[0]];}):mov?MOVCOLS:SHOW;
   if(!list.length)return '<div class="inv-empty">No hay suertes con esos filtros.</div>';
   return '<div class="inv-tw'+(mov?' mt':'')+'"><table><thead><tr><th class="sticky1">'+(mov?'Lote':'Estado')+'</th>'+cols.map(function(c){return '<th class="'+((mov?numMov(c[0]):isNumCol(c[0]))?'n':'')+'">'+esc(c[1])+'</th>';}).join('')+'</tr></thead><tbody>'+
@@ -706,6 +707,7 @@ function render(){
   var hdas={}; ROWS.forEach(function(r){if(enAlcance(r)&&(U.zona==='todas'||(U.zona==='norte')===r.norte))hdas[r.v['Hda']]=1;});
   var fo=ST.osa.fecha?fdate(ST.osa.fecha):'sin fecha';
   var h='<div class="inv-head"><h1>Inventario de suertes · Cronológico CAVI<small>'+(window.CLAPP&&window.CLAPP.etiqueta?esc(window.CLAPP.etiqueta())+' · ':'')+'OSA del '+fo+' · '+ROWS.filter(enAlcance).length+(NB?'':' de '+ROWS.length)+' suertes'+(NB?'<span class="inv-red" role="status">'+esc(redTexto())+'</span>':'')+'</small></h1>'+
+    (window.CLAPP&&window.CLAPP.menu?'<button class="inv-btn" data-ia="menu" title="Volver al menú: Inventario o Resumen APS">🏠 <span class="lbl">Menú</span></button>':'')+
     (puede('cargar_osa')?'<button class="inv-btn" data-ia="cargar" title="Cargar el OSA nuevo (.xlsx)">⬆ <span class="lbl">Cargar OSA nuevo</span></button>':'')+
     (puede('cargar_indicadores')?'<button class="inv-btn" data-ia="cargarPdf" title="Cargar el PDF «Indicadores Globales x Suerte»">📈 <span class="lbl">Cargar histórico (PDF)</span></button>':'')+
     (puede('descargar_excel')?'<button class="inv-btn pri" data-ia="excel" title="Descargar el Excel Final">⬇ <span class="lbl">Descargar Final.xlsx</span></button>':'')+
@@ -1035,6 +1037,7 @@ root.addEventListener('click',function(ev){
   if(a==='log'){if(puede('ver_historial')){U.modal={tipo:'log'};render();}return;}
   if(a==='usuarios'){ if(window.CLAPP&&window.CLAPP.abrirAdmin){ ocultar(); window.CLAPP.abrirAdmin(); } return; }
   if(a==='salir'){ if(window.CLAPP&&window.CLAPP.salir) window.CLAPP.salir(); return; }
+  if(a==='menu'){ if(window.CLAPP&&window.CLAPP.menu) window.CLAPP.menu(); return; }
   if(a==='miClave'){ if(window.CLAPP&&window.CLAPP.cambiarClave) window.CLAPP.cambiarClave(); return; }
   if(a==='reset'){ if(!puede('cargar_osa'))return; U.modal={tipo:'confirm',msg:'¿Borrar los cambios hechos en la app y volver al OSA del 24 nov con los datos del Final? No se puede deshacer.',ok:'Sí, volver a los datos iniciales',act:'resetOk'}; render(); return;}
   if(a==='resetOk'){ if(!puede('cargar_osa'))return; ST=blank();migrar();save();indRefrescar();U.modal=null;U.sel=null;toast('Datos iniciales restaurados'); return;}

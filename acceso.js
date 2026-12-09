@@ -24,6 +24,7 @@ var PERM0={
   tec:{ver_inventario:1,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:0,ver_historial:1,administrar_usuarios:0}, /* tecnólogo: solo visualización */
   cons:{ver_inventario:1,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:1,ver_historial:1,administrar_usuarios:0}
 };
+var MODIFICA={registrar_cosecha:1,corregir_datos:1,editar_ppto:1,cargar_osa:1,cargar_indicadores:1}; /* con base de datos, además del rol exigen «edita» en el perfil (solo Jefe de zona Norte) */
 var FIJOS={admin:{ver_inventario:1,administrar_usuarios:1}}; /* evita que el administrador se quede por fuera */
 var COLORES=['#17324D','#3E7B3A','#8A5A12','#5B4B8A','#4A574E','#9B3D52','#1F6F78','#6B6B1E'];
 var NORTE=['002  La Floresta (Base 2)','006  Lucerna (Base 6)','033  Media Luna (Base 3)','088  Ukrania (Base 4)'];
@@ -111,14 +112,14 @@ function user(id){for(var i=0;i<A.usuarios.length;i++)if(A.usuarios[i].id===id)r
 function grupo(id){for(var i=0;i<A.grupos.length;i++)if(A.grupos[i].id===id)return A.grupos[i];return null;}
 function me(){ if(NB)return (NB.haySesion()&&A.yo&&A.yo.activo&&A.sesion===A.yo.id)?A.yo:null; var u=user(A.sesion);return u&&u.activo?u:null;}
 /* ---- Base de datos: estado del usuario conectado ---- */
-function perfilApp(p){ return p?{id:p.id,nombre:p.nombre,rol:p.rol,activo:p.activo!==false,todo:!!p.todo,grupos:p.grupos||[],sectores:p.sectores||[],color:p.color||'#4A574E',debeCambiar:!!p.debe_cambiar}:null; }
+function perfilApp(p){ return p?{id:p.id,nombre:p.nombre,rol:p.rol,activo:p.activo!==false,todo:!!p.todo,grupos:p.grupos||[],sectores:p.sectores||[],color:p.color||'#4A574E',debeCambiar:!!p.debe_cambiar,edita:!!p.edita}:null; }
 function aplicarEstado(est){
   if(!est)return;
   A.yo=perfilApp(est.yo); if(est.roles)A.roles=est.roles; A.grupos=est.grupos||[];
   A.usuarios=(est.usuarios&&est.usuarios.length)?est.usuarios.map(perfilApp):(A.yo?[A.yo]:[]);
   save();
   if(A.sesion&&(!A.yo||!A.yo.activo)){ A.sesion=null; save(); NB.salir(); if(window.INV){window.INV.olvidar();window.INV.ocultar();} adm.hidden=true; abrirLogin(); toast('Su usuario fue desactivado. Hable con el Administrador.'); return; }
-  refrescarInv(); if(!adm.hidden)renderAdmin();
+  refrescarInv(); if(!adm.hidden)renderAdmin(); if(!menu.hidden)mostrarMenu();
 }
 function cargarEstado(){ return NB.rpc('mi_estado').then(aplicarEstado); }
 function errNube(e){ return NB.sinRed(e)?'Sin conexión a internet. Intente de nuevo cuando tenga señal.':(e.message||String(e)); }
@@ -136,7 +137,7 @@ function cuenta(fn){ return catalogo().filter(function(r){return fn({'Hda':r.hda
 window.CLAPP={
   requiereLogin:true,
   me:function(){var u=me();return u?{nombre:u.nombre,rol:u.rol}:null;},
-  puede:function(p){var u=me();return !!u&&permiso(u.rol,p);},
+  puede:function(p){var u=me(); if(!u||!permiso(u.rol,p))return false; if(NB&&MODIFICA[p]&&!u.edita)return false; return true;},
   alcance:function(v,k){return alcanceDe(me(),v,k);},
   abrirAdmin:function(){abrirAdmin();},
   salir:function(){
@@ -198,6 +199,9 @@ var css=
 '.acc-res{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px}.acc-res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 10px;cursor:pointer;font:inherit}'+
 '.acc-warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px}'+
 '.acc-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:12px 18px;border-radius:12px;font-weight:700;z-index:120;max-width:90vw}'+
+'.acc-op{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:16px;cursor:pointer;min-height:86px;font-family:var(--f-body)}'+
+'.acc-op:hover,.acc-op:focus-visible{border-color:var(--brand)}.acc-op:disabled{opacity:.6;cursor:wait}.acc-op .ic{font-size:34px;line-height:1;flex:none}.acc-op b{display:block;font-family:var(--f-head);font-size:21px}.acc-op small{display:block;color:var(--ink-3);font-size:14px;margin-top:3px}'+
+'.acc-menu .acc-row .acc-btn{flex:1 1 auto}'+
 '@media (max-width:760px){.acc-body{grid-template-columns:minmax(0,1fr)}.acc-g2{grid-template-columns:1fr}}';
 var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
 
@@ -222,7 +226,7 @@ function renderLogin(){
     var act=NB?(A.lista||[]):A.usuarios.filter(function(u){return u.activo;});
     if(NB&&!act.length)h+='<p class="acc-note">'+(L.cargandoLista?'Cargando usuarios…':'No se pudo traer la lista de usuarios. Revise la conexión a internet.')+'</p>';
     var grupos=[['jefe','Jefes de zona'],['tec','Tecnólogos'],['cons','Gerencia'],['admin','Administración']];
-    h+='<h1>Inventario de suertes<small>¿Quién va a entrar? Toque su nombre.</small></h1>'+
+    h+='<h1>'+(NB?'CañaLabores':'Inventario de suertes')+'<small>¿Quién va a entrar? Toque su nombre.</small></h1>'+
       grupos.map(function(g){ var us=act.filter(function(u){return u.rol===g[0];}); if(!us.length)return '';
         return '<div class="acc-grp">'+g[1]+'</div><div style="display:grid;gap:8px">'+us.map(function(u){
           return '<button class="acc-u" data-l="'+u.id+'">'+avatar(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(ROLN[u.rol])+'</small></span></button>';}).join('')+'</div>';}).join('');
@@ -299,6 +303,7 @@ function enviarNube(form,u){
       L.ocupado=false; save();
       if(!A.yo){ NB.salir(); A.sesion=null; fallo(null,'Su usuario no tiene perfil en la base de datos. Hable con el Administrador.'); return; }
       if(A.yo.debeCambiar){ L={paso:'cambiar',u:u.id,err:'',actualOk:true}; L.temp=c; renderLogin(); return; }
+      if(NB.sesionAps)APS_P=NB.sesionAps(u.id,c);
       L={paso:'lista',u:null,err:''}; login.hidden=true; entrar();
     },function(e){
       A.sesion=null; if(NB.haySesion()&&!A.yo)NB.salir();
@@ -320,6 +325,7 @@ function enviarNube(form,u){
     L.ocupado=true; L.err=''; renderLogin();
     NB.entrar(u.id,actual).catch(function(e){ if(e&&(e.status===400||e.code==='invalid_credentials')){ e.claveMala=true; } throw e; })
       .then(function(){ return NB.cambiarClave(nueva); }).then(function(){ A.sesion=u.id; return cargarEstado(); }).then(function(){
+        if(NB.sesionAps)APS_P=NB.sesionAps(u.id,nueva);
         L={paso:'lista',u:null,err:''}; save(); login.hidden=true; toast('Contraseña cambiada'); entrar();
       },function(e){
         if(e&&e.claveMala){ fallo(e,(obligado?'La contraseña temporal':'La contraseña actual')+' no es correcta.'); return; }
@@ -329,15 +335,47 @@ function enviarNube(form,u){
       });
   }
 }
-function abrirLogin(){ adm.hidden=true; L={paso:'lista',u:null,err:''}; login.hidden=false;
+function abrirLogin(){ adm.hidden=true; menu.hidden=true; APS_P=null;L={paso:'lista',u:null,err:''}; login.hidden=false;
   if(NB){ L.cargandoLista=!(A.lista&&A.lista.length); NB.usuariosLogin().then(function(l){ A.lista=l; save(); L.cargandoLista=false; if(L.paso==='lista')renderLogin(); },function(){ L.cargandoLista=false; if(L.paso==='lista')renderLogin(); }); }
   renderLogin(); }
 function entrar(){
   var u=me(); if(!u){abrirLogin();return;}
   if(NB&&u.debeCambiar){ login.hidden=false; L={paso:'cambiar',u:u.id,err:''}; renderLogin(); return; }
+  if(NB){ mostrarMenu(); return; } /* con base de datos: primero el menú (Inventario / Resumen APS) */
   if(!permiso(u.rol,'ver_inventario')){ if(permiso(u.rol,'administrar_usuarios')){abrirAdmin();return;} A.sesion=null;save();abrirLogin();toast('Su rol no tiene permiso para ver el inventario.');return; }
   if(window.INV){ window.INV.open(); }
 }
+
+/* ================= Menú de inicio (después de la contraseña) ================= */
+var menu=document.createElement('div'); menu.className='acc acc-menu'; menu.hidden=true; menu.setAttribute('role','dialog'); menu.setAttribute('aria-label','Menú');
+document.body.appendChild(menu);
+var APS_P=null; /* sesión aparte para el Resumen APS, pedida al entrar con la contraseña */
+function mostrarMenu(){
+  var u=me(); if(!u){ abrirLogin(); return; }
+  if(window.INV&&window.INV.ocultar)window.INV.ocultar(); adm.hidden=true; login.hidden=true; menu.hidden=false;
+  var verInv=permiso(u.rol,'ver_inventario');
+  menu.innerHTML='<div class="acc-card">'+
+    '<div style="display:flex;gap:12px;align-items:center">'+avatar(u,true)+'<h1>CañaLabores<small>'+esc(u.nombre)+' · '+esc(ROLN[u.rol])+'</small></h1></div>'+
+    '<p class="acc-note" style="margin:0">¿Qué quiere abrir?</p>'+
+    (verInv?'<button class="acc-op" data-m="inv"><span class="ic" aria-hidden="true">📋</span><span><b>Inventario de suertes</b><small>Cronológico CAVI · cosechas, PPTO 2027, Excel Final</small></span></button>':'')+
+    '<button class="acc-op" data-m="aps"><span class="ic" aria-hidden="true">🚜</span><span><b>Resumen APS</b><small>Adecuación, preparación y siembra · Zona Norte y Sur</small></span></button>'+
+    (u.edita?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
+    '<div class="acc-row">'+(permiso(u.rol,'administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
+      '<button class="acc-btn" data-m="clave">🔑 Mi contraseña</button><button class="acc-btn" data-m="salir">⎋ Salir</button></div>'+
+  '</div>';
+  menu.scrollTop=0;
+}
+if(NB)window.CLAPP.menu=function(){ mostrarMenu(); };
+menu.addEventListener('click',function(ev){
+  var t=ev.target.closest('[data-m]'); if(!t)return; var m=t.getAttribute('data-m');
+  if(m==='inv'){ menu.hidden=true; if(window.INV)window.INV.open(); return; }
+  if(m==='aps'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…';
+    var ir=function(){ location.href='aps/'; };
+    if(APS_P){ Promise.race([APS_P,new Promise(function(r){setTimeout(r,6000);})]).then(ir,ir); } else ir(); return; }
+  if(m==='usuarios'){ menu.hidden=true; M.desdeMenu=true; abrirAdmin(); return; }
+  if(m==='clave'){ menu.hidden=true; window.CLAPP.cambiarClave(); return; }
+  if(m==='salir'){ window.CLAPP.salir(); return; }
+});
 
 /* ================= Administración ================= */
 var M={tab:'usuarios',sel:null,borrador:null,q:'',confirm:null};
@@ -346,7 +384,7 @@ document.body.appendChild(adm);
 var tst=null;
 function toast(m){ if(tst)tst.remove(); tst=document.createElement('div'); tst.className='acc-toast'; tst.setAttribute('role','status'); tst.textContent=m; document.body.appendChild(tst); var me_=tst; setTimeout(function(){if(me_.parentNode)me_.remove();},3000); }
 function abrirAdmin(){ var u=me(); if(!u||!permiso(u.rol,'administrar_usuarios'))return; adm.hidden=false; M.sel=null; M.borrador=null; renderAdmin(); adm.scrollTop=0; }
-function cerrarAdmin(){ M.temp=null; adm.hidden=true; var u=me(); if(u&&permiso(u.rol,'ver_inventario')&&window.INV){window.INV.open();} else if(!u) abrirLogin(); }
+function cerrarAdmin(){ M.temp=null; adm.hidden=true; var u=me(); if(u&&NB&&M.desdeMenu){ M.desdeMenu=false; mostrarMenu(); return; } if(u&&permiso(u.rol,'ver_inventario')&&window.INV){window.INV.open();} else if(!u) abrirLogin(); }
 function hdasSectores(){ var m={}; catalogo().forEach(function(r){ m[r.hda]=m[r.hda]||{}; if(r.sector)m[r.hda][r.sector]=(m[r.hda][r.sector]||0)+1; }); return m; }
 function resumenAlcance(u){
   if(u.todo)return 'Todas las suertes';
@@ -386,7 +424,7 @@ function tabUsuarios(){
       '<div style="display:grid;gap:8px"><b>Sectores sueltos</b>'+Object.keys(hs).sort().map(function(hd){
         return '<div class="acc-hda"><span class="acc-note">'+esc(hdaCorta(hd))+'</span><div class="acc-cols" style="padding-left:0">'+Object.keys(hs[hd]).sort().map(function(s){return '<label class="acc-ck"><input type="checkbox" data-us="'+esc(s)+'"'+(d.sectores.indexOf(s)>=0?' checked':'')+'> '+esc(s)+' <small>'+hs[hd][s]+'</small></label>';}).join('')+'</div></div>';}).join('')+'</div>';
   }
-  p+='<div class="acc-sum" id="uSum">Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+esc(ROLN[d.rol])+': '+OBJ.filter(function(o){return permiso(d.rol,o[0]);}).map(function(o){return o[1].toLowerCase();}).join(', ')+'</div>'+
+  p+='<div class="acc-sum" id="uSum">Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+esc(ROLN[d.rol])+': '+OBJ.filter(function(o){return permiso(d.rol,o[0])&&!(NB&&MODIFICA[o[0]]&&!d.edita);}).map(function(o){return o[1].toLowerCase();}).join(', ')+'</div>'+
     '<div class="acc-row"><button class="acc-btn pri" data-a="guardarU" style="flex:1">✓ Guardar usuario</button>'+(d.nuevo?'':'<button class="acc-btn bad" data-a="borrarU">Eliminar</button>')+'</div></div>';
   return '<div class="acc-body">'+lista+p+'</div>';
 }
@@ -489,7 +527,7 @@ adm.addEventListener('click',function(ev){
 adm.addEventListener('change',function(ev){
   var t=ev.target;
   if(M.tab==='usuarios'&&M.borrador&&(t.id==='uRol'||t.hasAttribute('data-ug')||t.hasAttribute('data-us'))){ leerU(); var s=document.getElementById('uSum'); var d=M.borrador;
-    if(s)s.textContent='Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+ROLN[d.rol]+': '+OBJ.filter(function(o){return permiso(d.rol,o[0]);}).map(function(o){return o[1].toLowerCase();}).join(', '); }
+    if(s)s.textContent='Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+ROLN[d.rol]+': '+OBJ.filter(function(o){return permiso(d.rol,o[0])&&!(NB&&MODIFICA[o[0]]&&!d.edita);}).map(function(o){return o[1].toLowerCase();}).join(', '); }
   if(M.tab==='grupos'&&M.borrador&&(t.hasAttribute('data-gh')||t.hasAttribute('data-gs'))){ leerG(); renderAdmin(); }
 });
 adm.addEventListener('input',function(ev){ if(ev.target.id==='gQ'){ leerG(); M.q=ev.target.value; clearTimeout(adm._q); adm._q=setTimeout(function(){ renderAdmin(); var q=document.getElementById('gQ'); if(q){q.focus(); q.setSelectionRange(q.value.length,q.value.length);} },200); } });
@@ -497,6 +535,8 @@ document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&!adm.hid
 
 /* ================= Arranque ================= */
 function arrancar(){
+  /* «Salir» en el Resumen APS llega aquí con ?salir=1: cierra también la sesión del menú/Inventario */
+  if(NB&&/[?&]salir=1/.test(location.search)){ try{ history.replaceState(null,'',location.pathname); }catch(e){} if(me()){ window.CLAPP.salir(); if(!me())return; } }
   if(NB&&me()){ entrar(); cargarEstado().catch(function(e){ if(e&&e.sesionVencida)window.CLAPP.sesionVencida(); }); return; }
   if(me())entrar(); else abrirLogin(); }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar); else setTimeout(arrancar,0);

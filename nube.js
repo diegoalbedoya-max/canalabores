@@ -66,8 +66,17 @@ function cambiarClave(nueva){
   return vigente().then(function(){ return pedir('PUT','/auth/v1/user',{password:nueva}); })
     .then(function(){ return rpc('clave_cambiada'); });
 }
+/* Menú de inicio → Resumen APS (/aps/): al entrar con la contraseña se abre también una sesión APARTE para APS
+   (con su propia llave, la que lee aps-app/nube.js), así APS entra sin pedir otra vez la contraseña y
+   las dos apps no se dañan la sesión una a la otra al renovarla. */
+var KS_APS='canalabores-aps-nube-sesion';
+function sesionAps(id,clave){
+  return pedir('POST','/auth/v1/token?grant_type=password',{email:correo(id),password:clave},{anon:true})
+    .then(function(j){ escribir(KS_APS,{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id,id:id}); return true; })
+    .catch(function(){ return false; });
+}
 function salir(){
-  var s=S; S=null; escribir(KS,null); escribir(KB,null);
+  var s=S; S=null; escribir(KS,null); escribir(KB,null); escribir(KS_APS,null);
   if(s&&s.access_token){ fetch(URL_+'/auth/v1/logout',{method:'POST',headers:{apikey:LLAVE,Authorization:'Bearer '+s.access_token}}).catch(function(){}); }
 }
 /* Lista de nombres para la pantalla de entrada (se guarda para abrir sin internet) */
@@ -254,7 +263,7 @@ function cargarOSA(nuevo,plan){
 window.NUBE={
   activa:true,
   haySesion:function(){ return !!S; },
-  entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin,
+  entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin, sesionAps:sesionAps,
   listaGuardada:function(){ return leer(KL,[]); },
   rpc:rpc, sinRed:sinRed,
   conectar:function(c){ INVc=c; },
