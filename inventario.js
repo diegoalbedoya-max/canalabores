@@ -941,9 +941,7 @@ var COS_COLS=[
   ['TCHM',26,function(f){return isNaN(f.tchm)?'—':nf(f.tchm,2);},1]];
 function cosechasHTML(list){
   var D=cosDatos(list), ed=puede('registrar_cosecha');
-  var h='<section class="inv-panel"><h2 class="gr-h">Cosechas preliminares<small>Cosechas digitadas por los jefes de zona que el OSA del '+D.osa+' aún no trae · '+esc(D.filtro)+'</small></h2>'+
-    '<div class="gr-kpis">'+D.K.map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></div>';}).join('')+'</div>'+
-    '<p class="cos-nota">'+(ed?'✏️ Toque una fila para corregir o borrar esa cosecha. Para registrar una nueva, búsquela en <b>☰ Suertes</b> y toque «Registrar cosecha».':'🔒 Solo consulta: los jefes de zona digitan y corrigen estas cosechas.')+'</p></section>';
+  var h=''; /* Sin el cuadro de arriba (título, tarjetas y nota): él lo pidió quitar el 2026-12-09. La tabla trae su fila de total. */
   if(!D.F.length)return h+'<div class="inv-empty">No hay cosechas preliminares con esos filtros.</div>';
   h+='<section class="inv-panel cos-tw"><table class="cos-t"><thead><tr>'+COS_COLS.map(function(c){return '<th'+(c[3]?' class="n"':'')+'>'+c[0]+'</th>';}).join('')+'</tr></thead><tbody>'+
     D.F.map(function(f){ return '<tr data-k="'+esc(f.r.k)+'" tabindex="0" title="'+(ed?'Abrir para corregir':'Ver la suerte')+'">'+COS_COLS.map(function(c,i){ var t=c[2](f), cl=[c[3]?'n':'', i===10&&!isNaN(f.dif)?(f.dif<0?'neg':'pos'):''].join(' ').trim();
