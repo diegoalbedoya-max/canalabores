@@ -802,6 +802,7 @@ var css=
 '.aps-box h2{margin:0;font-family:var(--f-head);font-size:21px}.aps-box h2 small{font:400 13px var(--f-body);color:var(--ink-3);margin-left:6px}'+
 '.aps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}'+
 '.aps-kpi{background:var(--surface);padding:12px 14px;display:grid;gap:2px}.aps-kpi span{font-size:13px;font-weight:700;color:var(--ink-2)}.aps-kpi b{font-family:var(--f-head);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}.aps-kpi small{font-size:12.5px;color:var(--ink-3)}'+
+'.aps-sinvar{color:var(--muted,#8A948C)}'+
 '.aps-tw{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:auto}'+
 '.aps table{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}'+
 '.aps th{position:sticky;top:0;z-index:2;background:var(--surface-2);text-align:left;font-weight:700;padding:9px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap;font-size:12.5px;color:var(--ink-2)}'+
@@ -954,13 +955,16 @@ function vProceso(list){
     return '<section class="aps-box"><h2>Detalle Zona '+z+' <small>más días lucro arriba · '+nf(areaDe(l),2)+' ha</small></h2>'+tablaProceso(l,col)+'</section>'; }).join('')+
     '<p class="aps-note">Días lucro = días desde la fecha de corte. Verde: pocos días · rojo: muchos días (sembrarla primero). Toque una suerte para cambiar la labor o corregir datos.</p>';
 }
+/* Variedad: sale del OSA cargado (maestro). Si el lote no la trae, queda «—» y se llena sola al cargar un OSA más reciente. */
+function variedadDe(s){ var o=deMaestro(s.lote); var v=o&&o.variedad!=null?String(o.variedad).trim():''; return /^renovaci[oó]n$/i.test(v)?'':v; } /* «Renovacion» en el OSA = todavía sin variedad */
+function celdaVariedad(s){ var v=variedadDe(s); return v?'<td>'+esc(v)+'</td>':'<td class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Se llena al cargar un OSA más reciente.">—</td>'; }
 function vSembradas(list){
   var f=filtra(list);
   return (U.zona?[U.zona]:ZONAS).map(function(z){ var l=sembradas(f,z);
     return '<section class="aps-box"><h2>Sembradas '+z+' <small>'+l.length+' suertes · '+nf(areaDe(l),2)+' ha</small></h2>'+(l.length?
-      '<div class="aps-tw"><table><thead><tr><th>Sector</th><th>Lote</th><th>Suerte Ing.</th><th class="n">Área</th><th class="c">Sembrada el</th></tr></thead><tbody>'+
-      l.map(function(s){return '<tr class="ck" data-s="'+s.id+'"><td>'+esc(s.sector)+'</td><td><b>'+esc(s.lote)+'</b></td><td>'+esc(s.suerte||'')+'</td><td class="n">'+nf(num(s.area),2)+'</td><td class="c">'+(typeof s.fs==='number'?fdmy(s.fs):'—')+'</td></tr>';}).join('')+
-      '<tr class="tot"><td colspan="3">Total</td><td class="n">'+nf(areaDe(l),2)+'</td><td></td></tr></tbody></table></div>':'<p class="aps-empty">Ninguna</p>')+'</section>'; }).join('');
+      '<div class="aps-tw"><table><thead><tr><th>Sector</th><th>Lote</th><th>Suerte Ing.</th><th>Variedad</th><th class="n">Área</th><th class="c">Sembrada el</th></tr></thead><tbody>'+
+      l.map(function(s){return '<tr class="ck" data-s="'+s.id+'"><td>'+esc(s.sector)+'</td><td><b>'+esc(s.lote)+'</b></td><td>'+esc(s.suerte||'')+'</td>'+celdaVariedad(s)+'<td class="n">'+nf(num(s.area),2)+'</td><td class="c">'+(typeof s.fs==='number'?fdmy(s.fs):'—')+'</td></tr>';}).join('')+
+      '<tr class="tot"><td colspan="4">Total</td><td class="n">'+nf(areaDe(l),2)+'</td><td></td></tr></tbody></table></div>':'<p class="aps-empty">Ninguna</p>')+'</section>'; }).join('');
 }
 function vHistorial(){
   return '<section class="aps-box"><h2>Historial de cambios <small>'+ST.log.length+'</small></h2>'+(ST.log.length?'<div class="aps-log">'+ST.log.slice(0,300).map(function(x){
