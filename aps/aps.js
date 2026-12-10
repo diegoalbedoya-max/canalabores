@@ -802,7 +802,9 @@ var css=
 '.aps-box h2{margin:0;font-family:var(--f-head);font-size:21px}.aps-box h2 small{font:400 13px var(--f-body);color:var(--ink-3);margin-left:6px}'+
 '.aps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}'+
 '.aps-kpi{background:var(--surface);padding:12px 14px;display:grid;gap:2px}.aps-kpi span{font-size:13px;font-weight:700;color:var(--ink-2)}.aps-kpi b{font-family:var(--f-head);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}.aps-kpi small{font-size:12.5px;color:var(--ink-3)}'+
-'.aps-sinvar{color:var(--muted,#8A948C)}'+
+'.aps-sinvar{color:var(--ink-3)}'+
+'.aps-var{display:grid;gap:8px}.aps-var .vr{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:10px;align-items:center;font-size:14px;padding:2px 0}.aps-var .vn{color:var(--ink);overflow-wrap:anywhere}.aps-var .vb{height:16px;background:var(--surface-2);border-radius:0 4px 4px 0}.aps-var .vb i{display:block;height:100%;background:#1E7F3C;border-radius:0 4px 4px 0}.aps-var .sin .vb i{background:#C9D3DD}.aps-var .sin .vn{color:var(--ink-3)}.aps-var .vv{white-space:nowrap;text-align:right;min-width:128px}.aps-var .vv b{color:var(--ink)}.aps-var .vv em{font-style:normal;color:var(--ink-3);display:inline-block;min-width:48px}'+
+'@media (max-width:560px){.aps-var .vr{grid-template-columns:1fr auto;gap:4px 10px}.aps-var .vb{grid-column:1/-1;grid-row:2}}'+
 '.aps-tw{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:auto}'+
 '.aps table{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}'+
 '.aps th{position:sticky;top:0;z-index:2;background:var(--surface-2);text-align:left;font-weight:700;padding:9px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap;font-size:12.5px;color:var(--ink-2)}'+
@@ -958,13 +960,24 @@ function vProceso(list){
 /* Variedad: sale del OSA cargado (maestro). Si el lote no la trae, queda «—» y se llena sola al cargar un OSA más reciente. */
 function variedadDe(s){ var o=deMaestro(s.lote); var v=o&&o.variedad!=null?String(o.variedad).trim():''; return /^renovaci[oó]n$/i.test(v)?'':v; } /* «Renovacion» en el OSA = todavía sin variedad */
 function celdaVariedad(s){ var v=variedadDe(s); return v?'<td>'+esc(v)+'</td>':'<td class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Se llena al cargar un OSA más reciente.">—</td>'; }
+/* Gráfico «Área sembrada por variedad» (al final de Sembradas). Las mezclas se agrupan sin importar el orden: «CC 16-3205/CC 05-430» = «CC 05-430 + CC 16-3205». */
+function claveVar(v){ if(!v)return ''; var p=v.split('/').map(function(x){return x.trim();}).filter(Boolean); p=p.filter(function(x,i){return p.indexOf(x)===i;}).sort(); return p.join(' + '); }
+function grafVariedad(l,etq){ var tot=areaDe(l); if(!l.length||!tot)return '';
+  var g={}; l.forEach(function(s){ var k=claveVar(variedadDe(s)); if(!g[k])g[k]={n:0,a:0}; var a=num(s.area); g[k].a+=isNaN(a)?0:a; g[k].n++; });
+  var ks=Object.keys(g).sort(function(a,b){ if(!a)return 1; if(!b)return -1; return g[b].a-g[a].a||a.localeCompare(b); });
+  var mx=Math.max.apply(null,ks.map(function(k){return g[k].a;}));
+  return '<section class="aps-box"><h2>Área sembrada por variedad <small>'+esc(etq)+' · '+nf(tot,2)+' ha · '+l.length+' suertes</small></h2>'+
+    '<div class="aps-var" role="img" aria-label="Área sembrada por variedad">'+ks.map(function(k){ var a=r2(g[k].a), p=a/tot*100, nom=k||'Sin variedad en el OSA';
+      return '<div class="vr'+(k?'':' sin')+'" title="'+esc(nom)+': '+nf(a,2)+' ha · '+nf(p,1)+' % · '+g[k].n+' suerte'+(g[k].n===1?'':'s')+'"><span class="vn">'+esc(nom)+'</span>'+
+        '<span class="vb"><i style="width:'+Math.max(a/mx*100,1).toFixed(1)+'%"></i></span><span class="vv"><b>'+nf(a,2)+' ha</b> <em>'+nf(p,1)+' %</em></span></div>'; }).join('')+'</div>'+
+    '<p class="aps-note">Porcentaje sobre el área sembrada que se ve arriba. Las mezclas (dos variedades en la misma suerte) van en su propia barra.'+(g['']?' «Sin variedad en el OSA»: se llena al cargar un OSA más reciente.':'')+'</p></section>'; }
 function vSembradas(list){
   var f=filtra(list);
   return (U.zona?[U.zona]:ZONAS).map(function(z){ var l=sembradas(f,z);
     return '<section class="aps-box"><h2>Sembradas '+z+' <small>'+l.length+' suertes · '+nf(areaDe(l),2)+' ha</small></h2>'+(l.length?
       '<div class="aps-tw"><table><thead><tr><th>Sector</th><th>Lote</th><th>Suerte Ing.</th><th>Variedad</th><th class="n">Área</th><th class="c">Sembrada el</th></tr></thead><tbody>'+
       l.map(function(s){return '<tr class="ck" data-s="'+s.id+'"><td>'+esc(s.sector)+'</td><td><b>'+esc(s.lote)+'</b></td><td>'+esc(s.suerte||'')+'</td>'+celdaVariedad(s)+'<td class="n">'+nf(num(s.area),2)+'</td><td class="c">'+(typeof s.fs==='number'?fdmy(s.fs):'—')+'</td></tr>';}).join('')+
-      '<tr class="tot"><td colspan="4">Total</td><td class="n">'+nf(areaDe(l),2)+'</td><td></td></tr></tbody></table></div>':'<p class="aps-empty">Ninguna</p>')+'</section>'; }).join('');
+      '<tr class="tot"><td colspan="4">Total</td><td class="n">'+nf(areaDe(l),2)+'</td><td></td></tr></tbody></table></div>':'<p class="aps-empty">Ninguna</p>')+'</section>'; }).join('')+grafVariedad(sembradas(f,U.zona||''),U.zona?'Zona '+U.zona:'Norte y Sur');
 }
 function vHistorial(){
   return '<section class="aps-box"><h2>Historial de cambios <small>'+ST.log.length+'</small></h2>'+(ST.log.length?'<div class="aps-log">'+ST.log.slice(0,300).map(function(x){
