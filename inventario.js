@@ -502,14 +502,15 @@ function tablaPDF(list){
   var b=new Uint8Array(out.length); for(n=0;n<out.length;n++)b[n]=out.charCodeAt(n)&255;
   return new Blob([b],{type:'application/pdf'});
 }
-function compartirTabla(fmt){
+function compartirTabla(fmt,res){ /* res = informe de «Resumen y gráficos» en vez de la tabla */
   var pdf=fmt==='pdf', tipo=pdf?'application/pdf':'image/png', que=pdf?'PDF':'Imagen';
-  var list=filtered(), d=new Date(), dd=function(n){return (n<10?'0':'')+n;};
-  var name='Inventario CAVI '+dd(d.getDate())+'-'+dd(d.getMonth()+1)+'-'+String(d.getFullYear()).slice(2)+(pdf?'.pdf':'.png'), blob;
-  try{ blob=pdf?tablaPDF(list):dataUrlBlob(tablaCanvas(list).toDataURL('image/png')); }catch(e){ console.error(e); toast('No se pudo generar '+(pdf?'el PDF':'la imagen')+': '+e.message); return; }
+  var s0=U.solo; if(res)U.solo=''; var list=filtered(); U.solo=s0; var d=new Date(), dd=function(n){return (n<10?'0':'')+n;};
+  var name=(res?'Resumen inventario CAVI ':'Inventario CAVI ')+dd(d.getDate())+'-'+dd(d.getMonth()+1)+'-'+String(d.getFullYear()).slice(2)+(pdf?'.pdf':'.png'), blob;
+  if(res&&!list.length){ toast('No hay suertes con esos filtros'); return; }
+  try{ blob=res?(pdf?resumenPDF(list):dataUrlBlob(resumenImagen(list).toDataURL('image/png'))):(pdf?tablaPDF(list):dataUrlBlob(tablaCanvas(list).toDataURL('image/png'))); }catch(e){ console.error(e); toast('No se pudo generar '+(pdf?'el PDF':'la imagen')+': '+e.message); return; }
   var file=null; try{ file=new File([blob],name,{type:tipo}); }catch(e){}
   if(file&&navigator.canShare&&navigator.share){ try{ if(navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:'Inventario de suertes CAVI',text:filtrosTexto()}).catch(function(e){ if(!e||e.name!=='AbortError')toast('No se pudo compartir; intente de nuevo'); });
+    navigator.share({files:[file],title:res?'Resumen del inventario CAVI':'Inventario de suertes CAVI',text:filtrosTexto()}).catch(function(e){ if(!e||e.name!=='AbortError')toast('No se pudo compartir; intente de nuevo'); });
     return; } }catch(e){} }
   if(DL){ blob.arrayBuffer().then(function(buf){ return DL.save({filename:name,data:new Uint8Array(buf)}); })
     .then(function(){ toast(que+' guardado: '+name+' · adjúntelo en WhatsApp'); })
@@ -545,7 +546,7 @@ var css=
 '.inv-tabs{display:flex;gap:4px;padding:8px 18px 0;background:var(--panel,var(--surface));border-bottom:1px solid var(--line)}'+
 '.inv-tabs button{border:0;background:transparent;color:var(--ink-2);font:700 15px var(--f-body);padding:10px 16px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer;border-bottom:3px solid transparent}'+
 '.inv-tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--brand)}'+
-'.inv.v-resumen .inv-seg.mov,.inv.v-resumen .inv-dl,.inv.v-resumen .inv-seg.vis,.inv.v-resumen #invOrden{display:none!important}'+
+'.inv.v-resumen .inv-seg.mov,.inv.v-resumen .inv-seg.vis,.inv.v-resumen #invOrden{display:none!important}'+
 '.inv.v-resumen .inv-main{display:grid;gap:14px;align-content:start;padding-top:12px}'+
 '.inv-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:14px}'+
 '.inv-panel h2{margin:0;font-family:var(--f-head);font-size:21px;line-height:1.15}.inv-panel h2 small{display:block;font:400 13.5px var(--f-body);color:var(--ink-3);margin-top:4px}'+
@@ -767,23 +768,129 @@ function barrasHTML(R,o){
   });
   return h+'</div><div class="vr-lgd"><span><i class="top"></i>Forman el 50 % del área</span><span><i></i>Resto</span>'+(R.ren?'<span><i class="ren"></i>Renovación</span>':'')+'</div></section>';
 }
-function resumenHTML(list){
-  if(!list.length)return '<div class="inv-empty">No hay suertes con esos filtros.</div>';
-  var R=variedades(list), C=cortes(list), tot=R.tot, nv=R.V.filter(function(x){return !x.ren;}).length, p1=R.V.filter(function(x){return !x.ren;})[0];
+/* Datos del resumen: los usa la pantalla y también la imagen y el PDF (así siempre dicen lo mismo). */
+function resumenDatos(list){
+  var R=variedades(list), C=cortes(list), Z=zonasAgro(list), tot=R.tot, nv=R.V.filter(function(x){return !x.ren;}).length, p1=R.V.filter(function(x){return !x.ren;})[0];
   var cs=list.filter(function(r){return !esRenov(r.v['Variedad']);}), ca=0, cn=0;
   cs.forEach(function(r){ var a=num(r.v['Area']); if(isNaN(a))a=0; ca+=a; cn+=a*cortesN(r); });
   var filtro=[U.zona==='norte'?'Zona Norte':U.zona==='sur'?'Zona Sur':'Zonas Norte y Sur',U.hda?hdaCorta(U.hda):'',U.q?'búsqueda «'+U.q+'»':'',(U.edMin!==''||U.edMax!=='')?'edad '+(U.edMin!==''?'desde '+U.edMin+' ':'')+(U.edMax!==''?'hasta '+U.edMax+' ':'')+'meses':''].filter(Boolean).join(' · ');
-  var h='<section class="inv-panel"><h2 class="gr-h">Resumen del inventario<small>OSA del '+(ST.osa.fecha?fdate(ST.osa.fecha):'—')+' · '+esc(filtro)+'</small></h2>'+
-    '<div class="gr-kpis">'+[
+  var K=[
       ['Área total',nf(tot,1),'ha · '+list.length+' suertes'],
       ['Variedades',String(nv),R.top.length+' forman el 50 % del área'],
-      ['Variedad principal',p1?esc(p1.n):'—',p1?pctArea(p1.a,tot)+' del área · '+nf(p1.a,1)+' ha':''],
+      ['Variedad principal',p1?p1.n:'—',p1?pctArea(p1.a,tot)+' del área · '+nf(p1.a,1)+' ha':''],
       ['Corte promedio',ca?nf(cn/ca,1):'—','ponderado por área (plantilla = 0)']
-    ].concat(R.ren?[['En renovación',nf(R.ren.a,1),'ha · '+pctArea(R.ren.a,tot)+' · '+R.ren.c+' suertes']]:[]).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
-  h+=barrasHTML(R,{titulo:'Área por variedad',uno:'variedad',varios:'variedades',nota:'sin variedad'});
-  h+=barrasHTML(C,{titulo:'Área por número de corte',uno:'grupo de corte',varios:'grupos de corte',art:'los',nota:'no cuenta en los cortes'});
-  h+=barrasHTML(zonasAgro(list),{titulo:'Área por zona agroecológica',uno:'zona agroecológica',varios:'zonas agroecológicas',art:'las',nota:''});
+    ].concat(R.ren?[['En renovación',nf(R.ren.a,1),'ha · '+pctArea(R.ren.a,tot)+' · '+R.ren.c+' suertes']]:[]);
+  return {tot:tot,K:K,filtro:filtro,osa:ST.osa.fecha?fdate(ST.osa.fecha):'—',G:[
+    [R,{titulo:'Área por variedad',uno:'variedad',varios:'variedades',nota:'sin variedad'}],
+    [C,{titulo:'Área por número de corte',uno:'grupo de corte',varios:'grupos de corte',art:'los',nota:'no cuenta en los cortes'}],
+    [Z,{titulo:'Área por zona agroecológica',uno:'zona agroecológica',varios:'zonas agroecológicas',art:'las',nota:''}]]};
+}
+function resumenHTML(list){
+  if(!list.length)return '<div class="inv-empty">No hay suertes con esos filtros.</div>';
+  var D=resumenDatos(list);
+  var h='<section class="inv-panel"><h2 class="gr-h">Resumen del inventario<small>OSA del '+D.osa+' · '+esc(D.filtro)+'</small></h2>'+
+    '<div class="gr-kpis">'+D.K.map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></div>';}).join('')+'</div></section>';
+  D.G.forEach(function(g){ h+=barrasHTML(g[0],g[1]); });
   return h;
+}
+
+/* ===== Resumen y gráficos → imagen y PDF (2026-12-09) =====
+   Un mismo dibujo en «bloques» (encabezado, indicadores, cada gráfica fila por fila): la imagen los apila en una sola hoja
+   larga para WhatsApp; el PDF los reparte en páginas carta verticales y, si una gráfica sigue en otra página, repite su título.
+   En los dos van TODAS las barras (en pantalla el resto queda contraído; en el informe se ve completo, con la línea del 50 %). */
+var RZ={F:'"Atkinson Hyperlegible","Segoe UI",Roboto,Arial,sans-serif',H:'"Barlow Semi Condensed","Arial Narrow","Segoe UI",sans-serif',
+  brand:'#17324D',ink:'#15201A',ink2:'#4A574E',ink3:'#6F7B72',line:'#D5DCD2',trk:'#EEF1EC',rest:'#B5BDC6',soft:'#E3EAF2',W:540};
+function rzCorta(x,t,mw){ t=String(t); if(x.measureText(t).width<=mw)return t; while(t.length>1&&x.measureText(t+'…').width>mw)t=t.slice(0,-1); return t+'…'; }
+function rzPartir(x,t,mw){ var ls=[],cur=''; String(t).split(' ').forEach(function(p){ var s=cur?cur+' '+p:p; if(cur&&x.measureText(s).width>mw){ls.push(cur);cur=p;} else cur=s; }); if(cur)ls.push(cur); return ls; }
+function rzT(x,t,X,Y,font,color,der){ x.font=font; x.fillStyle=color; x.textAlign=der?'right':'left'; x.fillText(t,X,Y); }
+function resumenBloques(list){
+  var D=resumenDatos(list), W=RZ.W, F=RZ.F, H=RZ.H, B=[], mx=document.createElement('canvas').getContext('2d');
+  /* Encabezado */
+  B.push({h:66,draw:function(x,y){ x.fillStyle=RZ.brand; x.fillRect(0,y,W,54);
+    rzT(x,'Resumen del inventario · Cronológico CAVI',14,y+23,'700 18px '+H,'#FFFFFF');
+    x.font='9.5px '+F; rzT(x,rzCorta(x,'OSA del '+D.osa+' · '+D.filtro,W-28),14,y+42,'9.5px '+F,'#DCE5EE'); }});
+  /* Indicadores: filas de 3 tarjetas */
+  var TW=(W-16)/3;
+  for(var i=0;i<D.K.length;i+=3)(function(fila){ B.push({h:66,draw:function(x,y){ fila.forEach(function(k,j){ var X=j*(TW+8);
+      x.fillStyle='#F7F9F6'; x.fillRect(X,y,TW,58); x.strokeStyle=RZ.line; x.lineWidth=0.8; x.strokeRect(X+0.4,y+0.4,TW-0.8,57.2);
+      rzT(x,k[0].toUpperCase(),X+9,y+14,'700 7.5px '+F,RZ.ink3);
+      x.font='700 17px '+H; rzT(x,rzCorta(x,k[1],TW-18),X+9,y+34,'700 17px '+H,RZ.ink);
+      x.font='7.8px '+F; rzT(x,rzCorta(x,k[2],TW-18),X+9,y+49,'7.8px '+F,RZ.ink2); }); }}); })(D.K.slice(i,i+3));
+  /* Gráficas */
+  D.G.forEach(function(g){ var R=g[0], o=g[1], tot=R.tot, mxA=R.V.length?R.V[0].a:1, LW=150, VW=74, BX=LW+8, BW=W-BX-VW-8;
+    B.push({h:12,sp:true,draw:function(){}});
+    mx.font='8.5px '+F; var sub=rzPartir(mx,'De mayor a menor. En azul, '+(o.art||'las')+' '+o.varios+' que '+(o.art==='los'?'juntos':'juntas')+' forman el 50 % del área. Porcentaje sobre el área total ('+nf(tot,1)+' ha).',W);
+    mx.font='700 9.5px '+F; var fin=R.top.length?rzPartir(mx,R.top.length+' '+(R.top.length===1?o.uno+' forma':o.varios+' forman')+' el '+pctArea(R.topA,tot)+' del área ('+nf(R.topA,1)+' de '+nf(tot,1)+' ha): '+R.top.map(function(x){return x.n;}).join(', ')+'.',W):[];
+    B.push({h:26+sub.length*11+fin.length*13+6,keep:3,draw:function(x,y){ rzT(x,o.titulo,0,y+16,'700 15px '+H,RZ.brand);
+      sub.forEach(function(l,n){ rzT(x,l,0,y+31+n*11,'8.5px '+F,RZ.ink3); });
+      fin.forEach(function(l,n){ rzT(x,l,0,y+33+sub.length*11+n*13,'700 9.5px '+F,RZ.ink); }); }});
+    var cut=false;
+    R.V.forEach(function(v){
+      if(!v.ren&&!v.top&&!cut&&R.top.length){ cut=true; B.push({h:15,g:o.titulo,draw:function(x,y){ x.strokeStyle=RZ.brand; x.lineWidth=1.2; x.setLineDash([4,3]);
+        x.beginPath(); x.moveTo(0,y+6); x.lineTo(W,y+6); x.stroke(); x.setLineDash([]);
+        x.font='700 7.8px '+F; var t='▲ Hasta aquí, el '+pctArea(R.topA,tot)+' del área', tw=x.measureText(t).width;
+        x.fillStyle='#FFFFFF'; x.fillRect(W-tw-8,y,tw+8,12); rzT(x,t,W,y+9,'700 7.8px '+F,RZ.brand,true); }}); }
+      B.push({h:24,g:o.titulo,draw:function(x,y){
+        x.font='700 9.5px '+F; rzT(x,rzCorta(x,v.n,LW),0,y+10,'700 9.5px '+F,v.top?RZ.brand:RZ.ink);
+        rzT(x,v.c+(v.c===1?' suerte':' suertes')+(v.ren&&o.nota?' · '+o.nota:''),0,y+20,'7.5px '+F,RZ.ink3);
+        x.fillStyle=RZ.trk; x.fillRect(BX,y+6,BW,11);
+        var w=Math.max(v.a/mxA*BW,v.a>0?1:0);
+        if(v.ren){ x.save(); x.beginPath(); x.rect(BX,y+6,w,11); x.clip(); x.fillStyle=RZ.trk; x.fillRect(BX,y+6,w,11); x.strokeStyle=RZ.ink3; x.lineWidth=1.2;
+          for(var s=-12;s<w+12;s+=5){ x.beginPath(); x.moveTo(BX+s,y+17); x.lineTo(BX+s+11,y+6); x.stroke(); } x.restore(); }
+        else { x.fillStyle=v.top?RZ.brand:RZ.rest; x.fillRect(BX,y+6,w,11); }
+        rzT(x,pctArea(v.a,tot),W,y+11,'700 10px '+F,RZ.ink,true);
+        rzT(x,nf(v.a,1)+' ha',W,y+21,'7.5px '+F,RZ.ink3,true); }});
+    });
+    B.push({h:20,g:o.titulo,draw:function(x,y){ var X=0; [['Forman el 50 % del área',RZ.brand],['Resto',RZ.rest]].concat(R.ren?[['Renovación',null]]:[]).forEach(function(l){
+      if(l[1]){ x.fillStyle=l[1]; x.fillRect(X,y+7,9,9); } else { x.strokeStyle=RZ.ink3; x.lineWidth=1; x.strokeRect(X+0.5,y+7.5,8,8); x.beginPath(); x.moveTo(X,y+16); x.lineTo(X+9,y+7); x.stroke(); }
+      x.font='8px '+F; rzT(x,l[0],X+13,y+15,'8px '+F,RZ.ink2); X+=13+x.measureText(l[0]).width+16; }); }});
+  });
+  return {B:B,D:D};
+}
+function resumenPie(D){ return 'Generado el '+fdate(todaySerial())+' · OSA del '+D.osa+' · CañaLabores · Producciones Agrícolas CAVI'; }
+/* Imagen: una sola hoja larga, nítida en el celular */
+function resumenImagen(list){
+  var r=resumenBloques(list), M=20, W=RZ.W+M*2, Ht=M+r.B.reduce(function(s,b){return s+b.h;},0)+34;
+  var s=Math.min(2.5,Math.sqrt(16e6/(W*Ht))), c=document.createElement('canvas'), x=c.getContext('2d');
+  c.width=Math.round(W*s); c.height=Math.round(Ht*s); x.scale(s,s); x.fillStyle='#FFFFFF'; x.fillRect(0,0,W,Ht); x.textBaseline='alphabetic';
+  var y=M; x.save(); x.translate(M,0); r.B.forEach(function(b){ b.draw(x,y); y+=b.h; }); x.restore();
+  x.strokeStyle=RZ.line; x.lineWidth=0.8; x.beginPath(); x.moveTo(M,y+8); x.lineTo(W-M,y+8); x.stroke();
+  rzT(x,resumenPie(r.D),M,y+22,'7.5px '+RZ.F,RZ.ink3);
+  return c;
+}
+/* PDF: páginas carta verticales (612 × 792 pt) hechas como imagen nítida, con «Página i de n» */
+function resumenPDF(list){
+  var r=resumenBloques(list), PW=612, PH=792, M=36, TOP=M, BOT=PH-M-14, pages=[[]], y=TOP;
+  r.B.forEach(function(b,i){
+    if(b.sp&&y===TOP)return;
+    var need=b.h; if(b.keep)for(var k=1;k<=b.keep&&r.B[i+k];k++)need+=r.B[i+k].h;
+    if(y+need>BOT&&y>TOP){ pages.push([]); y=TOP; if(b.sp)return;
+      if(b.g){ var t=b.g+' (continuación)'; pages[pages.length-1].push({y:y,b:{h:22,draw:function(x,yy){ rzT(x,t,0,yy+14,'700 12px '+RZ.H,RZ.brand); }}}); y+=22; } }
+    pages[pages.length-1].push({y:y,b:b}); y+=b.h; });
+  var s=2.5, n=pages.length, imgs=pages.map(function(pg,i){ var c=document.createElement('canvas'), x=c.getContext('2d');
+    c.width=Math.round(PW*s); c.height=Math.round(PH*s); x.scale(s,s); x.fillStyle='#FFFFFF'; x.fillRect(0,0,PW,PH); x.textBaseline='alphabetic';
+    x.save(); x.translate(M,0); pg.forEach(function(p){ p.b.draw(x,p.y); }); x.restore();
+    x.strokeStyle=RZ.line; x.lineWidth=0.6; x.beginPath(); x.moveTo(M,PH-M-4); x.lineTo(PW-M,PH-M-4); x.stroke();
+    x.font='7.5px '+RZ.F; rzT(x,rzCorta(x,resumenPie(r.D),PW-M*2-70),M,PH-M+8,'7.5px '+RZ.F,RZ.ink3);
+    rzT(x,'Página '+(i+1)+' de '+n,PW-M,PH-M+8,'700 7.5px '+RZ.F,RZ.ink2,true);
+    var u=c.toDataURL('image/jpeg',0.9), bs=atob(u.split(',')[1]), d=new Uint8Array(bs.length); for(var j=0;j<bs.length;j++)d[j]=bs.charCodeAt(j);
+    return {d:d,w:c.width,h:c.height}; });
+  var enc=new TextEncoder(), parts=[], off=0, xref=[];
+  function put(v){ var b=typeof v==='string'?enc.encode(v):v; parts.push(b); off+=b.length; }
+  function obj(k,f){ xref[k]=off; put(k+' 0 obj\n'); f(); put('\nendobj\n'); }
+  put('%PDF-1.4\n%âãÏÓ\n');
+  obj(1,function(){put('<< /Type /Catalog /Pages 2 0 R >>');});
+  var kids=[]; for(var i=0;i<n;i++)kids.push((4+i*3)+' 0 R');
+  obj(2,function(){put('<< /Type /Pages /Count '+n+' /Kids ['+kids.join(' ')+'] >>');});
+  obj(3,function(){put('<< /Title (Resumen del inventario CAVI) /Producer (CanaLabores) >>');});
+  imgs.forEach(function(im,i){ var pg=4+i*3, c=pg+1, xo=pg+2, cs='q '+PW+' 0 0 '+PH+' 0 0 cm /Im0 Do Q';
+    obj(pg,function(){put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im0 '+xo+' 0 R >> >> /Contents '+c+' 0 R >>');});
+    obj(c,function(){put('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');});
+    obj(xo,function(){put('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.d.length+' >>\nstream\n');put(im.d);put('\nendstream');}); });
+  var tot=3+n*3, xs=off, t='xref\n0 '+(tot+1)+'\n0000000000 65535 f \n';
+  for(var k=1;k<=tot;k++)t+=('000000000'+xref[k]).slice(-10)+' 00000 n \n';
+  put(t+'trailer\n<< /Size '+(tot+1)+' /Root 1 0 R /Info 3 0 R >>\nstartxref\n'+xs+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
 }
 function render(){
   if(root.hidden)return;
@@ -808,8 +915,8 @@ function render(){
       ((U.edMin!==''||U.edMax!==''||U.orden!=='final')?'<button class="inv-btn lt" data-ia="limpiarEdad">✕ Quitar</button>':'')+'</div>'+
     '<div class="inv-seg mov" role="group" aria-label="Forma de ver">'+[['tarjetas','▦ Tarjetas'],['tabla','☰ Tabla']].map(function(z){return '<button data-movil="'+z[0]+'" aria-pressed="'+((esMovil()?U.movil:U.pc)===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     (function(){ var sh=puedeCompartirArchivos(); return '<div class="inv-dl" role="group" aria-label="Enviar la tabla">'+
-      '<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="png" title="Imagen de la tabla con los filtros puestos (para pocas suertes)">'+(sh?'📤 Enviar imagen':'🖼 Descargar imagen')+'</button>'+
-      '<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="pdf" title="PDF por páginas con los filtros puestos (mejor para tablas grandes)">'+(sh?'📤 Enviar PDF':'📄 Descargar PDF')+'</button></div>'; })()+
+      (U.tab==='resumen'?'<button class="inv-btn pri wa" data-ia="compartirResumen" data-fmt="png" title="Imagen del resumen y las gráficas, para enviar por WhatsApp">':'<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="png" title="Imagen de la tabla con los filtros puestos (para pocas suertes)">')+(sh?'📤 Enviar imagen':'🖼 Descargar imagen')+'</button>'+
+      (U.tab==='resumen'?'<button class="inv-btn pri wa" data-ia="compartirResumen" data-fmt="pdf" title="PDF carta con el resumen y las gráficas completas, para leer o imprimir">':'<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="pdf" title="PDF por páginas con los filtros puestos (mejor para tablas grandes)">')+(sh?'📤 Enviar PDF':'📄 Descargar PDF')+'</button></div>'; })()+
     '<div class="inv-seg vis" role="group" aria-label="Columnas">'+[['clave','Columnas clave'],['todas','Las 80 columnas']].map(function(z){return '<button data-vista="'+z[0]+'" aria-pressed="'+(U.vista===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     (puede('ver_historial')?'<button class="inv-btn lt" data-ia="log">Historial</button>':'')+'</div>'+
     (RES?'':kpis(list))+
@@ -1121,6 +1228,7 @@ root.addEventListener('click',function(ev){
   if(a==='cargarPdf'){if(puede('cargar_indicadores')){filePdf.value='';filePdf.click();}return;}
   if(a==='aplicarInd'){ if(!puede('cargar_indicadores')||!U.modal||!U.modal.plan)return; var pl=U.modal.plan; aplicarIndicadores(pl); U.modal=null; toast('Histórico de producción actualizado: '+pl.total+' suertes'); return; }
   if(a==='compartirTabla'){compartirTabla(t.getAttribute('data-fmt')==='pdf'?'pdf':'png');return;}
+  if(a==='compartirResumen'){compartirTabla(t.getAttribute('data-fmt')==='pdf'?'pdf':'png',true);return;}
   if(a==='limpiarEdad'){U.edMin='';U.edMax='';U.orden='final';render();return;}
   if(a==='log'){if(puede('ver_historial')){U.modal={tipo:'log'};render();}return;}
   if(a==='usuarios'){ if(window.CLAPP&&window.CLAPP.abrirAdmin){ ocultar(); window.CLAPP.abrirAdmin(); } return; }
