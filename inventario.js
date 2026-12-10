@@ -744,9 +744,9 @@ function cortesN(r){ var v=r.v['Numero Cortes'], n=num(v); return (v==null||Stri
 function cortes(list){ return agrupar(list,function(r){ if(esRenov(r.v['Variedad']))return {k:'~ren',n:'Renovación',ren:true}; var n=cortesN(r); return {k:'c'+n,n:n?n+(n===1?' corte':' cortes'):'Plantilla'}; }); }
 /* Gráfica de barras acostadas. o = {titulo, uno, varios (nombres del grupo), gk (llave de U para % / ha), nota (renovación)} */
 function barrasHTML(R,o){
-  var tot=R.tot, P=U[o.gk]!=='ha', V=R.V, mx=V.length?V[0].a:1;
+  var tot=R.tot, P=!o.gk||U[o.gk]!=='ha', V=R.V, mx=V.length?V[0].a:1;
   var h='<section class="inv-panel"><div class="gr-hd"><h2>'+o.titulo+'<small>De mayor a menor. Resaltadas en azul (y separadas por la línea), '+(o.art||'las')+' '+o.varios+' que '+(o.art==='los'?'juntos':'juntas')+' forman el 50 % del área. '+(P?'Porcentaje sobre el área total ('+nf(tot,1)+' ha).':'En hectáreas.')+'</small></h2>'+
-    '<div class="inv-seg" role="group" aria-label="Unidad de la gráfica">'+[['pct','% Porcentaje'],['ha','Hectáreas']].map(function(m){return '<button type="button" data-gk="'+o.gk+'" data-gunit="'+m[0]+'" aria-pressed="'+((m[0]==='pct')===P)+'">'+m[1]+'</button>';}).join('')+'</div></div>'+
+    (o.gk?'<div class="inv-seg" role="group" aria-label="Unidad de la gráfica">'+[['pct','% Porcentaje'],['ha','Hectáreas']].map(function(m){return '<button type="button" data-gk="'+o.gk+'" data-gunit="'+m[0]+'" aria-pressed="'+((m[0]==='pct')===P)+'">'+m[1]+'</button>';}).join('')+'</div>':'')+'</div>'+
     (R.top.length?'<p class="gr-find"><b>'+R.top.length+' '+(R.top.length===1?o.uno+' forma':o.varios+' forman')+' el '+pctArea(R.topA,tot)+' del área</b> ('+nf(R.topA,1)+' de '+nf(tot,1)+' ha): '+R.top.map(function(x){return esc(x.n);}).join(', ')+'.</p>':'')+
     '<div class="vr-bars" role="list">';
   var cut=false;
@@ -774,7 +774,7 @@ function resumenHTML(list){
       ['Corte promedio',ca?nf(cn/ca,1):'—','ponderado por área (plantilla = 0)']
     ].concat(R.ren?[['En renovación',nf(R.ren.a,1),'ha · '+pctArea(R.ren.a,tot)+' · '+R.ren.c+' suertes']]:[]).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
   h+=barrasHTML(R,{titulo:'Área por variedad',uno:'variedad',varios:'variedades',gk:'gunit',nota:'sin variedad'});
-  h+=barrasHTML(C,{titulo:'Área por número de corte',uno:'grupo de corte',varios:'grupos de corte',art:'los',gk:'gunitC',nota:'no cuenta en los cortes'});
+  h+=barrasHTML(C,{titulo:'Área por número de corte',uno:'grupo de corte',varios:'grupos de corte',art:'los',nota:'no cuenta en los cortes'});
   return h;
 }
 function render(){
