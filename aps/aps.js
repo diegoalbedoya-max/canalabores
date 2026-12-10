@@ -803,11 +803,12 @@ var css=
 '.aps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}'+
 '.aps-kpi{background:var(--surface);padding:12px 14px;display:grid;gap:2px}.aps-kpi span{font-size:13px;font-weight:700;color:var(--ink-2)}.aps-kpi b{font-family:var(--f-head);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}.aps-kpi small{font-size:12.5px;color:var(--ink-3)}'+
 '.aps-sinvar{color:var(--ink-3)}'+
-'.aps-vhd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}.aps-vhd h2{margin:0}.aps-vhd .aps-seg button{min-height:36px;font-size:13px;padding:0 12px}'+
-'.aps-torta{display:none;grid-template-columns:minmax(180px,240px) 1fr;gap:18px 28px;align-items:center}.aps-vgraf.torta .aps-torta{display:grid}.aps-vgraf.torta .aps-var{display:none}'+
-'.aps-torta svg{width:100%;max-width:240px;height:auto}.aps-torta .tt{font:800 24px var(--f-head);fill:var(--ink)}.aps-torta .ts{font:600 12px var(--f-body);fill:var(--ink-3)}'+
-'.aps-tley{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:560px}.aps-tley li{display:grid;grid-template-columns:14px 1fr auto auto;gap:10px;align-items:center;font-size:14px}.aps-tley i{width:14px;height:14px;border-radius:4px}.aps-tley .vn{color:var(--ink);overflow-wrap:anywhere}.aps-tley b{color:var(--ink);min-width:52px;text-align:right}.aps-tley em{font-style:normal;color:var(--ink-3);min-width:78px;text-align:right}'+
-'@media (max-width:560px){.aps-torta{grid-template-columns:1fr;justify-items:center}.aps-tley{width:100%}}'+
+'.aps-vhd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}.aps-vhd h2{margin:0;flex:1 1 280px}.aps-vhd .aps-seg button{min-height:36px;font-size:13px;padding:0 12px}'+
+'.aps-torta{display:none;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:center;padding:6px 0 4px}.aps-torta .tg{width:min(100%,540px)}.aps-torta .tln{fill:none;stroke:var(--ink-3);stroke-width:1.3}.aps-torta .tfo{font:800 15px var(--f-body);fill:var(--ink);font-variant-numeric:tabular-nums}.aps-torta .tl{width:100%;max-width:640px}.aps-vgraf.torta .aps-torta{display:grid}.aps-vhd .aps-vun{display:none}.aps-vgraf.torta .aps-vun{display:inline-flex}.aps-vhd .aps-vun button{min-width:46px}.aps-torta .la{display:none}.aps-vgraf.enha .aps-torta .la{display:inline}.aps-vgraf.enha .aps-torta .lp{display:none}.aps-vgraf.torta .aps-var{display:none}'+
+'.aps-torta .tg svg{display:block;width:100%;height:auto}.aps-torta .tt{font:800 34px var(--f-head);fill:var(--ink);letter-spacing:-.02em}.aps-torta .ts{font:600 13px var(--f-body);fill:var(--ink-3)}.aps-torta .tp{font:800 14px var(--f-body);font-variant-numeric:tabular-nums}'+
+'.aps-torta .tlead{margin:0 0 10px;font-size:15px;color:var(--ink-2);line-height:1.35}.aps-torta .tlead b{color:var(--ink)}'+
+'.aps-tley{list-style:none;margin:0;padding:0;display:grid;max-width:580px;border-top:1px solid var(--line)}.aps-tley li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;font-size:14.5px;padding:8px 2px;border-bottom:1px solid var(--line)}.aps-tley i{width:14px;height:14px;border-radius:4px}.aps-tley .vn{color:var(--ink);font-weight:700;overflow-wrap:anywhere;line-height:1.25}.aps-tley .vn small{display:block;font-weight:500;font-size:12.5px;color:var(--ink-3)}.aps-tley em{font-style:normal;color:var(--ink-3);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.aps-tley b{color:var(--ink);font-size:16px;white-space:nowrap;text-align:right;min-width:58px;font-variant-numeric:tabular-nums}'+
+'@media (max-width:620px){.aps-torta .tg{width:100%}.aps-torta .tfo{font-size:17px}.aps-torta .tp{font-size:16px}.aps-tley li{grid-template-columns:12px minmax(0,1fr) auto auto;font-size:13.5px;gap:2px 10px}.aps-tley .vn small{display:none}.aps-tley b{font-size:15px;min-width:50px}.aps-torta .tlead{font-size:13.5px}}'+
 '.aps-var{display:grid;gap:8px}.aps-var .vr{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:10px;align-items:center;font-size:14px;padding:2px 0}.aps-var .vn{color:var(--ink);overflow-wrap:anywhere}.aps-var .vb{height:16px;background:var(--surface-2);border-radius:0 4px 4px 0}.aps-var .vb i{display:block;height:100%;background:#1E7F3C;border-radius:0 4px 4px 0}.aps-var .sin .vb i{background:#C9D3DD}.aps-var .sin .vn{color:var(--ink-3)}.aps-var .vv{white-space:nowrap;text-align:right;min-width:128px}.aps-var .vv b{color:var(--ink)}.aps-var .vv em{font-style:normal;color:var(--ink-3);display:inline-block;min-width:48px}'+
 '@media (max-width:560px){.aps-var .vr{grid-template-columns:1fr auto;gap:4px 10px}.aps-var .vb{grid-column:1/-1;grid-row:2}}'+
 '.aps-tw{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:auto}'+
@@ -977,18 +978,42 @@ function tortaVariedad(g,tot){ var col=coloresVariedad(), ot={n:0,a:0}, it=[];
   it.sort(function(a,b){return b.a-a.a||a.k.localeCompare(b.k);});
   if(ot.n)it.push({k:'~',nom:'Otras variedades',c:'#6F7B72',a:ot.a,n:ot.n});
   if(g[''])it.push({k:'',nom:'Sin variedad en el OSA',c:'#C9D3DD',a:g[''].a,n:g[''].n});
-  var R=80, C=2*Math.PI*R, ac=0, gap=it.length>1?2:0;
-  var arcos=it.map(function(x){ var L=x.a/tot*C, d=Math.max(L-gap,0.5), o='<circle r="'+R+'" cx="110" cy="110" fill="none" stroke="'+x.c+'" stroke-width="36" stroke-dasharray="'+d.toFixed(2)+' '+(C-d).toFixed(2)+'" stroke-dashoffset="'+(-ac).toFixed(2)+'" transform="rotate(-90 110 110)"><title>'+esc(x.nom)+': '+nf(r2(x.a),2)+' ha · '+nf(x.a/tot*100,1)+' %</title></circle>'; ac+=L; return o; }).join('');
-  return '<div class="aps-torta"><svg viewBox="0 0 220 220" role="img" aria-label="Torta del área sembrada por variedad">'+arcos+
-      '<text x="110" y="106" text-anchor="middle" class="tt">'+nf(tot,2)+'</text><text x="110" y="128" text-anchor="middle" class="ts">ha sembradas</text></svg>'+
-    '<ul class="aps-tley">'+it.map(function(x){ return '<li title="'+esc(x.nom)+': '+x.n+' suerte'+(x.n===1?'':'s')+'"><i style="background:'+x.c+'"></i><span class="vn">'+esc(x.nom)+'</span><b>'+nf(x.a/tot*100,1)+' %</b><em>'+nf(r2(x.a),2)+' ha</em></li>'; }).join('')+'</ul></div>'; }
+  /* Como en Riegos: el % va dentro de cada tajada; las tajadas pequeñas (< 5,5 %) llevan el valor afuera, con una línea. Tinta oscura sobre los colores claros. */
+  var CLARO={'#f47230':1,'#00b894':1,'#f2a600':1,'#ee7fac':1,'#C9D3DD':1};
+  var VW=520, VH=320, cx=VW/2, cy=VH/2, w=56, Ro=VH/2-14, R=Ro-w/2, C=2*Math.PI*R, a0=0, gap=it.length>1?2.5:0, et='', fu=[];
+  var arcos=it.map(function(x){ var f=x.a/tot, L=f*C, d=Math.max(L-gap,.6), m=(a0+f/2)*2*Math.PI-Math.PI/2;
+    var o='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="'+x.c+'" stroke-width="'+w+'" stroke-dasharray="'+d.toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-a0*C).toFixed(2)+'" transform="rotate(-90 '+cx+' '+cy+')"><title>'+esc(x.nom)+': '+nf(r2(x.a),2)+' ha · '+nf(f*100,1)+' %</title></circle>';
+    if(f>=.055){ var tx=(cx+R*Math.cos(m)).toFixed(1), ty=(cy+R*Math.sin(m)+5).toFixed(1), fc='fill:'+(CLARO[x.c]?'#1A1F1C':'#fff');
+      et+='<text x="'+tx+'" y="'+ty+'" text-anchor="middle" class="tp lp" style="'+fc+'">'+Math.round(f*100)+' %</text><text x="'+tx+'" y="'+ty+'" text-anchor="middle" class="tp la" style="'+fc+'">'+nf(x.a,0)+' ha</text>'; }
+    else if(f>0)fu.push({m:m,c:x.c,t:nf(f*100,1)+' %',h:nf(x.a,1)+' ha'});
+    a0+=f; return o; }).join('');
+  /* etiquetas de afuera, por lado (izquierda/derecha), separadas para que no se monten */
+  var fuera='';
+  [-1,1].forEach(function(lado){
+    var L=fu.filter(function(q){return (Math.cos(q.m)>=0?1:-1)===lado;}).map(function(q){return {q:q,y0:cy+(Ro+14)*Math.sin(q.m)};}).sort(function(a,b){return a.y0-b.y0;});
+    var y=-1e9, i; L.forEach(function(e){ e.y=Math.max(e.y0,y+18,12); y=e.y; });
+    for(i=L.length-1,y=VH-6+18;i>=0;i--){ if(L[i].y>y-18)L[i].y=y-18; y=L[i].y; }
+    L.forEach(function(e){ var q=e.q, x1=cx+(Ro+1)*Math.cos(q.m), y1=cy+(Ro+1)*Math.sin(q.m), x2=cx+(Ro+12)*Math.cos(q.m), xe=cx+lado*(Ro+34);
+      if(lado>0?x2>xe-6:x2<xe+6)x2=xe-lado*6;
+      fuera+='<polyline points="'+x1.toFixed(1)+','+y1.toFixed(1)+' '+x2.toFixed(1)+','+e.y.toFixed(1)+' '+xe.toFixed(1)+','+e.y.toFixed(1)+'" class="tln"/>'+
+        '<circle cx="'+xe.toFixed(1)+'" cy="'+e.y.toFixed(1)+'" r="4" fill="'+q.c+'"/>'+
+        '<text x="'+(xe+lado*8).toFixed(1)+'" y="'+(e.y+5).toFixed(1)+'" text-anchor="'+(lado>0?'start':'end')+'" class="tfo lp">'+q.t+'</text>'+
+        '<text x="'+(xe+lado*8).toFixed(1)+'" y="'+(e.y+5).toFixed(1)+'" text-anchor="'+(lado>0?'start':'end')+'" class="tfo la">'+q.h+'</text>'; });
+  });
+  var top=it[0]&&it[0].k&&it[0].k!=='~'?it[0]:null;
+  return '<div class="aps-torta">'+
+    '<div class="tg"><svg viewBox="0 0 '+VW+' '+VH+'" role="img" aria-label="Torta del área sembrada por variedad">'+arcos+et+fuera+
+      '<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" class="tt">'+nf(tot,1)+'</text><text x="'+cx+'" y="'+(cy+26)+'" text-anchor="middle" class="ts">ha sembradas</text></svg></div>'+
+    '<div class="tl">'+(top?'<p class="tlead"><b>'+esc(top.nom)+'</b> ocupa el <b>'+nf(top.a/tot*100,1)+' %</b> del área sembrada</p>':'')+
+    '<ul class="aps-tley">'+it.map(function(x){ return '<li title="'+esc(x.nom)+': '+x.n+' suerte'+(x.n===1?'':'s')+'"><i style="background:'+x.c+'"></i><span class="vn">'+esc(x.nom)+'<small>'+x.n+' suerte'+(x.n===1?'':'s')+'</small></span><em>'+nf(r2(x.a),2)+' ha</em><b>'+nf(x.a/tot*100,1)+' %</b></li>'; }).join('')+'</ul></div></div>'; }
 function grafVariedad(l,etq){ var tot=areaDe(l); if(!l.length||!tot)return '';
   var g={}; l.forEach(function(s){ var k=claveVar(variedadDe(s)); if(!g[k])g[k]={n:0,a:0}; var a=num(s.area); g[k].a+=isNaN(a)?0:a; g[k].n++; });
   var ks=Object.keys(g).sort(function(a,b){ if(!a)return 1; if(!b)return -1; return g[b].a-g[a].a||a.localeCompare(b); });
   var mx=Math.max.apply(null,ks.map(function(k){return g[k].a;}));
   var vt=U.varVista==='torta';
-  return '<section class="aps-box aps-vgraf'+(vt?' torta':'')+'"><div class="aps-vhd"><h2>Área sembrada por variedad <small>'+esc(etq)+' · '+nf(tot,2)+' ha · '+l.length+' suertes</small></h2>'+
-    '<div class="aps-seg" role="group" aria-label="Tipo de gráfico"><button data-a="varVista" data-v="barras" aria-pressed="'+!vt+'">▬ Barras</button><button data-a="varVista" data-v="torta" aria-pressed="'+vt+'">◔ Torta</button></div></div>'+
+  return '<section class="aps-box aps-vgraf'+(vt?' torta':'')+(U.varUnidad==='ha'?' enha':'')+'"><div class="aps-vhd"><h2>Área sembrada por variedad <small>'+esc(etq)+' · '+nf(tot,2)+' ha · '+l.length+' suertes</small></h2>'+
+    '<div class="aps-seg" role="group" aria-label="Tipo de gráfico"><button data-a="varVista" data-v="barras" aria-pressed="'+!vt+'">▬ Barras</button><button data-a="varVista" data-v="torta" aria-pressed="'+vt+'">◔ Torta</button></div>'+
+    '<div class="aps-seg aps-vun" role="group" aria-label="Valores de la torta"><button data-a="varUnidad" data-v="pct" aria-pressed="'+(U.varUnidad!=='ha')+'">%</button><button data-a="varUnidad" data-v="ha" aria-pressed="'+(U.varUnidad==='ha')+'">ha</button></div></div>'+
     tortaVariedad(g,tot)+
     '<div class="aps-var" role="img" aria-label="Área sembrada por variedad">'+ks.map(function(k){ var a=r2(g[k].a), p=a/tot*100, nom=k||'Sin variedad en el OSA';
       return '<div class="vr'+(k?'':' sin')+'" title="'+esc(nom)+': '+nf(a,2)+' ha · '+nf(p,1)+' % · '+g[k].n+' suerte'+(g[k].n===1?'':'s')+'"><span class="vn">'+esc(nom)+'</span>'+
@@ -1154,6 +1179,7 @@ root.addEventListener('click',function(ev){
   else if(x==='salirCierre'){ U.cierre=null; U.tab='anios'; render(); }
   else if(x==='imagen'){ conCierre(cierreDe(U.cierre),imgBlob).then(function(b){ U.modal={tipo:'imagen',url:URL.createObjectURL(b),blob:b}; renderModal(); }); }
   else if(x==='menu'){ U.modal={tipo:'menu'}; renderModal(); }
+  else if(x==='varUnidad'){ U.varUnidad=t.getAttribute('data-v'); var su=t.closest('.aps-vgraf'); if(su){ su.classList.toggle('enha',U.varUnidad==='ha'); su.querySelectorAll('[data-a="varUnidad"]').forEach(function(b){ b.setAttribute('aria-pressed',String(b===t)); }); } }
   else if(x==='varVista'){ U.varVista=t.getAttribute('data-v'); var sc=t.closest('.aps-vgraf'); if(sc){ sc.classList.toggle('torta',U.varVista==='torta'); sc.querySelectorAll('[data-a="varVista"]').forEach(function(b){ b.setAttribute('aria-pressed',String(b===t)); }); } }
   else if(x==='inicio'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
 });
