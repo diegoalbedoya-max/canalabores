@@ -904,6 +904,7 @@ function rzPDF(r,titulo){
    Pestaña solo para los jefes de zona (ven y editan, cada uno en sus suertes) y Gerencia (solo ve).
    Reúne las cosechas digitadas en la app que el OSA todavía no trae: totales, TCH y comparación con el presupuesto,
    con imagen y PDF para compartir. Para corregir una, se toca la fila (abre la suerte); las nuevas se registran en ☰ Suertes. */
+function esTecnologo(){ try{ var u=window.CLAPP&&window.CLAPP.me&&window.CLAPP.me(); return !!u&&u.rol==='tec'; }catch(e){ return false; } }
 function verCosPrelim(){ try{ var u=window.CLAPP&&window.CLAPP.me&&window.CLAPP.me(); return !!u&&(u.rol==='jefe'||u.rol==='cons'); }catch(e){ return false; } }
 function cosDatos(list){
   var F=[];
@@ -1206,7 +1207,8 @@ function drawerHTML(){
   if(!pc&&!pp27&&!pcor) h+='<p class="inv-ro">🔒 Solo consulta: su rol puede ver los datos de esta suerte, pero no editarlos.</p>';
   h+=prodBox;
   /* Cosecha */
-  if(!pc) h+=cosechaLectura(r,co); else h+='<section class="inv-box"><h3>🚜 Registrar cosecha</h3>'+
+  /* Tecnólogos: sin el cuadro de cosecha (2026-12-09, pedido de él) */
+  if(!pc){ if(!esTecnologo()) h+=cosechaLectura(r,co); } else h+='<section class="inv-box"><h3>🚜 Registrar cosecha</h3>'+
     '<div class="inv-g2"><div class="inv-f"><label for="cTon">Toneladas totales</label><input id="cTon" inputmode="decimal" value="'+esc(co.ton==null?'':co.ton)+'" placeholder="Ej. 1313,68"'+dis+'></div>'+
     '<div class="inv-f"><label for="cPp">Presupuesto (TCH)</label><input id="cPp" inputmode="decimal" value="'+esc(co.ppto==null?'':co.ppto)+'" placeholder="Ej. 105"'+dis+'></div></div>'+
     '<div class="inv-f"><label for="cFe">Fecha último ingreso al ingenio</label><input id="cFe" type="date" value="'+(co.fecha?isoOf(co.fecha):isoOf(todaySerial()))+'"'+dis+'></div>'+
