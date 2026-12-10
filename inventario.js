@@ -555,6 +555,8 @@ var css=
 '.gr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}'+
 '.gr-kpi{background:var(--surface);padding:12px 14px;display:grid;gap:2px;align-content:start}.gr-kpi span{font-size:13px;font-weight:700;color:var(--ink-2)}.gr-kpi b{font-family:var(--f-head);font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.gr-kpi small{font-size:12.5px;color:var(--ink-3)}'+
 '.vr-bars{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) minmax(86px,auto);gap:6px 12px;align-items:center}'+
+'.vr-bars:not(.abierto) .vr-row.mas{display:none}'+
+'.vr-mas{grid-column:1/-1;justify-self:start;font:inherit;font-size:14px;font-weight:700;color:var(--brand);background:var(--surface-2);border:1.5px solid var(--line);border-radius:10px;padding:9px 14px;margin:2px 0 8px;cursor:pointer}.vr-mas:hover{border-color:var(--brand)}'+
 '.vr-row{display:contents}.vr-row:hover .vr-tr i{filter:brightness(.92)}'+
 '.vr-lb{display:grid;min-width:0}.vr-lb b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vr-lb small{font-size:12px;color:var(--ink-3)}'+
 '.vr-tr{height:26px;background:var(--surface-2);border-radius:5px;overflow:hidden}.vr-tr i{display:block;height:100%;border-radius:5px;background:color-mix(in srgb,var(--brand) 32%,var(--surface))}'+
@@ -742,18 +744,23 @@ function agrupar(list,fn){
 function variedades(list){ return agrupar(list,function(r){ var n=String(r.v['Variedad']==null?'':r.v['Variedad']).trim()||'(sin variedad)'; return esRenov(n)?{k:'~ren',n:'Renovación',ren:true}:{k:n,n:n}; }); }
 function cortesN(r){ var v=r.v['Numero Cortes'], n=num(v); return (v==null||String(v).trim()===''||isNaN(n))?0:n; }
 function cortes(list){ return agrupar(list,function(r){ if(esRenov(r.v['Variedad']))return {k:'~ren',n:'Renovación',ren:true}; var n=cortesN(r); return {k:'c'+n,n:n?n+(n===1?' corte':' cortes'):'Plantilla'}; }); }
+/* Zona agroecológica (columna «Z. Agro» del OSA, p. ej. 5H3). Es del suelo: las suertes en renovación cuentan en su zona. */
+function zonasAgro(list){ return agrupar(list,function(r){ var z=String(r.v['Z. Agro']==null?'':r.v['Z. Agro']).trim().toUpperCase(); return z?{k:z,n:z}:{k:'~sin',n:'(sin zona)'}; }); }
 /* Gráfica de barras acostadas. o = {titulo, uno, varios (nombres del grupo), gk (llave de U para % / ha), nota (renovación)} */
 function barrasHTML(R,o){
   var tot=R.tot, P=!o.gk||U[o.gk]!=='ha', V=R.V, mx=V.length?V[0].a:1;
+  /* Solo se ve hasta el 50 %; el resto queda contraído con un botón para desplegarlo (2026-12-09) */
+  var ab=!!(U.vrAb&&U.vrAb[o.titulo]), RS=V.filter(function(x){return !x.top;}), rsA=RS.reduce(function(s,x){return s+x.a;},0);
   var h='<section class="inv-panel"><div class="gr-hd"><h2>'+o.titulo+'<small>De mayor a menor. Resaltadas en azul (y separadas por la línea), '+(o.art||'las')+' '+o.varios+' que '+(o.art==='los'?'juntos':'juntas')+' forman el 50 % del área. '+(P?'Porcentaje sobre el área total ('+nf(tot,1)+' ha).':'En hectáreas.')+'</small></h2>'+
     (o.gk?'<div class="inv-seg" role="group" aria-label="Unidad de la gráfica">'+[['pct','% Porcentaje'],['ha','Hectáreas']].map(function(m){return '<button type="button" data-gk="'+o.gk+'" data-gunit="'+m[0]+'" aria-pressed="'+((m[0]==='pct')===P)+'">'+m[1]+'</button>';}).join('')+'</div>':'')+'</div>'+
     (R.top.length?'<p class="gr-find"><b>'+R.top.length+' '+(R.top.length===1?o.uno+' forma':o.varios+' forman')+' el '+pctArea(R.topA,tot)+' del área</b> ('+nf(R.topA,1)+' de '+nf(tot,1)+' ha): '+R.top.map(function(x){return esc(x.n);}).join(', ')+'.</p>':'')+
-    '<div class="vr-bars" role="list">';
+    '<div class="vr-bars'+(ab?' abierto':'')+'" role="list">';
   var cut=false;
   V.forEach(function(x){
-    if(!x.ren&&!x.top&&!cut&&R.top.length){ cut=true; h+='<div class="vr-cut" role="presentation"><span>▲ Hasta aquí, el '+pctArea(R.topA,tot)+' del área</span></div>'; }
+    if(!x.ren&&!x.top&&!cut&&R.top.length){ cut=true; h+='<div class="vr-cut" role="presentation"><span>▲ Hasta aquí, el '+pctArea(R.topA,tot)+' del área</span></div>';
+      h+='<button type="button" class="vr-mas" data-vrmas="'+esc(o.titulo)+'" aria-expanded="'+ab+'">'+(ab?'▲ Ocultar el resto':'▼ Ver el resto: '+RS.length+' más · '+pctArea(rsA,tot)+' · '+nf(rsA,1)+' ha')+'</button>'; }
     var w=Math.max(x.a/mx*100,x.a>0?0.6:0);
-    h+='<div class="vr-row'+(x.top?' top':'')+(x.ren?' ren':'')+'" role="listitem" title="'+esc(x.n)+': '+nf(x.a,2)+' ha · '+pctArea(x.a,tot)+' del área · '+x.c+' suertes">'+
+    h+='<div class="vr-row'+(x.top?' top':'')+(x.ren?' ren':'')+(cut?' mas':'')+'" role="listitem" title="'+esc(x.n)+': '+nf(x.a,2)+' ha · '+pctArea(x.a,tot)+' del área · '+x.c+' suertes">'+
       '<div class="vr-lb"><b>'+esc(x.n)+'</b><small>'+x.c+(x.c===1?' suerte':' suertes')+(x.ren&&o.nota?' · '+o.nota:'')+'</small></div>'+
       '<div class="vr-tr"><i style="width:'+w.toFixed(2)+'%"></i></div>'+
       '<div class="vr-vl"><b>'+(P?pctArea(x.a,tot):nf(x.a,1)+' ha')+'</b><small>'+(P?nf(x.a,1)+' ha':pctArea(x.a,tot))+'</small></div></div>';
@@ -775,6 +782,7 @@ function resumenHTML(list){
     ].concat(R.ren?[['En renovación',nf(R.ren.a,1),'ha · '+pctArea(R.ren.a,tot)+' · '+R.ren.c+' suertes']]:[]).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
   h+=barrasHTML(R,{titulo:'Área por variedad',uno:'variedad',varios:'variedades',nota:'sin variedad'});
   h+=barrasHTML(C,{titulo:'Área por número de corte',uno:'grupo de corte',varios:'grupos de corte',art:'los',nota:'no cuenta en los cortes'});
+  h+=barrasHTML(zonasAgro(list),{titulo:'Área por zona agroecológica',uno:'zona agroecológica',varios:'zonas agroecológicas',art:'las',nota:''});
   return h;
 }
 function render(){
@@ -1092,9 +1100,10 @@ function toast(msg){U.toast=msg;render();clearTimeout(toast._t);toast._t=setTime
 
 /* ================= Eventos ================= */
 root.addEventListener('click',function(ev){
-  var t=ev.target.closest('[data-ia],[data-tab],[data-gunit],[data-zona],[data-vista],[data-movil],[data-solo],[data-k],[data-im],[data-iy]'); if(!t)return;
+  var t=ev.target.closest('[data-ia],[data-tab],[data-gunit],[data-vrmas],[data-zona],[data-vista],[data-movil],[data-solo],[data-k],[data-im],[data-iy]'); if(!t)return;
   if(t.hasAttribute('data-im')){ U.met=t.getAttribute('data-im'); render(); return; }
   if(t.hasAttribute('data-iy')){ U.indSel=+t.getAttribute('data-iy'); render(); return; }
+  if(t.hasAttribute('data-vrmas')){ var gk2=t.getAttribute('data-vrmas'); U.vrAb=U.vrAb||{}; U.vrAb[gk2]=!U.vrAb[gk2]; render(); return; }
   var a;
   if((a=t.getAttribute('data-tab'))){U.tab=a;try{localStorage.setItem('canalabores-inv-pestana',a);}catch(e){}render();var m0=root.querySelector('.inv-main');if(m0)m0.scrollTop=0;return;}
   if((a=t.getAttribute('data-gunit'))){var gk=t.getAttribute('data-gk')==='gunitC'?'gunitC':'gunit'; U[gk]=a;try{localStorage.setItem('canalabores-inv-'+gk,a);}catch(e){}render();return;}
