@@ -773,7 +773,7 @@ function resumenHTML(list){
       ['Variedad principal',p1?esc(p1.n):'—',p1?pctArea(p1.a,tot)+' del área · '+nf(p1.a,1)+' ha':''],
       ['Corte promedio',ca?nf(cn/ca,1):'—','ponderado por área (plantilla = 0)']
     ].concat(R.ren?[['En renovación',nf(R.ren.a,1),'ha · '+pctArea(R.ren.a,tot)+' · '+R.ren.c+' suertes']]:[]).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
-  h+=barrasHTML(R,{titulo:'Área por variedad',uno:'variedad',varios:'variedades',gk:'gunit',nota:'sin variedad'});
+  h+=barrasHTML(R,{titulo:'Área por variedad',uno:'variedad',varios:'variedades',nota:'sin variedad'});
   h+=barrasHTML(C,{titulo:'Área por número de corte',uno:'grupo de corte',varios:'grupos de corte',art:'los',nota:'no cuenta en los cortes'});
   return h;
 }
