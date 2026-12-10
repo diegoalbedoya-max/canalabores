@@ -803,6 +803,11 @@ var css=
 '.aps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}'+
 '.aps-kpi{background:var(--surface);padding:12px 14px;display:grid;gap:2px}.aps-kpi span{font-size:13px;font-weight:700;color:var(--ink-2)}.aps-kpi b{font-family:var(--f-head);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}.aps-kpi small{font-size:12.5px;color:var(--ink-3)}'+
 '.aps-sinvar{color:var(--ink-3)}'+
+'.aps-vhd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}.aps-vhd h2{margin:0}.aps-vhd .aps-seg button{min-height:36px;font-size:13px;padding:0 12px}'+
+'.aps-torta{display:none;grid-template-columns:minmax(180px,240px) 1fr;gap:18px 28px;align-items:center}.aps-vgraf.torta .aps-torta{display:grid}.aps-vgraf.torta .aps-var{display:none}'+
+'.aps-torta svg{width:100%;max-width:240px;height:auto}.aps-torta .tt{font:800 24px var(--f-head);fill:var(--ink)}.aps-torta .ts{font:600 12px var(--f-body);fill:var(--ink-3)}'+
+'.aps-tley{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:560px}.aps-tley li{display:grid;grid-template-columns:14px 1fr auto auto;gap:10px;align-items:center;font-size:14px}.aps-tley i{width:14px;height:14px;border-radius:4px}.aps-tley .vn{color:var(--ink);overflow-wrap:anywhere}.aps-tley b{color:var(--ink);min-width:52px;text-align:right}.aps-tley em{font-style:normal;color:var(--ink-3);min-width:78px;text-align:right}'+
+'@media (max-width:560px){.aps-torta{grid-template-columns:1fr;justify-items:center}.aps-tley{width:100%}}'+
 '.aps-var{display:grid;gap:8px}.aps-var .vr{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:10px;align-items:center;font-size:14px;padding:2px 0}.aps-var .vn{color:var(--ink);overflow-wrap:anywhere}.aps-var .vb{height:16px;background:var(--surface-2);border-radius:0 4px 4px 0}.aps-var .vb i{display:block;height:100%;background:#1E7F3C;border-radius:0 4px 4px 0}.aps-var .sin .vb i{background:#C9D3DD}.aps-var .sin .vn{color:var(--ink-3)}.aps-var .vv{white-space:nowrap;text-align:right;min-width:128px}.aps-var .vv b{color:var(--ink)}.aps-var .vv em{font-style:normal;color:var(--ink-3);display:inline-block;min-width:48px}'+
 '@media (max-width:560px){.aps-var .vr{grid-template-columns:1fr auto;gap:4px 10px}.aps-var .vb{grid-column:1/-1;grid-row:2}}'+
 '.aps-tw{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:auto}'+
@@ -962,15 +967,33 @@ function variedadDe(s){ var o=deMaestro(s.lote); var v=o&&o.variedad!=null?Strin
 function celdaVariedad(s){ var v=variedadDe(s); return v?'<td>'+esc(v)+'</td>':'<td class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Se llena al cargar un OSA más reciente.">—</td>'; }
 /* Gráfico «Área sembrada por variedad» (al final de Sembradas). Las mezclas se agrupan sin importar el orden: «CC 16-3205/CC 05-430» = «CC 05-430 + CC 16-3205». */
 function claveVar(v){ if(!v)return ''; var p=v.split('/').map(function(x){return x.trim();}).filter(Boolean); p=p.filter(function(x,i){return p.indexOf(x)===i;}).sort(); return p.join(' + '); }
+/* Torta de variedades. Colores fijos por variedad (orden por área en TODAS las sembradas): al filtrar Norte/Sur no cambian de color.
+   Máximo 8 colores; las demás van juntas en «Otras variedades». «Sin variedad en el OSA» en gris claro. */
+var VAR_COL=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'];
+function coloresVariedad(){ var g={}; sembradas(ST.suertes||[],'').forEach(function(s){ var k=claveVar(variedadDe(s)); if(!k)return; var a=num(s.area); g[k]=(g[k]||0)+(isNaN(a)?0:a); });
+  var m={}; Object.keys(g).sort(function(a,b){return g[b]-g[a]||a.localeCompare(b);}).forEach(function(k,i){ if(i<VAR_COL.length)m[k]=VAR_COL[i]; }); return m; }
+function tortaVariedad(g,tot){ var col=coloresVariedad(), ot={n:0,a:0}, it=[];
+  Object.keys(g).forEach(function(k){ if(k&&col[k])it.push({k:k,nom:k,c:col[k],a:g[k].a,n:g[k].n}); else if(k){ ot.a+=g[k].a; ot.n+=g[k].n; } });
+  it.sort(function(a,b){return b.a-a.a||a.k.localeCompare(b.k);});
+  if(ot.n)it.push({k:'~',nom:'Otras variedades',c:'#6F7B72',a:ot.a,n:ot.n});
+  if(g[''])it.push({k:'',nom:'Sin variedad en el OSA',c:'#C9D3DD',a:g[''].a,n:g[''].n});
+  var R=80, C=2*Math.PI*R, ac=0, gap=it.length>1?2:0;
+  var arcos=it.map(function(x){ var L=x.a/tot*C, d=Math.max(L-gap,0.5), o='<circle r="'+R+'" cx="110" cy="110" fill="none" stroke="'+x.c+'" stroke-width="36" stroke-dasharray="'+d.toFixed(2)+' '+(C-d).toFixed(2)+'" stroke-dashoffset="'+(-ac).toFixed(2)+'" transform="rotate(-90 110 110)"><title>'+esc(x.nom)+': '+nf(r2(x.a),2)+' ha · '+nf(x.a/tot*100,1)+' %</title></circle>'; ac+=L; return o; }).join('');
+  return '<div class="aps-torta"><svg viewBox="0 0 220 220" role="img" aria-label="Torta del área sembrada por variedad">'+arcos+
+      '<text x="110" y="106" text-anchor="middle" class="tt">'+nf(tot,2)+'</text><text x="110" y="128" text-anchor="middle" class="ts">ha sembradas</text></svg>'+
+    '<ul class="aps-tley">'+it.map(function(x){ return '<li title="'+esc(x.nom)+': '+x.n+' suerte'+(x.n===1?'':'s')+'"><i style="background:'+x.c+'"></i><span class="vn">'+esc(x.nom)+'</span><b>'+nf(x.a/tot*100,1)+' %</b><em>'+nf(r2(x.a),2)+' ha</em></li>'; }).join('')+'</ul></div>'; }
 function grafVariedad(l,etq){ var tot=areaDe(l); if(!l.length||!tot)return '';
   var g={}; l.forEach(function(s){ var k=claveVar(variedadDe(s)); if(!g[k])g[k]={n:0,a:0}; var a=num(s.area); g[k].a+=isNaN(a)?0:a; g[k].n++; });
   var ks=Object.keys(g).sort(function(a,b){ if(!a)return 1; if(!b)return -1; return g[b].a-g[a].a||a.localeCompare(b); });
   var mx=Math.max.apply(null,ks.map(function(k){return g[k].a;}));
-  return '<section class="aps-box"><h2>Área sembrada por variedad <small>'+esc(etq)+' · '+nf(tot,2)+' ha · '+l.length+' suertes</small></h2>'+
+  var vt=U.varVista==='torta';
+  return '<section class="aps-box aps-vgraf'+(vt?' torta':'')+'"><div class="aps-vhd"><h2>Área sembrada por variedad <small>'+esc(etq)+' · '+nf(tot,2)+' ha · '+l.length+' suertes</small></h2>'+
+    '<div class="aps-seg" role="group" aria-label="Tipo de gráfico"><button data-a="varVista" data-v="barras" aria-pressed="'+!vt+'">▬ Barras</button><button data-a="varVista" data-v="torta" aria-pressed="'+vt+'">◔ Torta</button></div></div>'+
+    tortaVariedad(g,tot)+
     '<div class="aps-var" role="img" aria-label="Área sembrada por variedad">'+ks.map(function(k){ var a=r2(g[k].a), p=a/tot*100, nom=k||'Sin variedad en el OSA';
       return '<div class="vr'+(k?'':' sin')+'" title="'+esc(nom)+': '+nf(a,2)+' ha · '+nf(p,1)+' % · '+g[k].n+' suerte'+(g[k].n===1?'':'s')+'"><span class="vn">'+esc(nom)+'</span>'+
         '<span class="vb"><i style="width:'+Math.max(a/mx*100,1).toFixed(1)+'%"></i></span><span class="vv"><b>'+nf(a,2)+' ha</b> <em>'+nf(p,1)+' %</em></span></div>'; }).join('')+'</div>'+
-    '<p class="aps-note">Porcentaje sobre el área sembrada que se ve arriba. Las mezclas (dos variedades en la misma suerte) van en su propia barra.'+(g['']?' «Sin variedad en el OSA»: se llena al cargar un OSA más reciente.':'')+'</p></section>'; }
+    '<p class="aps-note">Porcentaje sobre el área sembrada que se ve arriba. Las mezclas (dos variedades en la misma suerte) van aparte, como su propia variedad.'+(g['']?' «Sin variedad en el OSA»: se llena al cargar un OSA más reciente.':'')+'</p></section>'; }
 function vSembradas(list){
   var f=filtra(list);
   return (U.zona?[U.zona]:ZONAS).map(function(z){ var l=sembradas(f,z);
@@ -1131,6 +1154,7 @@ root.addEventListener('click',function(ev){
   else if(x==='salirCierre'){ U.cierre=null; U.tab='anios'; render(); }
   else if(x==='imagen'){ conCierre(cierreDe(U.cierre),imgBlob).then(function(b){ U.modal={tipo:'imagen',url:URL.createObjectURL(b),blob:b}; renderModal(); }); }
   else if(x==='menu'){ U.modal={tipo:'menu'}; renderModal(); }
+  else if(x==='varVista'){ U.varVista=t.getAttribute('data-v'); var sc=t.closest('.aps-vgraf'); if(sc){ sc.classList.toggle('torta',U.varVista==='torta'); sc.querySelectorAll('[data-a="varVista"]').forEach(function(b){ b.setAttribute('aria-pressed',String(b===t)); }); } }
   else if(x==='inicio'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
 });
 root.addEventListener('input',function(ev){ if(ev.target.id==='apsQ'){ U.q=ev.target.value; clearTimeout(root._q); root._q=setTimeout(function(){U._focusQ=true;render();},200); } });
