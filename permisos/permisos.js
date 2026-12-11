@@ -481,6 +481,11 @@ function archivo(r,fmt){ return dibujarDoc(r).then(function(cv){
   return cvJpeg(cv).then(function(j){ return new File([pdfArmar([j],'Solicitud de permiso '+(r.datos.nombre||''))],nombreArchivo(r,'pdf'),{type:'application/pdf'}); }); }); }
 function bajar(f){ var url=URL.createObjectURL(f), a=document.createElement('a'); a.href=url; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },5000); }
 function puedeCompartir(f){ try{ return !!(navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){ return false; } }
+function esMovil(){ try{ return matchMedia('(pointer:coarse)').matches; }catch(e){ return false; } }
+/* Texto que acompaña el archivo en WhatsApp (él, 2026-12-10): nombre, quién lo diligenció y la fecha de la solicitud */
+function textoCompartir(r){ var d=r.datos||{}, me=window.CLAPP&&window.CLAPP.me();
+  return 'Solicitud de permiso de: '+(d.nombre||'')+'\nDiligenciado por: '+(r.creado_nombre||(me&&me.nombre)||'')+'\nFecha de permiso: '+fdPdf(d.fecha); }
+function compartirArchivo(f,r){ return navigator.share({files:[f],text:textoCompartir(r)}); }
 
 /* ---------------- Vista previa ---------------- */
 function vistaPrevia(r){
@@ -548,10 +553,12 @@ app.addEventListener('click',function(e){
   if(a==='borrar'){ var rb=U.rec; confirmar('¿Borrar este permiso?','Se borra de este celular y de la base de datos. No se puede deshacer.','Borrar','Cancelar',true).then(function(si){ if(!si)return;
       NB.borrar(rb.id).then(function(){ toast('Permiso borrado.'); U.rec=null; contarPend(); irLista(); }); }); return; }
   if(a==='pdf'||a==='png'){ var r2=U.rec; toast(a==='pdf'?'Preparando el PDF…':'Preparando la imagen…',1500);
-    archivo(r2,a).then(function(f){ bajar(f); toast((a==='pdf'?'PDF':'Imagen')+' guardado: '+f.name,4500); }).catch(function(x){ toast('No se pudo preparar el archivo: '+(x&&x.message||x)); }); return; }
+    /* En el celular se comparte con el texto (al «descargar», el iPhone abría el archivo y al reenviarlo salía «blob:…») */
+    archivo(r2,a).then(function(f){ if(esMovil()&&puedeCompartir(f))return compartirArchivo(f,r2);
+      bajar(f); toast((a==='pdf'?'PDF':'Imagen')+' guardado: '+f.name,4500); }).catch(function(x){ if(x&&x.name==='AbortError')return; toast('No se pudo preparar el archivo: '+(x&&x.message||x)); }); return; }
   if(a==='compartir'){ var r3=U.rec;
     archivo(r3,'pdf').then(function(f){
-      if(puedeCompartir(f))return navigator.share({files:[f],title:'Solicitud de permiso',text:'Solicitud de permiso · '+(r3.datos.nombre||'')});
+      if(puedeCompartir(f))return compartirArchivo(f,r3);
       bajar(f); toast('Este equipo no deja compartir directo: el PDF quedó en Descargas para adjuntarlo en WhatsApp.',5500);
     }).catch(function(x){ if(x&&x.name==='AbortError')return; toast('No se pudo compartir: '+(x&&x.message||x)); }); return; }
 });
