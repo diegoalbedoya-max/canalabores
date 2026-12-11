@@ -2,7 +2,7 @@
    Publicada en labores.desarrolloscavi.com/riegos/ (mismo dominio que el Inventario y APS): solo borra cachés «riegos-*».
    2026-12-09: «red primero» — con señal siempre trae la versión publicada; sin señal (o si la red tarda más de 4 s) usa la copia guardada.
    Al instalar pide los archivos sin la caché HTTP del navegador (GitHub Pages la guarda 10 min y dejaba la versión anterior). */
-var VERSION = 'riegos-v26';
+var VERSION = 'riegos-v27';
 var ARCHIVOS = ['./', './index.html', './riegos.js', './acceso.js', './nube.js', './riegos-datos.js', './manifest.webmanifest', './icono.svg', './icono-192.png', './icono-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));

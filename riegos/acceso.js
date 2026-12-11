@@ -5,7 +5,9 @@
 (function(){
 "use strict";
 var NB=window.NUBE;
-var ROLN={admin:'Administrador',jefe:'Jefe de zona',tec:'Tecnólogo',cons:'Consulta'};
+var ROLN={admin:'Administrador',jefe:'Jefe de zona',tec:'Tecnólogo',cons:'Consulta',perm:'Solo permisos'};
+/* Lo que sale debajo del nombre (él, 2026-12-10): los jefes con su zona; los demás, el rol */
+function cargoDe(u){ var C={u1:'Jefe de zona Norte',u6:'Jefe de zona Sur'}; return (u&&C[u.id])||(u&&ROLN[u.rol])||''; }
 var KEY='canalabores-riegos-acceso-nube', A;
 function leerA(){ try{ A=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ A=null; } if(!A)A={yo:null,riegos:{},grupos:[],lista:[]}; if(!A.lista||!A.lista.length)A.lista=NB.listaGuardada(); }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(A)); }catch(e){} }
@@ -52,7 +54,7 @@ window.CLAPP={
     NB.olvidarBase(); A.yo=null; A.riegos={}; save(); if(window.RIE&&window.RIE.ocultar)window.RIE.ocultar(); location.href="../?salir=1"; },
   sesionVencida:function(){ A.yo=null; save(); if(window.RIE&&window.RIE.ocultar)window.RIE.ocultar(); abrirLogin(); toast('Su sesión se cerró. Entre de nuevo con su contraseña.'); },
   actualizar:function(){ return cargarEstado(); },
-  etiqueta:function(){var u=me();return u?u.nombre+' · '+(ROLN[u.rol]||u.rol)+(A.riegos&&A.riegos.edita?'':' · solo consulta'):'';},
+  etiqueta:function(){var u=me();return u?u.nombre+' · '+(cargoDe(u)||u.rol)+(A.riegos&&A.riegos.edita?'':' · solo consulta'):'';},
   cambiarClave:function(){ var u=me(); if(!u)return; if(window.RIE&&window.RIE.ocultar)window.RIE.ocultar(); L={paso:'cambiar',u:u.id,err:'',voluntario:true}; login.hidden=false; renderLogin(); }
 };
 
@@ -108,7 +110,7 @@ document.body.appendChild(login);
 var tst=null;
 function toast(m){ if(tst)tst.remove(); tst=document.createElement('div'); tst.className='acc-toast'; tst.setAttribute('role','status'); tst.textContent=m; document.body.appendChild(tst); var t=tst; setTimeout(function(){if(t.parentNode)t.remove();},3600); }
 function uLista(id){ return (A.lista||[]).filter(function(x){return x.id===id;})[0]||(A.yo&&A.yo.id===id?A.yo:null); }
-function cabU(u){ return '<div style="display:grid;justify-items:center;gap:6px"><span class="acc-av" style="background:'+esc(u.color||'#17324D')+';width:64px;height:64px;font-size:24px">'+esc(ini(u.nombre))+'</span><b style="font-size:20px">'+esc(u.nombre)+'</b><span class="acc-note">'+esc(ROLN[u.rol]||u.rol||'')+'</span></div>'; }
+function cabU(u){ return '<div style="display:grid;justify-items:center;gap:6px"><span class="acc-av" style="background:'+esc(u.color||'#17324D')+';width:64px;height:64px;font-size:24px">'+esc(ini(u.nombre))+'</span><b style="font-size:20px">'+esc(u.nombre)+'</b><span class="acc-note">'+esc(cargoDe(u)||u.rol||'')+'</span></div>'; }
 function renderLogin(){
   if(login.hidden)return;
   var h='<div class="acc-card">';
@@ -116,7 +118,7 @@ function renderLogin(){
     var l=A.lista||[];
     h+='<h1>💧 Programación de riegos<small>¿Quién va a entrar? Toque su nombre.</small></h1>';
     if(!l.length)h+='<p class="acc-note">'+(cargandoLista?'Cargando usuarios…':'No se pudo traer la lista de usuarios. Revise la conexión a internet.')+'</p>';
-    h+='<div style="display:grid;gap:8px">'+l.map(function(u){ return '<button class="acc-u" data-l="'+esc(u.id)+'"><span class="acc-av" style="background:'+esc(u.color||'#4A574E')+'">'+esc(ini(u.nombre))+'</span><span><b>'+esc(u.nombre)+'</b><small>'+esc(ROLN[u.rol]||u.rol||'')+'</small></span></button>'; }).join('')+'</div>'+
+    h+='<div style="display:grid;gap:8px">'+l.map(function(u){ return '<button class="acc-u" data-l="'+esc(u.id)+'"><span class="acc-av" style="background:'+esc(u.color||'#4A574E')+'">'+esc(ini(u.nombre))+'</span><span><b>'+esc(u.nombre)+'</b><small>'+esc(cargoDe(u)||u.rol||'')+'</small></span></button>'; }).join('')+'</div>'+
       '<p class="acc-note">Los mismos usuarios y contraseñas del Inventario. Si olvidó su contraseña, pídale al Administrador que la restablezca en el Inventario.</p>';
   } else if(L.paso==='clave'){
     var u=uLista(L.u)||{nombre:L.u};
