@@ -1,0 +1,17 @@
+{
+  "name": "Permisos CAVI · Solicitud de permiso personal",
+  "short_name": "Permisos",
+  "description": "Formato DTH-P3-069 · Solicitud de permiso personal con firma táctil, foto con ubicación y PDF.",
+  "lang": "es-CO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0b3d18",
+  "background_color": "#ffffff",
+  "icons": [
+    {"src": "icono-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icono-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
