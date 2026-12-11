@@ -1,6 +1,6 @@
 /* Permisos CAVI · Solicitud de permiso personal (formato DTH-P3-069, versión 2).
    App independiente (2026-12-10). Diseño: DISENO.md. Datos: nube.js (Supabase + copia en el equipo).
-   - Asistente de 5 pasos: Persona y foto · Tipo · Fechas · Motivo y soporte · Firmas.
+   - Asistente de 5 pasos: Persona y foto · Tipo · Fechas · Motivo · Firmas (Remunera, Presentar soporte y Tipo los llena RRHH a mano en el impreso).
    - Firma en pantalla táctil (empleado y supervisor). VoBo RRHH o Nómina queda en blanco (se firma en papel).
    - Foto de la persona con sello de fecha, hora y ubicación grabado en la imagen.
    - Documento carta (una copia) → PDF o imagen PNG, para compartir por WhatsApp. */
@@ -15,7 +15,7 @@ var TIPOS=[
   {k:'judicial',t:'Asistencia a citaciones Judiciales',p:'Citación judicial',i:'balanza'},
   {k:'calamidad',t:'Calamidad',p:'Calamidad',i:'casa'},
   {k:'otro',t:'Otro',p:'Otro',i:'mas'}];
-var PASOS=['Persona','Tipo de permiso','Fechas y horario','Motivo y soporte','Firmas'];
+var PASOS=['Persona','Tipo de permiso','Fechas y horario','Motivo','Firmas'];
 var PASO_I=['persona','casilla','calendario','documento','pluma'];
 var AVISO='La empresa no se responsabiliza cuando suceda algún percance fuera de su sitio de trabajo cuando se encuentre de permiso, debe solicitar el permiso con una antelación de 02 días y presentar soporte de ser requerido.';
 var SOPORTES=['Incapacidad','Citación','Certificado','Otro'];
@@ -175,13 +175,10 @@ function pasoHTML(){
       '<div><div class="dos">'+campo('hDesde','Desde la hora',inp('hDesde','time',d.hDesde),{para:'f-hDesde'})+campo('hHasta','Hasta la hora',inp('hHasta','time',d.hHasta),{para:'f-hHasta'})+'</div>'+
       '<div class="ayuda" style="font-size:16px;color:var(--tinta-2);margin-top:6px">Deje la hora vacía si es el día completo.</div></div>'+
       (dur?'<div class="resumen" id="dur">'+esc(dur)+'</div>':'<div id="dur" hidden></div>')+
-      campo('remunera','¿Remunerado?',sino('remunera',d.remunera),{ob:1})+
       (menos2?'<div class="aviso">Este permiso se pide con menos de 2 días de antelación.</div>':'')+'</div>';
   } else if(p===3){
     h+='<div class="campos">'+campo('motivo','Motivo','<textarea id="f-motivo" data-k="motivo" maxlength="300" rows="4" autocapitalize="sentences">'+esc(d.motivo)+'</textarea><div class="cuenta" id="cuenta">'+(d.motivo||'').length+'/300</div>',{ob:1,para:'f-motivo'})+
-      campo('soporte','¿Presenta soporte?',sino('soporte',d.soporte),{ob:1})+
-      (d.soporte==='SI'?campo('soporteTipo','Tipo de soporte','<div class="chips peq" role="group">'+SOPORTES.map(function(s){ return '<button type="button" class="chip" data-sop="'+s+'" aria-pressed="'+(d.soporteTipo===s)+'"><span>'+s+'</span></button>'; }).join('')+'</div>'+
-        (d.soporteTipo==='Otro'?inp('soporteOtro','text',d.soporteOtro,' placeholder="¿Cuál soporte?" autocomplete="off" style="margin-top:8px"'):''),{ob:1}):'')+
+      '<div class="ayuda" style="font-size:16px;color:var(--tinta-2)">Remunera, presentar soporte y tipo los diligencia Nómina o RRHH en el documento impreso, cuando dé el visto bueno.</div>'+
       '<div class="aviso"><b>¡AVISO IMPORTANTE!</b>RECUERDE LO SIGUIENTE: '+esc(AVISO)+'</div></div>';
   } else {
     h+='<div class="campos">'+
@@ -221,10 +218,8 @@ function validar(p){
   if(p===2){ if(!d.desde)e.desde='Elija el día en que empieza.'; if(!d.hasta)e.hasta='Elija el día en que termina.';
     if(d.desde&&d.hasta&&d.hasta<d.desde)e.hasta='La fecha final no puede ser antes de la inicial.';
     if((d.hDesde&&!d.hHasta))e.hHasta='Escriba también la hora final.'; if((!d.hDesde&&d.hHasta))e.hDesde='Escriba también la hora inicial.';
-    if(d.hDesde&&d.hHasta&&d.desde===d.hasta&&d.hHasta<=d.hDesde)e.hHasta='La hora final debe ser después de la inicial.';
-    if(!d.remunera)e.remunera='Elija SÍ o NO.'; }
-  if(p===3){ if(!d.motivo.trim())e.motivo='Escriba el motivo.'; if(!d.soporte)e.soporte='Elija SÍ o NO.';
-    if(d.soporte==='SI'&&(!d.soporteTipo||d.soporteTipo==='Otro'&&!d.soporteOtro.trim()))e.soporteTipo='Diga qué soporte presenta.'; }
+    if(d.hDesde&&d.hHasta&&d.desde===d.hasta&&d.hHasta<=d.hDesde)e.hHasta='La hora final debe ser después de la inicial.'; }
+  if(p===3){ if(!d.motivo.trim())e.motivo='Escriba el motivo.'; }
   if(p===4){ if(!U.rec.firma_empleado)e.fe='Falta la firma del empleado.'; if(!d.supervisor.trim())e.supervisor='Escriba el nombre del supervisor.';
     if(!U.rec.firma_supervisor)e.fs='Falta la firma del supervisor.'; }
   return e;
@@ -429,11 +424,11 @@ function dibujarDoc(r){
     caja(0,133,W,14); lin(78,133,78,147); lin(146,133,146,147);
     etq10('Fecha:',2,137.8); txt(fdPdf(d.desde)+' hasta '+fdPdf(d.hasta),2,144.5,13,400,'#000','left',74);
     etq10('Horario:',80,137.8); txt(d.hDesde||d.hHasta?(d.hDesde||'—')+' hasta '+(d.hHasta||'—'):'Día completo',80,144.5,13,400,'#000','left',64);
-    etq10('Remunera:',148,137.8); caja5(148,140.3,d.remunera==='SI'); txt('SI',154.5,144.5,12,700); caja5(167,140.3,d.remunera==='NO'); txt('NO',173.5,144.5,12,700);
+    etq10('Remunera:',148,137.8); caja5(148,140.3,false); txt('SI',154.5,144.5,12,700); caja5(167,140.3,false); txt('NO',173.5,144.5,12,700);
     /* Soporte */
     caja(0,149,W,14); lin(78,149,78,163);
-    etq10('Presentar soporte:',2,153.8); caja5(2,156.3,d.soporte==='SI'); txt('SI',8.5,160.5,12,700); caja5(24,156.3,d.soporte==='NO'); txt('NO',30.5,160.5,12,700);
-    etq10('Tipo:',80,153.8); txt(d.soporte==='SI'?(d.soporteTipo==='Otro'?d.soporteOtro:d.soporteTipo):'',80,160.5,13,400,'#000','left',110);
+    etq10('Presentar soporte:',2,153.8); caja5(2,156.3,false); txt('SI',8.5,160.5,12,700); caja5(24,156.3,false); txt('NO',30.5,160.5,12,700);
+    etq10('Tipo:',80,153.8); lin(91,161,190,161,0.2,'#999'); /* Remunera, soporte y tipo: en blanco para RRHH (él, 2026-12-10) */
     /* Aviso */
     var av=partir(AVISO,10.5,400,186), avH=8+av.length*4.6+2;
     g.fillStyle='#f3f3f3'; g.fillRect(X(0),Y(165),L(W),L(avH)); caja(0,165,W,avH);
