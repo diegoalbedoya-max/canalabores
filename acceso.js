@@ -4,8 +4,10 @@
 "use strict";
 
 /* ================= Catálogo ================= */
-var ROLES=[['admin','Administrador'],['jefe','Jefe de zona'],['tec','Tecnólogo'],['cons','Consulta']];
+var ROLES=[['admin','Administrador'],['jefe','Jefe de zona'],['tec','Tecnólogo'],['cons','Consulta'],['perm','Solo permisos']]; /* perm (2026-12-10): solo entra a la app Permisos */
 var ROLN={}; ROLES.forEach(function(r){ROLN[r[0]]=r[1];});
+/* Lo que sale debajo del nombre (él, 2026-12-10): los jefes con su zona; los demás, el rol */
+function cargoDe(u){ var C={u1:'Jefe de zona Norte',u6:'Jefe de zona Sur'}; return (u&&C[u.id])||(u&&ROLN[u.rol])||''; }
 /* Objetos (funciones de la app) que se pueden permitir o negar por rol */
 var OBJ=[
   ['ver_inventario','Ver el inventario','Entrar y consultar las suertes asignadas.'],
@@ -22,7 +24,8 @@ var PERM0={
   admin:{ver_inventario:1,registrar_cosecha:1,corregir_datos:1,editar_ppto:1,cargar_osa:1,cargar_indicadores:1,descargar_excel:1,ver_historial:1,administrar_usuarios:1},
   jefe:{ver_inventario:1,registrar_cosecha:1,corregir_datos:1,editar_ppto:1,cargar_osa:1,cargar_indicadores:1,descargar_excel:1,ver_historial:1,administrar_usuarios:0},
   tec:{ver_inventario:1,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:0,ver_historial:1,administrar_usuarios:0}, /* tecnólogo: solo visualización */
-  cons:{ver_inventario:1,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:1,ver_historial:1,administrar_usuarios:0}
+  cons:{ver_inventario:1,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:1,ver_historial:1,administrar_usuarios:0},
+  perm:{ver_inventario:0,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:0,ver_historial:0,administrar_usuarios:0}
 };
 var MODIFICA={registrar_cosecha:1,corregir_datos:1,editar_ppto:1,cargar_osa:1,cargar_indicadores:1}; /* con base de datos, además del rol exigen «edita» en el perfil (solo Jefe de zona Norte) */
 var FIJOS={admin:{ver_inventario:1,administrar_usuarios:1}}; /* evita que el administrador se quede por fuera */
@@ -146,7 +149,7 @@ window.CLAPP={
     A.sesion=null;save();if(window.INV&&window.INV.ocultar)window.INV.ocultar();abrirLogin();},
   actualizar:function(est){ if(NB)aplicarEstado(est); },
   sesionVencida:function(){ if(!NB)return; A.sesion=null; save(); if(window.INV&&window.INV.ocultar)window.INV.ocultar(); adm.hidden=true; abrirLogin(); L.err=''; toast('Su sesión se cerró. Entre de nuevo con su contraseña.'); },
-  etiqueta:function(){var u=me();return u?u.nombre+' · '+ROLN[u.rol]:'';},
+  etiqueta:function(){var u=me();return u?u.nombre+' · '+cargoDe(u):'';},
   cambiarClave:function(){var u=me(); if(!u)return; if(window.INV&&window.INV.ocultar)window.INV.ocultar(); adm.hidden=true; L={paso:'cambiar',u:u.id,err:'',voluntario:true}; login.hidden=false; renderLogin();}
 };
 
@@ -227,13 +230,13 @@ function renderLogin(){
     if(NB&&!act.length)h+='<p class="acc-note">'+(L.cargandoLista?'Cargando usuarios…':'No se pudo traer la lista de usuarios. Revise la conexión a internet.')+'</p>';
     var grupos=[['jefe','Jefes de zona'],['tec','Tecnólogos'],['cons','Gerencia'],['admin','Administración']];
     h+='<h1>'+(NB?'CañaLabores':'Inventario de suertes')+'<small>¿Quién va a entrar? Toque su nombre.</small></h1>'+
-      grupos.map(function(g){ var us=act.filter(function(u){return u.rol===g[0];}); if(!us.length)return '';
+      grupos.map(function(g){ var us=act.filter(function(u){return u.rol===g[0]||(g[0]==='admin'&&u.rol==='perm');}); if(!us.length)return '';
         return '<div class="acc-grp">'+g[1]+'</div><div style="display:grid;gap:8px">'+us.map(function(u){
-          return '<button class="acc-u" data-l="'+u.id+'">'+avatar(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(ROLN[u.rol])+'</small></span></button>';}).join('')+'</div>';}).join('');
+          return '<button class="acc-u" data-l="'+u.id+'">'+avatar(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(cargoDe(u))+'</small></span></button>';}).join('')+'</div>';}).join('');
   } else {
     var u=user(L.u);
     var head='<div class="acc-row"><button class="acc-btn" data-l="atras">← '+(L.paso==='cambiar'&&L.voluntario&&me()?'Volver':'Cambiar de usuario')+'</button></div>'+
-      '<div style="display:flex;gap:12px;align-items:center">'+avatar(u,true)+'<div><b style="font-size:20px;display:block">'+esc(u.nombre)+'</b><span class="acc-note">'+esc(ROLN[u.rol])+'</span></div></div>';
+      '<div style="display:flex;gap:12px;align-items:center">'+avatar(u,true)+'<div><b style="font-size:20px;display:block">'+esc(u.nombre)+'</b><span class="acc-note">'+esc(cargoDe(u))+'</span></div></div>';
     if(L.paso==='clave'){
       var seg=bloqueo(u.id);
       h+=head+'<form class="acc-form" data-form="entrar" novalidate>'+campoClave('lClave','Contraseña','current-password')+
@@ -353,15 +356,15 @@ var APS_P=null; /* sesión aparte para el Resumen APS, pedida al entrar con la c
 function mostrarMenu(){
   var u=me(); if(!u){ abrirLogin(); return; }
   if(window.INV&&window.INV.ocultar)window.INV.ocultar(); adm.hidden=true; login.hidden=true; menu.hidden=false;
-  var verInv=permiso(u.rol,'ver_inventario');
+  var verInv=permiso(u.rol,'ver_inventario'), soloPerm=u.rol==='perm';
   menu.innerHTML='<div class="acc-card">'+
-    '<div style="display:flex;gap:12px;align-items:center">'+avatar(u,true)+'<h1>CañaLabores<small>'+esc(u.nombre)+' · '+esc(ROLN[u.rol])+'</small></h1></div>'+
+    '<div style="display:flex;gap:12px;align-items:center">'+avatar(u,true)+'<h1>CañaLabores<small>'+esc(u.nombre)+' · '+esc(cargoDe(u))+'</small></h1></div>'+
     '<p class="acc-note" style="margin:0">¿Qué quiere abrir?</p>'+
     (verInv?'<button class="acc-op" data-m="inv"><span class="ic" aria-hidden="true">📋</span><span><b>Inventario de suertes</b><small>Cronológico CAVI · cosechas, PPTO 2027, Excel Final</small></span></button>':'')+
-    '<button class="acc-op" data-m="aps"><span class="ic" aria-hidden="true">🚜</span><span><b>Resumen APS</b><small>Adecuación, preparación y siembra · Zona Norte y Sur</small></span></button>'+
-    '<button class="acc-op" data-m="riegos"><span class="ic" aria-hidden="true">💧</span><span><b>Programación de riegos</b><small>Balance hídrico · prioridades, reporte por técnico, Excel</small></span></button>'+
+    (soloPerm?'':'<button class="acc-op" data-m="aps"><span class="ic" aria-hidden="true">🚜</span><span><b>Resumen APS</b><small>Adecuación, preparación y siembra · Zona Norte y Sur</small></span></button>'+
+    '<button class="acc-op" data-m="riegos"><span class="ic" aria-hidden="true">💧</span><span><b>Programación de riegos</b><small>Balance hídrico · prioridades, reporte por técnico, Excel</small></span></button>')+
     '<button class="acc-op" data-m="permisos"><span class="ic" aria-hidden="true">📝</span><span><b>Permisos</b><small>Solicitud de permiso personal · firma, foto y PDF</small></span></button>'+
-    (u.edita?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
+    (u.edita||soloPerm?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
     '<div class="acc-row">'+(window.CLAPP.puede('administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
       '<button class="acc-btn" data-m="clave">🔑 Mi contraseña</button><button class="acc-btn" data-m="salir" title="Cerrar la sesión y volver a la pantalla de ingreso">⎋ Salir</button></div>'+
   '</div>';
@@ -399,7 +402,7 @@ function resumenAlcance(u){
 function renderAdmin(){
   if(adm.hidden)return;
   var u=me(), sc=adm.scrollTop;
-  var h='<div class="acc-head"><div class="top"><h1>Usuarios y permisos<small>'+esc(u.nombre)+' · '+esc(ROLN[u.rol])+'</small></h1>'+
+  var h='<div class="acc-head"><div class="top"><h1>Usuarios y permisos<small>'+esc(u.nombre)+' · '+esc(cargoDe(u))+'</small></h1>'+
     '<div class="acc-row">'+(permiso(u.rol,'ver_inventario')?'<button class="acc-btn" data-a="cerrar">← Volver al inventario</button>':'')+'<button class="acc-btn" data-a="miClave">Mi contraseña</button><button class="acc-btn" data-a="salir">Salir</button></div></div>'+
     '<div class="acc-tabs" role="tablist">'+[['usuarios','Usuarios'],['roles','Roles y permisos'],['grupos','Grupos de datos']].map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(M.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</div></div>';
   if(M.tab==='usuarios')h+=tabUsuarios(); else if(M.tab==='roles')h+=tabRoles(); else h+=tabGrupos();
@@ -410,7 +413,7 @@ function renderAdmin(){
 /* ---- Usuarios ---- */
 function tabUsuarios(){
   var lista='<div class="acc-list"><button class="acc-btn pri" data-a="nuevoU">+ Nuevo usuario</button>'+A.usuarios.map(function(x){
-    return '<button class="acc-li'+(x.activo?'':' off')+'" data-u="'+x.id+'" aria-pressed="'+(M.sel===x.id)+'"><span class="acc-av" style="background:'+esc(x.color)+'">'+esc(ini(x.nombre))+'</span><span><b>'+esc(x.nombre)+'<span class="acc-chip">'+esc(ROLN[x.rol])+'</span></b><small>'+(x.activo?'':'Inactivo · ')+esc(resumenAlcance(x))+'</small></span></button>';}).join('')+'</div>';
+    return '<button class="acc-li'+(x.activo?'':' off')+'" data-u="'+x.id+'" aria-pressed="'+(M.sel===x.id)+'"><span class="acc-av" style="background:'+esc(x.color)+'">'+esc(ini(x.nombre))+'</span><span><b>'+esc(x.nombre)+'<span class="acc-chip">'+esc(cargoDe(x))+'</span></b><small>'+(x.activo?'':'Inactivo · ')+esc(resumenAlcance(x))+'</small></span></button>';}).join('')+'</div>';
   var d=M.borrador;
   if(!d)return '<div class="acc-body">'+lista+'<div class="acc-panel"><h2>Elija un usuario</h2><p class="acc-note">Toque un usuario para cambiar su rol, su clave y las suertes que puede ver, o cree uno nuevo.</p>'+notaPrototipo()+'</div></div>';
   var hs=hdasSectores();
