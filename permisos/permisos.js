@@ -163,9 +163,8 @@ function pasoHTML(){
       campo('foto','Foto de la persona',
         '<div class="foto"><button type="button" class="foto-caja'+(U.rec.foto?' con':'')+'" data-a="camara" aria-label="Tomar foto">'+(U.rec.foto?'<img src="'+U.rec.foto+'" alt="Foto con sello">':ic('camara')+'Tomar foto')+'</button>'+
         '<div class="foto-acc">'+(U.rec.foto?'<button type="button" class="btnt" data-a="camara">'+ic('camara')+'Cambiar foto</button>':'')+
-        '<button type="button" class="btnt" data-a="galeria">'+ic('galeria')+'Elegir de la galería</button>'+
-        (U.rec.foto?'<button type="button" class="btnt rojo" data-a="sinfoto">'+ic('basura')+'Quitar foto</button>':'')+'</div></div>',
-        {ayuda:'Recomendada. Se le pone la fecha, la hora y la ubicación automáticamente.'})+'</div>';
+        '</div></div>',
+        {ob:1,ayuda:'Obligatoria. Se toma en el momento con la cámara (no de la galería); se le pone la fecha, la hora y la ubicación automáticamente.'})+'</div>';
   } else if(p===1){
     h+='<div class="campos">'+campo('tipo','',
       '<div class="chips" role="group" aria-label="Tipo de permiso">'+TIPOS.map(function(t){ return '<button type="button" class="chip" data-tipo="'+t.k+'" aria-pressed="'+(d.tipo===t.k)+'">'+ic(t.i)+'<span>'+esc(t.p)+'</span></button>'; }).join('')+'</div>')+
@@ -216,7 +215,8 @@ function validar(p){
   if(p===0){ if(!d.fecha)e.fecha='Escriba la fecha de la solicitud.';
     if(!d.nombre.trim())e.nombre='Escriba el nombre.';
     if(!/^\d{6,10}$/.test(d.cedula))e.cedula='La cédula solo lleva números (6 a 10).';
-    if(!d.cargo.trim())e.cargo='Escriba el cargo.'; }
+    if(!d.cargo.trim())e.cargo='Escriba el cargo.';
+    if(!U.rec.foto)e.foto='Tome la foto de la persona con la cámara.'; } /* él, 2026-12-10: la foto es requisito y solo con cámara */
   if(p===1){ if(!d.tipo)e.tipo='Elija un tipo de permiso.'; else if(d.tipo==='otro'&&!d.otro.trim())e.otro='Escriba qué otro permiso es.'; }
   if(p===2){ if(!d.desde)e.desde='Elija el día en que empieza.'; if(!d.hasta)e.hasta='Elija el día en que termina.';
     if(d.desde&&d.hasta&&d.hasta<d.desde)e.hasta='La fecha final no puede ser antes de la inicial.';
@@ -259,11 +259,13 @@ function pedirUbicacion(){
     navigator.geolocation.getCurrentPosition(function(p){ fin({lat:p.coords.latitude,lon:p.coords.longitude,prec:Math.round(p.coords.accuracy)}); },
       function(){ fin(null); },{enableHighAccuracy:true,timeout:14000,maximumAge:60000});
   }); }
-function elegirFoto(camara){
-  if(camara)archivoIn.setAttribute('capture','user'); else archivoIn.removeAttribute('capture');
+function elegirFoto(){ /* solo cámara (él, 2026-12-10): sin galería */
+  archivoIn.setAttribute('capture','user');
   archivoIn.value=''; ubicPromesa=pedirUbicacion(); archivoIn.click(); }
 archivoIn.addEventListener('change',function(){
   var f=archivoIn.files&&archivoIn.files[0]; if(!f)return;
+  /* Si el teléfono deja escoger una foto vieja, se rechaza: debe ser tomada en el momento */
+  if(f.lastModified&&Date.now()-f.lastModified>10*60*1000){ toast('La foto debe tomarse en el momento con la cámara. Toque «Tomar foto» otra vez.',6000); return; }
   var t=new Date(), url=URL.createObjectURL(f), img=new Image();
   var capa=document.createElement('div'); capa.className='capa';
   capa.innerHTML='<div class="hoja" role="dialog" aria-modal="true"><h3>Revisar foto</h3><p style="margin:0;color:var(--tinta-2)" id="fubic">Buscando ubicación…</p><div id="fimg" style="min-height:200px;display:grid;place-items:center;color:var(--tinta-2)">Preparando…</div>'+
@@ -280,7 +282,7 @@ archivoIn.addEventListener('change',function(){
   img.onerror=function(){ capa.remove(); toast('No se pudo abrir esa imagen.'); };
   img.src=url;
   capa.addEventListener('click',function(e){ var b=e.target.closest('[data-r]'); if(!b)return; var r=b.getAttribute('data-r'); capa.remove();
-    if(r==='repetir'){ elegirFoto(archivoIn.hasAttribute('capture')); return; }
+    if(r==='repetir'){ elegirFoto(); return; }
     if(r==='usar'&&lista){ U.rec.foto=lista.src; U.rec.datos.fotoInfo={t:t.toISOString(),lat:lista.u&&lista.u.lat,lon:lista.u&&lista.u.lon,prec:lista.u&&lista.u.prec};
       if(lista.u&&!U.rec.datos.reg)U.rec.datos.reg=U.rec.datos.fotoInfo; guardarYa(); vistaForm(); } });
 });
@@ -540,7 +542,7 @@ app.addEventListener('click',function(e){
   if(a==='menu'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); return; }
   if(a==='limpiar'){ U.q=''; vistaLista(); return; }
   if(a==='red'){ toast(U.nPend?'Hay '+U.nPend+(U.nPend===1?' permiso':' permisos')+' por subir. Se guardan en este celular y se suben solos cuando haya señal.':'Todo está guardado en la base de datos.',5000); NB.sincronizar(); return; }
-  if(a==='camara'||a==='galeria'){ elegirFoto(a==='camara'); return; }
+  if(a==='camara'){ delete U.errores.foto; elegirFoto(); return; }
   if(a==='sinfoto'){ U.rec.foto=null; delete U.rec.datos.fotoInfo; guardarYa(); vistaForm(); return; }
   if(a==='cerrarForm'){ cerrarForm(); return; }
   if(a==='anterior'){ guardarYa(); U.paso--; U.errores={}; vistaForm(); return; }
