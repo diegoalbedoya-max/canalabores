@@ -409,14 +409,20 @@ function dibujarDoc(r){
     TIPOS.forEach(function(t,i){ var cx=2+(i%2)*96, cy=50.5+Math.floor(i/2)*7; caja5(cx,cy,d.tipo===t.k);
       if(t.k==='otro'){ txt('Otro ¿cuál?',cx+7,cy+4.4,12,400); lin(cx+31,cy+5,cx+92,cy+5,0.2,'#999'); if(d.tipo==='otro')txt(d.otro,cx+32,cy+4.2,12,700,'#000','left',60); }
       else txt(t.t,cx+7,cy+4.4,12,400,'#000','left',86); });
-    /* Datos + foto */
-    caja(0,73,W,58); lin(148,73,148,131);
-    [['Nombre:',d.nombre],['Identificación:',d.cedula],['Cargo:',d.cargo]].forEach(function(fl,i){ var y=73+i*13; if(i)lin(0,y,148,y);
-      etq10(fl[0],2,y+4.8); txt(fl[1],2,y+11,14,i===0?700:400,'#000','left',144); });
-    lin(0,112,148,112); etq10('Motivo:',2,116.6);
-    var mot=partir(d.motivo,12,400,144); txt(mot[0]||'',2,121.8,12,400,'#000','left',144); if(mot[1])txt(mot.slice(1).join(' '),2,127,12,400,'#000','left',144);
-    if(foto){ imgEn(foto,150,74,40,56,true); g.lineWidth=0.2*PXMM; g.strokeStyle='#999'; g.strokeRect(X(150),Y(74),L(40),L(56)); }
-    else txt('Sin foto',170,104,11,400,'#999','center');
+    /* Datos + foto · opción A (él, 2026-12-10): foto grande y el sello escrito debajo en letra clara */
+    var HB=78, CX=122, DY=20, fi=d.fotoInfo||{}, ph=HB-18;
+    caja(0,73,W,HB); lin(CX,73,CX,73+HB);
+    [['Nombre:',d.nombre],['Identificación:',d.cedula],['Cargo:',d.cargo]].forEach(function(fl,i){ var y=73+i*13; if(i)lin(0,y,CX,y);
+      etq10(fl[0],2,y+4.8); txt(fl[1],2,y+11,14,i===0?700:400,'#000','left',CX-4); });
+    lin(0,112,CX,112); etq10('Motivo:',2,116.6);
+    partir(d.motivo,12,400,CX-4).slice(0,6).forEach(function(l,i){ txt(l,2,121.8+i*5.2,12,400,'#000','left',CX-4); });
+    if(foto){ g.fillStyle='#f2f2f2'; g.fillRect(X(CX+1),Y(74),L(W-CX-2),L(ph)); imgEn(foto,CX+1,74,W-CX-2,ph,false); }
+    else txt('Sin foto',(CX+W)/2,74+ph/2,11,400,'#999','center');
+    lin(CX,74+ph+1,W,74+ph+1,0.2,'#999');
+    if(foto){ txt(fi.t?fhPdf(fi.t):'',CX+3,74+ph+6,11,700,'#000','left',W-CX-5);
+      txt(fi.lat!=null?'Lat '+(+fi.lat).toFixed(5)+', Long '+(+fi.lon).toFixed(5):'Ubicación no disponible',CX+3,74+ph+10.6,9.5,400,'#222','left',W-CX-5);
+      if(fi.lat!=null)txt('Precisión ±'+fi.prec+' m',CX+3,74+ph+14.8,9.5,400,'#222','left',W-CX-5); }
+    g.save(); g.translate(0,L(DY)); /* lo de abajo baja 20 mm */
     /* Fechas, horario, remunera */
     caja(0,133,W,14); lin(78,133,78,147); lin(146,133,146,147);
     etq10('Fecha:',2,137.8); txt(fdPdf(d.desde)+' hasta '+fdPdf(d.hasta),2,144.5,13,400,'#000','left',74);
@@ -431,17 +437,16 @@ function dibujarDoc(r){
     g.fillStyle='#f3f3f3'; g.fillRect(X(0),Y(165),L(W),L(avH)); caja(0,165,W,avH);
     txt('¡AVISO IMPORTANTE! RECUERDE LO SIGUIENTE:',3,170.6,10.5,700);
     av.forEach(function(l,i){ txt(l,3,175.6+i*4.6,10.5,400,'#222'); });
-    /* Firmas */
+    /* Firmas: 3 columnas (empleado, supervisor y VoBo RRHH en blanco) */
     var fy=165+avH+2;
-    caja(0,fy,W,47); lin(96,fy,96,fy+47);
-    [[0,'Firma del Empleado Solicitante',fe,d.nombre,d.cedula?'C.C. '+d.cedula:'',d.firmaEmpT],[96,'Firma del Supervisor y/o líder del proceso',fs,d.supervisor,'Supervisor y/o líder del proceso',d.firmaSupT]].forEach(function(c){
+    caja(0,fy,W,47); lin(64,fy,64,fy+47); lin(128,fy,128,fy+47);
+    [[0,'Firma del Empleado',fe,d.nombre,d.cedula?'C.C. '+d.cedula:'',d.firmaEmpT],[64,'Firma del Supervisor',fs,d.supervisor,'Supervisor y/o líder del proceso',d.firmaSupT],[128,'VoBo RRHH o Nómina',null,'','','']].forEach(function(c){
       var x=c[0]; etq10(c[1],x+3,fy+5);
-      if(c[2])imgEn(c[2],x+13,fy+7,70,21);
-      lin(x+8,fy+29.5,x+88,fy+29.5,0.3,'#222');
-      txt(c[3]||'',x+48,fy+35,12,700,'#000','center',88); txt(c[4],x+48,fy+40,10,400,'#333','center',88);
-      if(c[5])txt('Firmado: '+fhPdf(c[5]),x+48,fy+44.6,8.5,400,'#5f6b64','center',88); });
-    /* VoBo RRHH (en blanco) */
-    var vy=fy+49, vh=256-vy; caja(96,vy,96,vh); etq10('VoBo RRHH o Nómina:',99,vy+5.5); lin(110,vy+vh-3,184,vy+vh-3,0.3,'#222');
+      if(c[2])imgEn(c[2],x+5,fy+7,54,21);
+      lin(x+5,fy+29.5,x+59,fy+29.5,0.3,'#222');
+      txt(c[3]||'',x+32,fy+35,11,700,'#000','center',60); txt(c[4],x+32,fy+40,9,400,'#333','center',60);
+      if(c[5])txt('Firmado: '+fhPdf(c[5]),x+32,fy+44.6,8,400,'#5f6b64','center',60); });
+    g.restore();
     /* Pie */
     lin(0,259,W,259,0.2,'#999');
     var rg=d.reg||d.fotoInfo||null, pie='Registro: '+fhPdf(d.firmaSupT||d.firmaEmpT||r.actualizado||r._local||new Date().toISOString())+
