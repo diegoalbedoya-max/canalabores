@@ -387,61 +387,67 @@ function dibujarDoc(r){
       if(cubrir){ var s=Math.max(bx/iw,by/ih), sw=bx/s, sh=by/s; g.drawImage(img,(iw-sw)/2,(ih-sh)/2,sw,sh,X(x),Y(y),bx,by); }
       else { var s2=Math.min(bx/iw,by/ih), dw=iw*s2, dh=ih*s2; g.drawImage(img,X(x)+(bx-dw)/2,Y(y)+(by-dh)/2,dw,dh); } }
     var W=192;
+    /* Letra grande (2026-12-10, él eligió «Grande · +35 %»): datos 14 pt, etiquetas 10 pt, tipos 12 pt, aviso 10,5 pt. Una hoja carta. */
+    var CB=5; /* casillas de 5 mm */
+    function caja5(x,y,m){ g.lineWidth=0.3*PXMM; g.strokeStyle='#222'; g.strokeRect(X(x),Y(y),L(CB),L(CB));
+      if(m){ g.lineWidth=0.7*PXMM; g.strokeStyle='#000'; g.beginPath(); g.moveTo(X(x+1),Y(y+2.7)); g.lineTo(X(x+2.1),Y(y+4)); g.lineTo(X(x+4.2),Y(y+1)); g.stroke(); } }
+    function etq10(s,x,y){ txt(s,x,y,10,600,'#5f6b64'); }
     /* Encabezado */
-    caja(0,0,W,26,0.5); lin(38,0,38,26); lin(152,0,152,26); lin(152,13,192,13);
+    caja(0,0,W,26,0.5); lin(38,0,38,26); lin(150,0,150,26); lin(150,13,192,13);
     if(logo)imgEn(logo,4,2,30,22);
-    txt('PRODUCCIONES AGRÍCOLAS CAVI S.A.',95,8,11,700,'#000','center');
-    txt('Gestión del Talento Humano',95,13.5,9,400,'#333','center');
-    txt('SOLICITUD DE PERMISO PERSONAL',95,21,13,700,'#000','center');
-    txt('Código',172,5,7.5,400,'#5f6b64','center'); txt('DTH-P3-069',172,10.5,9,700,'#000','center');
-    txt('Versión',172,18,7.5,400,'#5f6b64','center'); txt('2',172,23.5,9,700,'#000','center');
+    txt('PRODUCCIONES AGRÍCOLAS CAVI S.A.',94,8,12.5,700,'#000','center',108);
+    txt('Gestión del Talento Humano',94,14,10.5,400,'#333','center',108);
+    txt('SOLICITUD DE PERMISO PERSONAL',94,22,14.5,700,'#000','center',108);
+    txt('Código',171,5,8.5,400,'#5f6b64','center'); txt('DTH-P3-069',171,11,11,700,'#000','center',40);
+    txt('Versión',171,18,8.5,400,'#5f6b64','center'); txt('2',171,24,11,700,'#000','center');
     /* Fecha y número */
-    caja(0,29,W,9); lin(120,29,120,38);
-    etq('Fecha:',2,34.8); txt(fdPdf(d.fecha),14,34.8,10.5,400);
-    etq('Permiso N.º',122,34.8); txt(r.numero!=null?numTxt(r.numero):'(se asigna al guardar en la base)',140,34.8,r.numero!=null?10.5:8,r.numero!=null?700:400,r.numero!=null?'#000':'#888');
-    /* Tipo de permiso */
-    caja(0,41,W,20); txt('Tipo de permiso',2,45.5,8,700);
-    var cel=[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]];
-    TIPOS.forEach(function(t,i){ var cx=2+cel[i][0]*64, cy=48.5+cel[i][1]*6.5; casilla(cx,cy,d.tipo===t.k);
-      if(t.k==='otro'){ txt('Otro ¿cuál?',cx+6,cy+3.4,9,400); lin(cx+25,cy+4,cx+62,cy+4,0.2,'#999'); if(d.tipo==='otro')txt(d.otro,cx+26,cy+3.2,9.5,700,'#000','left',36); }
-      else txt(t.t,cx+6,cy+3.4,9,400,'#000','left',57); });
+    caja(0,29,W,11); lin(110,29,110,40);
+    etq10('Fecha:',2,36.6); txt(fdPdf(d.fecha),18,36.8,14,400);
+    etq10('Permiso N.º',112,36.6); txt(r.numero!=null?numTxt(r.numero):'(se asigna al guardar)',136,36.8,r.numero!=null?14:10,r.numero!=null?700:400,r.numero!=null?'#000':'#888','left',54);
+    /* Tipo de permiso: 2 columnas × 3 filas */
+    caja(0,42,W,29); txt('Tipo de permiso',2,47.8,11,700);
+    TIPOS.forEach(function(t,i){ var cx=2+(i%2)*96, cy=50.5+Math.floor(i/2)*7; caja5(cx,cy,d.tipo===t.k);
+      if(t.k==='otro'){ txt('Otro ¿cuál?',cx+7,cy+4.4,12,400); lin(cx+31,cy+5,cx+92,cy+5,0.2,'#999'); if(d.tipo==='otro')txt(d.otro,cx+32,cy+4.2,12,700,'#000','left',60); }
+      else txt(t.t,cx+7,cy+4.4,12,400,'#000','left',86); });
     /* Datos + foto */
-    caja(0,64,W,48); lin(150,64,150,112);
-    var filas=[['Nombre:',d.nombre],['Identificación:',d.cedula],['Cargo:',d.cargo]];
-    filas.forEach(function(fl,i){ var y=64+i*12; if(i)lin(0,y,150,y); etq(fl[0],2,y+4.5); txt(fl[1],2,y+10,10.5,i===0?700:400,'#000','left',146); });
-    lin(0,100,150,100); etq('Motivo:',2,103.5);
-    var mot=partir(d.motivo,9,400,120); txt(mot[0]||'',16,103.6,9,400,'#000','left',132); if(mot[1])txt(mot.slice(1).join(' '),2,108.6,9,400,'#000','left',146);
-    if(foto){ imgEn(foto,152,65,38,46,true); g.lineWidth=0.2*PXMM; g.strokeStyle='#999'; g.strokeRect(X(152),Y(65),L(38),L(46)); }
-    else txt('Sin foto',171,89,9,400,'#999','center');
+    caja(0,73,W,58); lin(148,73,148,131);
+    [['Nombre:',d.nombre],['Identificación:',d.cedula],['Cargo:',d.cargo]].forEach(function(fl,i){ var y=73+i*13; if(i)lin(0,y,148,y);
+      etq10(fl[0],2,y+4.8); txt(fl[1],2,y+11,14,i===0?700:400,'#000','left',144); });
+    lin(0,112,148,112); etq10('Motivo:',2,116.6);
+    var mot=partir(d.motivo,12,400,144); txt(mot[0]||'',2,121.8,12,400,'#000','left',144); if(mot[1])txt(mot.slice(1).join(' '),2,127,12,400,'#000','left',144);
+    if(foto){ imgEn(foto,150,74,40,56,true); g.lineWidth=0.2*PXMM; g.strokeStyle='#999'; g.strokeRect(X(150),Y(74),L(40),L(56)); }
+    else txt('Sin foto',170,104,11,400,'#999','center');
     /* Fechas, horario, remunera */
-    caja(0,115,W,12); lin(70,115,70,127); lin(140,115,140,127);
-    etq('Fecha:',2,119); txt(fdPdf(d.desde)+'  hasta  '+fdPdf(d.hasta),2,124.8,10,400,'#000','left',66);
-    etq('Horario:',72,119); txt(d.hDesde||d.hHasta?(d.hDesde||'—')+'  hasta  '+(d.hHasta||'—'):'Día completo',72,124.8,10,400,'#000','left',66);
-    etq('Remunera:',142,119); casilla(142,121.6,d.remunera==='SI'); txt('SI',147,125.1,9.5,700); casilla(158,121.6,d.remunera==='NO'); txt('NO',163,125.1,9.5,700);
+    caja(0,133,W,14); lin(78,133,78,147); lin(146,133,146,147);
+    etq10('Fecha:',2,137.8); txt(fdPdf(d.desde)+' hasta '+fdPdf(d.hasta),2,144.5,13,400,'#000','left',74);
+    etq10('Horario:',80,137.8); txt(d.hDesde||d.hHasta?(d.hDesde||'—')+' hasta '+(d.hHasta||'—'):'Día completo',80,144.5,13,400,'#000','left',64);
+    etq10('Remunera:',148,137.8); caja5(148,140.3,d.remunera==='SI'); txt('SI',154.5,144.5,12,700); caja5(167,140.3,d.remunera==='NO'); txt('NO',173.5,144.5,12,700);
     /* Soporte */
-    caja(0,130,W,12); lin(70,130,70,142);
-    etq('Presentar soporte:',2,134); casilla(2,136.6,d.soporte==='SI'); txt('SI',7,140.1,9.5,700); casilla(20,136.6,d.soporte==='NO'); txt('NO',25,140.1,9.5,700);
-    etq('Tipo:',72,134); txt(d.soporte==='SI'?(d.soporteTipo==='Otro'?d.soporteOtro:d.soporteTipo):'',72,139.8,10,400,'#000','left',118);
+    caja(0,149,W,14); lin(78,149,78,163);
+    etq10('Presentar soporte:',2,153.8); caja5(2,156.3,d.soporte==='SI'); txt('SI',8.5,160.5,12,700); caja5(24,156.3,d.soporte==='NO'); txt('NO',30.5,160.5,12,700);
+    etq10('Tipo:',80,153.8); txt(d.soporte==='SI'?(d.soporteTipo==='Otro'?d.soporteOtro:d.soporteTipo):'',80,160.5,13,400,'#000','left',110);
     /* Aviso */
-    g.fillStyle='#f3f3f3'; g.fillRect(X(0),Y(145),L(W),L(20)); caja(0,145,W,20);
-    txt('¡AVISO IMPORTANTE! RECUERDE LO SIGUIENTE:',3,150,8.5,700);
-    partir(AVISO,8.5,400,186).forEach(function(l,i){ txt(l,3,154.6+i*4,8.5,400,'#222'); });
+    var av=partir(AVISO,10.5,400,186), avH=8+av.length*4.6+2;
+    g.fillStyle='#f3f3f3'; g.fillRect(X(0),Y(165),L(W),L(avH)); caja(0,165,W,avH);
+    txt('¡AVISO IMPORTANTE! RECUERDE LO SIGUIENTE:',3,170.6,10.5,700);
+    av.forEach(function(l,i){ txt(l,3,175.6+i*4.6,10.5,400,'#222'); });
     /* Firmas */
-    caja(0,170,W,52); lin(96,170,96,222);
+    var fy=165+avH+2;
+    caja(0,fy,W,47); lin(96,fy,96,fy+47);
     [[0,'Firma del Empleado Solicitante',fe,d.nombre,d.cedula?'C.C. '+d.cedula:'',d.firmaEmpT],[96,'Firma del Supervisor y/o líder del proceso',fs,d.supervisor,'Supervisor y/o líder del proceso',d.firmaSupT]].forEach(function(c){
-      var x=c[0]; etq(c[1],x+3,174.5);
-      if(c[2])imgEn(c[2],x+13,178,70,26.5);
-      lin(x+10,206,x+86,206,0.3,'#222');
-      txt(c[3]||'',x+48,210.5,9.5,700,'#000','center',84); txt(c[4],x+48,214.5,8,400,'#333','center',84);
-      if(c[5])txt('Firmado: '+fhPdf(c[5]),x+48,218.5,7.5,400,'#5f6b64','center',84); });
+      var x=c[0]; etq10(c[1],x+3,fy+5);
+      if(c[2])imgEn(c[2],x+13,fy+7,70,21);
+      lin(x+8,fy+29.5,x+88,fy+29.5,0.3,'#222');
+      txt(c[3]||'',x+48,fy+35,12,700,'#000','center',88); txt(c[4],x+48,fy+40,10,400,'#333','center',88);
+      if(c[5])txt('Firmado: '+fhPdf(c[5]),x+48,fy+44.6,8.5,400,'#5f6b64','center',88); });
     /* VoBo RRHH (en blanco) */
-    caja(96,225,96,22); etq('VoBo RRHH o Nómina:',99,230); lin(110,242,182,242,0.3,'#222');
+    var vy=fy+49, vh=256-vy; caja(96,vy,96,vh); etq10('VoBo RRHH o Nómina:',99,vy+5.5); lin(110,vy+vh-3,184,vy+vh-3,0.3,'#222');
     /* Pie */
-    lin(0,250,W,250,0.2,'#999');
+    lin(0,259,W,259,0.2,'#999');
     var rg=d.reg||d.fotoInfo||null, pie='Registro: '+fhPdf(d.firmaSupT||d.firmaEmpT||r.actualizado||r._local||new Date().toISOString())+
       (rg&&rg.lat!=null?' · Lat '+(+rg.lat).toFixed(5)+', Long '+(+rg.lon).toFixed(5)+' (±'+rg.prec+' m)':' · Ubicación no disponible');
-    txt(pie,0,254.5,7,400,'#5f6b64','left',120);
-    txt((r.numero!=null?'Permiso N.º '+numTxt(r.numero)+' · ':'')+'Generado con la app Permisos',W,254.5,7,400,'#5f6b64','right',70);
+    txt(pie,0,263.5,8.5,400,'#5f6b64','left',118);
+    txt((r.numero!=null?'Permiso N.º '+numTxt(r.numero)+' · ':'')+'Generado con la app Permisos',W,263.5,8.5,400,'#5f6b64','right',72);
     /* Marca de agua si falta una firma */
     if(!completo(r)){ g.save(); g.translate(DOC_W/2,DOC_H/2); g.rotate(-Math.PI/5); f(72,700); g.fillStyle='rgba(150,160,155,.28)'; g.textAlign='center'; g.fillText('BORRADOR',0,0); g.restore(); }
     return cv;
