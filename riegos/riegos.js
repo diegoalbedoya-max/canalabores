@@ -832,11 +832,22 @@ var GGR=[{p:[1,2],n:'Prioridad 1–2',k:2},{p:[3,4],n:'Prioridad 3–4',k:4},{p:
 function gGc(g){return g.k?gpc(g.k):['#D5DBD6','#1A1F1C'];}
 function gDona(x,S,P){
   var parts=GGR.map(function(g){return {g:g,v:g.k?g.p.reduce(function(a,p){return a+x.seg[p-1];},0):x.sp};}), nz=parts.filter(function(q){return q.v>0;}).length;
-  var c=S/2, w=S*.18, rr=c-3-w/2, C=2*Math.PI*rr, a0=0, o='<svg class="gr-dona" viewBox="0 0 '+S+' '+S+'" width="'+S+'" height="'+S+'" role="img" aria-label="'+esc(x.t)+': '+pct(x.cp,x.tot)+' % con prioridad">';
-  parts.forEach(function(q){ if(!(q.v>0)||!x.tot)return; var f=q.v/x.tot, L=f*C, gc=gGc(q.g), gap=nz>1?2:0;
+  /* 2026-12-10: toda porción lleva su número. Las grandes, dentro del anillo; las pequeñas (menos del 10 %), por fuera con una rayita
+     (antes las pequeñas quedaban sin número). Por eso el dibujo tiene un margen M alrededor. */
+  var M=34, c=S/2, w=S*.18, rr=c-3-w/2, C=2*Math.PI*rr, a0=0, fuera=[], o='<svg class="gr-dona" viewBox="'+(-M)+' '+(-M)+' '+(S+2*M)+' '+(S+2*M)+'" width="'+(S+2*M)+'" height="'+(S+2*M)+'" style="overflow:visible" role="img" aria-label="'+esc(x.t)+': '+pct(x.cp,x.tot)+' % con prioridad">', tx='';
+  parts.forEach(function(q){ if(!(q.v>0)||!x.tot)return; var f=q.v/x.tot, L=f*C, gc=gGc(q.g), gap=nz>1?2:0, m=(a0+f/2)*2*Math.PI-Math.PI/2, lbl=P?Math.max(1,Math.round(f*100))+' %':nf(q.v,0);
     o+='<circle cx="'+c+'" cy="'+c+'" r="'+rr+'" fill="none" stroke="'+gc[0]+'" stroke-width="'+w+'" stroke-dasharray="'+Math.max(L-gap,.6).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-a0*C).toFixed(2)+'" transform="rotate(-90 '+c+' '+c+')"><title>'+esc(x.t)+' · '+q.g.n+': '+nf(q.v,2)+' ha · '+pct(q.v,x.tot)+' %</title></circle>';
-    if(f>=(P?.08:.1)){var m=(a0+f/2)*2*Math.PI-Math.PI/2; o+='<text x="'+(c+rr*Math.cos(m)).toFixed(1)+'" y="'+(c+rr*Math.sin(m)+4).toFixed(1)+'" text-anchor="middle" style="fill:'+gc[1]+';font:800 '+(P?11.5:10.5)+'px var(--f-body)">'+(P?Math.round(f*100)+' %':nf(q.v,0))+'</text>';}
+    if(f>=.1)tx+='<text x="'+(c+rr*Math.cos(m)).toFixed(1)+'" y="'+(c+rr*Math.sin(m)+4).toFixed(1)+'" text-anchor="middle" style="fill:'+gc[1]+';font:800 '+(P?11.5:10.5)+'px var(--f-body)">'+lbl+'</text>';
+    else fuera.push({m:m,lbl:lbl,col:gc[0]});
     a0+=f; });
+  /* números de las porciones pequeñas: a la derecha o izquierda según el lado; si dos quedan muy juntos, se separan */
+  var R1=rr+w/2+1, R2=c+6, lado={};
+  fuera.forEach(function(q){ var dx=Math.cos(q.m), dy=Math.sin(q.m), d=dx>=0?1:-1, y=c+(R2+4)*dy, k=d>0?'d':'i';
+    (lado[k]||[]).forEach(function(py){ if(Math.abs(y-py)<12)y=py+(y>=py?12:-12); }); (lado[k]=lado[k]||[]).push(y);
+    var ex=c+R2*dx, ey=c+R2*dy, lx=ex+d*6;
+    tx+='<polyline points="'+(c+R1*dx).toFixed(1)+','+(c+R1*dy).toFixed(1)+' '+ex.toFixed(1)+','+y.toFixed(1)+' '+lx.toFixed(1)+','+y.toFixed(1)+'" fill="none" stroke="'+q.col+'" stroke-width="1.5"/>'+
+      '<text x="'+(lx+d*2).toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="'+(d>0?'start':'end')+'" style="fill:var(--ink);font:800 '+(P?11.5:10.5)+'px var(--f-body)">'+q.lbl+'</text>'; });
+  o+=tx;
   o+='<text x="'+c+'" y="'+(c+2)+'" text-anchor="middle" style="fill:var(--ink);font:800 '+Math.round(S*(P?.15:.12))+'px var(--f-head)">'+(P?pct(x.cp,x.tot)+' %':nf(x.cp,1))+'</text><text x="'+c+'" y="'+(c+S*.1+4)+'" text-anchor="middle" style="fill:var(--ink-3);font:600 '+(P?11:10)+'px var(--f-body)">'+(P?'con prioridad':'ha con prioridad')+'</text></svg>';
   return {svg:o,parts:parts};
 }
