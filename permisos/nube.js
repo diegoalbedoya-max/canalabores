@@ -80,6 +80,7 @@ function borrar(id){ return uno(id).then(function(r){ if(r&&r.numero!=null){ var
 var APc=null, ocupado=false, otraVez=false, temporizador=null, estadoRed='', nPend=0;
 function avisar(e){ estadoRed=e; try{ if(APc&&APc.estado)APc.estado(e,nPend); }catch(x){} }
 function contar(){ return todos().then(function(l){ nPend=l.filter(function(r){return r._pend;}).length+leer(KBORRAR,[]).length; return nPend; }); }
+function crearUno(cuerpo){ return api('POST',TABLA+'?on_conflict=id&select='+LIGERO,[cuerpo],'resolution=merge-duplicates,return=representation'); }
 function subir(){
   var rech=0;
   var borr=leer(KBORRAR,[]);
@@ -92,7 +93,11 @@ function subir(){
     l.filter(function(r){return r._pend;}).forEach(function(r){ q=q.then(function(){
       var cuerpo={}; CAMPOS.forEach(function(k){ cuerpo[k]=r[k]==null?null:r[k]; });
       var marca=r._local;
-      return api('POST',TABLA+'?on_conflict=id&select='+LIGERO,[cuerpo],'resolution=merge-duplicates,return=representation').then(function(j){
+      /* El que ya tiene número solo se actualiza (PATCH): el «crear o actualizar» gastaba un número del consecutivo en cada guardado (él, 2026-12-10). */
+      var envio=r.numero!=null
+        ? api('PATCH',TABLA+'?id=eq.'+encodeURIComponent(r.id)+'&select='+LIGERO,cuerpo,'return=representation').then(function(j){ return (j&&j.length)?j:crearUno(cuerpo); })
+        : crearUno(cuerpo);
+      return envio.then(function(j){
         var s=(j&&j[0])||{};
         return uno(r.id).then(function(act){ if(!act)return; Object.keys(s).forEach(function(k){ if(k!=='datos'&&k!=='estado')act[k]=s[k]; });
           if(act._local===marca)act._pend=false; return poner(act); });
