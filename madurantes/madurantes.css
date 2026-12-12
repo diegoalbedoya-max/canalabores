@@ -207,3 +207,5 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 .e-aplicada{background:var(--verde);color:#fff}
 .e-aplicada.atr{background:#fff;color:var(--error);border:1.5px solid var(--error)}
 .tj.b-aplicada{border-left-color:var(--verde)}
+/* 12-dic-2026: productos del reporte */
+.prod-rep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 12px;margin:0 0 12px;background:var(--paja-claro);border-radius:12px}

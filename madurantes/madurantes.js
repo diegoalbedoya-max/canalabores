@@ -451,7 +451,7 @@ function menuDescargar(b){ menu(b,
   '<button data-m="png">'+I('img')+'<span><b>Descargar imagen</b><small>La misma hoja en PNG</small></span></button>'+
   '<button data-m="xlsx">'+I('excel')+'<span><b>Descargar Excel</b><small>OSA con las columnas de madurante al final</small></span></button>'+
   '<p>PDF e imagen usan los filtros y parámetros que tiene en pantalla. El Excel trae todas las suertes de la zona elegida del OSA.</p>',
-  function(m){ if(m==='xlsx')descargarExcel(); else vistaPrevia(m); }); }
+  function(m){ if(m==='xlsx')descargarExcel(); else { PROD={tri:true,flu:false,boro:false}; vistaPrevia(m); } }); }
 function menuMas(b){ var ed=puede(); menu(b,
   '<button data-m="dosis">'+I('tabla')+'<span><b>Tabla de dosis</b><small>Dosis por variedad'+(ed?' (editar)':'')+'</small></span></button>'+
   (ed?'<button data-m="excel">'+I('subir')+'<span><b>Cargar Excel de TCH</b><small>Lote, TCH presupuestado y renovación (X)</small></span></button>':'')+
@@ -465,6 +465,9 @@ function toast(m,accion,fn){ if(tst)tst.remove(); tst=document.createElement('di
 
 /* ---------------- Reporte (PDF / imagen) ---------------- */
 var PW=2200, PH=1700, MM=PW/279;
+var PROD={tri:true,flu:false,boro:false}, RCU=null;
+function rcUsar(){ return RC.filter(function(c){ return (PROD.tri||!/^Trinex/.test(c[0]))&&(PROD.flu||!/^Fluaz/.test(c[0]))&&(PROD.boro||!/^Boro/.test(c[0])); }); }
+function prodTxt(t,largo){ var p=[]; if(PROD.tri)p.push(largo?'Trinexapac '+nf(t.ts,0)+' L seca / '+nf(t.th,0)+' L húmeda':'Trinex. '+nf(t.ts,0)+' L S · '+nf(t.th,0)+' L H'); if(PROD.flu)p.push(largo?'Fluazifop '+nf(t.fs,0)+' / '+nf(t.fh,0)+' L':'Fluaz. '+nf(t.fs,0)+' L S · '+nf(t.fh,0)+' L H'); if(PROD.boro)p.push('Boro '+nf(t.b,0)+' kg'); return p; }
 function lista(){ return VIS.filter(function(o){return !o.excluida;}).slice().sort(function(a,b){ return (a.fMad==null)-(b.fMad==null)||(a.fMad-b.fMad)||a.i-b.i; }); }
 function filtrosTxt(){ var f=[]; if(U.hda)f.push('Hacienda '+((R.filas.filter(function(o){return o.hda===U.hda;})[0]||{}).hdaCorta||U.hda)); if(U.planta)f.push('Planta '+U.planta); if(U.mes)f.push('Mes '+mesTxt(U.mes)); if(U.est!=='todos')f.push('Estado '+({urgvenc:'vencido y urgente',sindosis:'sin dosis'}[U.est]||U.est)); if(U.q)f.push('Búsqueda «'+U.q+'»'); return f.length?f.join('; '):'ninguno'; }
 var RC=[['Hacienda',22,'l',function(o){return o.hdaCorta;}],['Lote',12,'l',function(o){return String(o.lote);}],['Suerte',16,'l',function(o){return String(o.suerte||'');}],['Área',11,'r',function(o){return nf(o.area,2);}],
@@ -472,6 +475,7 @@ var RC=[['Hacienda',22,'l',function(o){return o.hdaCorta;}],['Lote',12,'l',funct
   ['TCH',10,'r',function(o){return nf(o.tch,0);}],['Trinex. S',13,'r',function(o){return nf(o.ts,1);}],['Trinex. H',13,'r',function(o){return nf(o.th,1);}],['Fluaz. S',12,'r',function(o){return nf(o.fs,1);}],['Fluaz. H',12,'r',function(o){return nf(o.fh,1);}],
   ['Boro g/ha',13,'r',function(o){return o.b==null?'—':nf(o.b,0);}],['F. madurante',19,'r',function(o){return fdn(o.fMad);},1],['Estado',25,'l',function(o){return estTxt(o);}]];
 function paginas(){
+  RCU=rcUsar();
   var l=lista(), cfg=R.cfg, t=totales(l), filas=[], grupos={}, orden=[];
   l.forEach(function(o){ var k=mesKey(o)||'sin'; if(!grupos[k]){ grupos[k]=[]; orden.push(k); } grupos[k].push(o); });
   orden.forEach(function(k){ filas.push({sub:k,t:totales(grupos[k])}); grupos[k].forEach(function(o){ filas.push({o:o}); }); });
@@ -480,7 +484,7 @@ function paginas(){
   var cortes=[]; while(i<filas.length){ var c=n===0?porPag1:porPag; cortes.push(filas.slice(i,i+c)); i+=c; n++; } if(!cortes.length)cortes.push([]);
   var total=cortes.length+1;
   cortes.forEach(function(fs,p){ pags.push(dibujar(function(x){ encabezado(x,p+1,total,logo,cfg); var y=24*MM;
-    if(p===0){ caja(x,y,9,'Plantillas: cosecha a '+nf(cfg.plantilla,1).replace(',0','')+' meses · Socas: cosecha a '+nf(cfg.soca,1).replace(',0','')+' meses · Madurante: '+cfg.semanas+' semanas antes ('+nf(cfg.semanas*M.MES/4,1)+' días) · Año: '+cfg.anio+' · Filtros: '+filtrosTxt()+' · Renovación excluida');
+    if(p===0){ caja(x,y,9,'Plantillas: cosecha a '+nf(cfg.plantilla,1).replace(',0','')+' meses · Socas: cosecha a '+nf(cfg.soca,1).replace(',0','')+' meses · Madurante: '+cfg.semanas+' semanas antes ('+nf(cfg.semanas*M.MES/4,1)+' días) · Año: '+cfg.anio+' · Filtros: '+filtrosTxt()+' · Productos: '+([PROD.tri?'Trinexapac':'',PROD.flu?'Fluazifop':'',PROD.boro?'Boro':''].filter(Boolean).join(', ')||'ninguno')+' · Renovación excluida');
       y+=11*MM; resumen(x,y,t); y+=17*MM; }
     tablaRep(x,y,fs); pie(x,t); })); });
   pags.push(dibujar(function(x){ encabezado(x,total,total,logo,cfg); totalesMes(x,orden,grupos,t); pie(x,t); }));
@@ -496,21 +500,21 @@ function encabezado(x,p,n,logo,cfg){ var W=259*MM;
   if(NB.prueba)txt(x,'DATOS DE PRUEBA',W,16*MM,22,700,'#b3261e','right');
   x.fillStyle='#13692a'; x.fillRect(0,19*MM,W,0.8*MM); }
 function caja(x,y,h,s){ x.fillStyle='#f4f6f4'; x.fillRect(0,y,259*MM,h*MM); x.font='400 23px Roboto,Arial,sans-serif'; txt(x,corta(x,s,255*MM),2*MM,y+h*MM/2,23,400,'#111813'); }
-function resumen(x,y,t){ var W=259*MM/4, it=[[nf(t.n)+' suertes','a madurar'],[nf(t.ha,1)+' ha','área'],['Trinex. '+nf(t.ts,0)+' L S · '+nf(t.th,0)+' L H','Fluazifop '+nf(t.fs,0)+' L S · '+nf(t.fh,0)+' L H · Boro '+nf(t.b,0)+' kg'],[nf(t.ep,1)+' m','edad cosecha ponderada']];
+function resumen(x,y,t){ var W=259*MM/4, it=[[nf(t.n)+' suertes','a madurar'],[nf(t.ha,1)+' ha','área'],(function(){ var p=prodTxt(t,false); return p.length?[p[0],p.slice(1).join(' · ')||'litros por aplicar']:['Sin productos','solo fechas']; })(),[nf(t.ep,1)+' m','edad cosecha ponderada']];
   it.forEach(function(v,i){ x.strokeStyle='#d5dbd7'; x.lineWidth=2; x.strokeRect(i*W+2,y,W-4,14*MM); x.font='700 32px Roboto,Arial,sans-serif'; txt(x,corta(x,v[0],W-20),i*W+W/2,y+5.5*MM,i===2?28:34,700,'#0b3d18','center'); x.font='400 21px Roboto,Arial,sans-serif'; txt(x,corta(x,v[1],W-20),i*W+W/2,y+10.5*MM,21,400,'#45514a','center'); }); }
-function tablaRep(x,y,fs){ var tot=RC.reduce(function(s,c){return s+c[1];},0), k=259*MM/tot, rh=5*MM, cx=[], acc=0; RC.forEach(function(c){ cx.push(acc); acc+=c[1]*k; });
+function tablaRep(x,y,fs){ var RC=RCU||rcUsar(), tot=RC.reduce(function(s,c){return s+c[1];},0), k=259*MM/tot, rh=5*MM, cx=[], acc=0; RC.forEach(function(c){ cx.push(acc); acc+=c[1]*k; });
   x.fillStyle='#0b3d18'; x.fillRect(0,y,259*MM,rh*1.2); RC.forEach(function(c,i){ txt(x,c[0],c[2]==='r'?cx[i]+c[1]*k-6:cx[i]+6,y+rh*0.6,20,700,'#fff',c[2]==='r'?'right':'left'); }); y+=rh*1.2;
   fs.forEach(function(f,j){ if(f.sub){ x.fillStyle='#e3f4e6'; x.fillRect(0,y,259*MM,rh); var t=f.t;
-      x.font='700 20px Roboto,Arial,sans-serif'; txt(x,corta(x,mesTxt(f.sub==='sin'?'':f.sub,1)+' · '+t.n+(t.n===1?' suerte · ':' suertes · ')+nf(t.ha,1)+' ha · Trinexapac '+nf(t.ts,0)+' L seca / '+nf(t.th,0)+' L húmeda · Fluazifop '+nf(t.fs,0)+' / '+nf(t.fh,0)+' L · Boro '+nf(t.b,0)+' kg',255*MM),6,y+rh/2,20,700,'#0b3d18'); y+=rh; return; }
+      x.font='700 20px Roboto,Arial,sans-serif'; txt(x,corta(x,mesTxt(f.sub==='sin'?'':f.sub,1)+' · '+t.n+(t.n===1?' suerte · ':' suertes · ')+nf(t.ha,1)+' ha'+prodTxt(t,true).map(function(s){return ' · '+s;}).join(''),255*MM),6,y+rh/2,20,700,'#0b3d18'); y+=rh; return; }
     if(j%2){ x.fillStyle='#f4f6f4'; x.fillRect(0,y,259*MM,rh); }
     RC.forEach(function(c,i){ var s=c[3](f.o), w=c[1]*k-12; x.font=(c[4]?700:400)+' 20px Roboto,Arial,sans-serif'; txt(x,corta(x,s,w),c[2]==='r'?cx[i]+c[1]*k-6:cx[i]+6,y+rh/2,20,c[4]?700:400,'#111813',c[2]==='r'?'right':'left'); });
     x.fillStyle='#d5dbd7'; x.fillRect(0,y+rh-1,259*MM,1); y+=rh; }); }
-function totalesMes(x,orden,grupos,t){ var y=24*MM, cols=[['Mes de aplicación',40],['Suertes',18],['ha',22],['Trinex. seca (L)',28],['Trinex. húmeda (L)',30],['Fluaz. seca (L)',27],['Fluaz. húmeda (L)',29],['Boro (kg)',22]], k=MM, cx=[], acc=0;
+function totalesMes(x,orden,grupos,t){ var y=24*MM, CT=[['Mes de aplicación',40,''],['Suertes',18,''],['ha',22,''],['Trinex. seca (L)',28,'tri'],['Trinex. húmeda (L)',30,'tri'],['Fluaz. seca (L)',27,'flu'],['Fluaz. húmeda (L)',29,'flu'],['Boro (kg)',22,'boro']], usa=CT.map(function(c){ return !c[2]||PROD[c[2]]; }), cols=CT.filter(function(c,i){ return usa[i]; }), k=MM, cx=[], acc=0;
   txt(x,'Totales por mes de aplicación',0,y+3*MM,32,700,'#0b3d18'); y+=8*MM; cols.forEach(function(c){ cx.push(acc); acc+=c[1]*k; });
   x.fillStyle='#0b3d18'; x.fillRect(0,y,acc,6*MM); cols.forEach(function(c,i){ txt(x,c[0],i?cx[i]+c[1]*k-6:cx[i]+6,y+3*MM,20,700,'#fff',i?'right':'left'); }); y+=6*MM;
   var filas=orden.map(function(m){ var tt=totales(grupos[m]); return [mesTxt(m==='sin'?'':m,1),tt]; }); filas.push(['Total',t]);
   var mx=Math.max.apply(null,filas.slice(0,-1).map(function(f){return f[1].ha;}).concat([1]));
-  filas.forEach(function(f,j){ var tt=f[1], last=j===filas.length-1, v=[f[0],nf(tt.n),nf(tt.ha,1),nf(tt.ts,0),nf(tt.th,0),nf(tt.fs,0),nf(tt.fh,0),nf(tt.b,1)];
+  filas.forEach(function(f,j){ var tt=f[1], last=j===filas.length-1, v=[f[0],nf(tt.n),nf(tt.ha,1),nf(tt.ts,0),nf(tt.th,0),nf(tt.fs,0),nf(tt.fh,0),nf(tt.b,1)].filter(function(s,i){ return usa[i]; });
     if(last){ x.fillStyle='#e3f4e6'; x.fillRect(0,y,acc,6*MM); } else if(j%2){ x.fillStyle='#f4f6f4'; x.fillRect(0,y,acc,6*MM); }
     v.forEach(function(s,i){ txt(x,s,i?cx[i]+cols[i][1]*k-6:cx[i]+6,y+3*MM,22,last?700:400,'#111813',i?'right':'left'); });
     if(!last){ var bx=acc+8*MM, bw=(259*MM-bx-28*MM)*tt.ha/mx; x.fillStyle='#1f9a3a'; x.fillRect(bx,y+1*MM,Math.max(2,bw),4*MM); txt(x,nf(tt.ha,1)+' ha',bx+bw+8,y+3*MM,20,400,'#45514a'); }
@@ -541,8 +545,12 @@ function vistaPrevia(fmt){
   if(!lista().length){ toast('No hay suertes para el reporte con estos filtros.'); return; }
   var pags=paginas(), v=velo('',true);
   v.querySelector('.hoja').classList.add('prev');
-  v.querySelector('.hoja').innerHTML=cab('Vista previa del reporte',pags.length+' páginas · hoja carta horizontal')+pags.map(function(c,i){ return '<img alt="Página '+(i+1)+'" src="'+c.toDataURL('image/jpeg',0.7)+'">'; }).join('')+
+  /* 12-dic-2026 (él): «para el informe pregúntame con qué productos; normalmente solo va con el Trinexapac» */
+  var chk=function(k,t){ return '<label class="sw"><input type="checkbox" data-prod="'+k+'"'+(PROD[k]?' checked':'')+'> '+t+'</label>'; };
+  v.querySelector('.hoja').innerHTML=cab('Vista previa del reporte',pags.length+' páginas · hoja carta horizontal')+
+    '<div class="prod-rep"><b>¿Con qué productos sale el reporte?</b>'+chk('tri','Trinexapac')+chk('flu','Fluazifop')+chk('boro','Boro')+'</div>'+pags.map(function(c,i){ return '<img alt="Página '+(i+1)+'" src="'+c.toDataURL('image/jpeg',0.7)+'">'; }).join('')+
     '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;background:var(--superficie);padding:8px 0"><button class="btn" data-cerrar>Volver</button><button class="btn'+(fmt==='png'?' pri':'')+'" data-f="png">'+I('img')+' Descargar imagen'+(pags.length>1?' ('+pags.length+')':'')+'</button><button class="btn'+(fmt==='pdf'?' pri':'')+'" data-f="pdf">'+I('pdf')+' Descargar PDF</button></div>';
+  v.addEventListener('change',function(ev){ var c=ev.target.closest('[data-prod]'); if(!c)return; PROD[c.getAttribute('data-prod')]=c.checked; var y=v.querySelector('.hoja').scrollTop; v.remove(); vistaPrevia(fmt); var n=document.querySelector('.velo .hoja'); if(n)n.scrollTop=y; });
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-f]'); if(!b)return;
     if(b.getAttribute('data-f')==='pdf'){ Promise.all(pags.map(cvJpeg)).then(function(im){ bajar(pdfArmar(im,'Programación de madurante '+R.cfg.anio),nombreBase('Madurante')+'.pdf'); toast('PDF descargado'); }); }
     else { var i=0; (function sig(){ if(i>=pags.length){ toast(pags.length>1?pags.length+' imágenes descargadas':'Imagen descargada'); return; } var k=i++; pags[k].toBlob(function(bl){ bajar(bl,nombreBase('Madurante')+(pags.length>1?'_p'+(k+1):'')+'.png'); setTimeout(sig,400); },'image/png'); })(); } }); }
