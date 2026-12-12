@@ -48,11 +48,11 @@ function dosisL(tch,cc){ return (tch>0&&cc!=null&&cc!==''&&!isNaN(num(cc)))?tch*
 /* Filas calculadas a partir del estado E de la base: {osa, cosechas, edits, ppto27, mad, config} */
 function calcular(E,hoy){
   hoy=hoy==null?hoySerial():hoy;
-  var cfg=config(E&&E.config), filas=[], norte={};
+  var cfg=config(E&&E.config), filas=[], norte={}, zona={};
   if(!E||!E.osa||!E.osa.cols)return {cfg:cfg,filas:filas,hoy:hoy};
   var cols=E.osa.cols.map(function(h){ return RENAME[h]||h; }), idx={}; cols.forEach(function(h,i){ if(idx[h]==null)idx[h]=i; });
   function val(r,h){ var i=idx[h]; return i==null?null:r[i]; }
-  E.osa.rows.forEach(function(r){ if(String(val(r,'Mayordomía')||'').trim()==='Zona Norte')norte[val(r,'Hda')]=1; });
+  E.osa.rows.forEach(function(r){ var z=String(val(r,'Mayordomía')||'').trim(); if(z==='Zona Norte')norte[val(r,'Hda')]=1; if(z&&!zona[val(r,'Hda')])zona[val(r,'Hda')]=z; });
   E.osa.rows.forEach(function(r,i){
     var hda=val(r,'Hda'), lote=val(r,'Lote'), k=keyOf(hda,lote), ed=(E.edits||{})[k]||{}, v={};
     ['Hda','Sector','Lote','Suerte Ing.','Area','Variedad','Numero Cortes','Fecha Ult. Cosecha','Fecha Siembra','Z. Agro'].forEach(function(h){ v[h]=val(r,h); });
@@ -71,7 +71,7 @@ function calcular(E,hoy){
     var fEst=isNaN(fuc)?NaN:fuc+meses*MES;
     var fMad=isNaN(fEst)?NaN:fEst-cfg.semanas*(MES/4);
     var d=buscarDosis(cfg,v['Variedad']), area=num(v['Area']);
-    var o={k:k,i:i,norte:!!norte[hda],hda:hda,hdaCorta:String(hda||'').replace(/^\d+\s+/,'').replace(/\s*\(.*\)\s*$/,''),
+    var o={k:k,i:i,norte:!!norte[hda],zona:zona[hda]||'',hda:hda,hdaCorta:String(hda||'').replace(/^\d+\s+/,'').replace(/\s*\(.*\)\s*$/,''),
       sector:v['Sector'],lote:lote,suerte:v['Suerte Ing.'],area:isNaN(area)?0:area,variedad:v['Variedad'],cortes:cortes,
       plantilla:cortes===0,fuc:isNaN(fuc)?null:fuc,cosApp:cosApp,edad:isNaN(edad)?null:edad,
       tch:isNaN(tch)?null:tch,fuenteTch:fuenteTch,ppto27:p27,renov:renov,renovOSA:renovOSA,pend:!!m.pend,

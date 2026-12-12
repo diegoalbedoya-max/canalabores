@@ -1,5 +1,5 @@
 /* Madurantes CAVI · pantalla (app independiente, creada 2026-12-12). Diseño: DISENO.md. Cálculos: motor.js. Base: nube.js.
-   Qué hace: con el OSA vigente del Inventario (Zona Norte) calcula por suerte la fecha de cosecha estimada, la fecha de madurante
+   Qué hace: con el OSA vigente del Inventario (Zona Norte, Zona Sur o ambas) calcula por suerte la fecha de cosecha estimada, la fecha de madurante
    y las dosis (Trinexapac, Fluazifop, seca y húmeda; Boro), permite digitar o cargar de Excel el TCH presupuestado y la renovación,
    y descarga el reporte en PDF o imagen y el OSA con las columnas nuevas en Excel. */
 (function(){
@@ -33,13 +33,19 @@ function I(n,c){ var P={
 
 /* ---------------- Estado ---------------- */
 var E=null, R={cfg:M.config(null),filas:[]}, VIS=[], ABIERTO=false, cfgTimer=null, ultimaCarga=null;
-var U=Object.assign({q:'',hda:'',mes:'',est:'todos',ocultarRen:true,orden:'fMad',desc:false,parAbierto:false,parLocal:null,sel:null},leer(KU,{}));
+var U=Object.assign({zona:'norte',q:'',hda:'',mes:'',est:'todos',ocultarRen:true,orden:'fMad',desc:false,parAbierto:false,parLocal:null,sel:null},leer(KU,{}));
 U.sel=null; U.parAbierto=false;
-function guardarU(){ escribir(KU,{q:U.q,hda:U.hda,mes:U.mes,est:U.est,ocultarRen:U.ocultarRen,orden:U.orden,desc:U.desc,parLocal:U.parLocal}); }
+function guardarU(){ escribir(KU,{zona:U.zona,q:U.q,hda:U.hda,mes:U.mes,est:U.est,ocultarRen:U.ocultarRen,orden:U.orden,desc:U.desc,parLocal:U.parLocal}); }
 /* Parámetros: los del jefe se guardan en la base (predeterminados de todos); los demás solo cambian su vista */
 function cfgEfectiva(){ var c=M.config(E&&E.config); if(!puede()&&U.parLocal)['plantilla','soca','semanas','anio'].forEach(function(k){ if(U.parLocal[k]!=null)c[k]=U.parLocal[k]; }); return c; }
-function recalcular(){ E=NB.estado(); var e2=E?Object.assign({},E,{config:cfgEfectiva()}):null; R=M.calcular(e2); filtrar(); }
-function enAnio(o){ return o.norte&&o.anio===R.cfg.anio; }
+function recalcular(){ E=NB.estado(); var e2=E?Object.assign({},E,{config:cfgEfectiva()}):null; R=M.calcular(e2); zonaOk(); filtrar(); }
+/* Zonas (12-dic-2026, él: «como jefe de zona norte y dueño de la app puedo ver todas las suertes de las dos zonas»). Lo que cada usuario ve lo limita la base (RLS por alcance). */
+function zonasHay(){ var z={}; (R&&R.filas||[]).forEach(function(o){ if(o.zona)z[o.zona]=1; }); return z; }
+function zonaOk(){ var z=zonasHay(); if(U.zona==='sur'&&!z['Zona Sur'])U.zona='norte'; if(U.zona==='norte'&&!z['Zona Norte']&&z['Zona Sur'])U.zona='sur'; }
+function enZona(o){ if(U.zona==='todas')return true; return o.zona===(U.zona==='sur'?'Zona Sur':'Zona Norte'); }
+function zonaTxt(){ return U.zona==='todas'?'Zonas Norte y Sur':U.zona==='sur'?'Zona Sur':'Zona Norte'; }
+function zonaArch(){ return U.zona==='todas'?'ZonasNorteSur':U.zona==='sur'?'ZonaSur':'ZonaNorte'; }
+function enAnio(o){ return enZona(o)&&o.anio===R.cfg.anio; }
 function grupoEst(o){ return o.estado==='semana'||o.estado==='urgente'?'urgente':o.estado; }
 function mesKey(o){ if(o.fMad==null)return ''; var d=M.fechaDe(o.fMad); return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2); }
 function mesTxt(k,largo){ if(!k)return '—'; var p=k.split('-'); return (largo?MESESL:MESES)[+p[1]-1]+' '+p[0]; }
@@ -109,7 +115,7 @@ function render(){
   var h='';
   /* Barra superior */
   h+='<header class="top"><button class="ib" data-a="menu" aria-label="Volver al menú">'+I('menu')+'<span class="solo-c">Menú</span></button><img class="logo" src="logo-cavi.png" alt="">'+
-    '<h1>Madurantes <small class="solo-c">· Zona Norte</small></h1>'+
+    '<h1>Madurantes <small class="solo-c">· '+zonaTxt()+'</small></h1>'+
     '<button class="red" data-a="red" id="red"></button>'+
     '<button class="ib solo-desk" data-a="descargar" aria-label="Descargar">'+I('bajar')+'<span class="solo-c">Descargar</span></button>'+
     '<button class="ib" data-a="mas" aria-label="Más opciones">'+I('mas')+'</button></header>';
@@ -132,7 +138,7 @@ function render(){
   if(st==='error')h+='<div class="banda err">'+I('alerta')+'<span>No se pudo leer la base de datos. Se muestran los datos guardados.</span><button class="lnk" data-a="sync">Reintentar</button></div>';
   if(!E){ h+=st==='sin señal'?vacio('No hay datos guardados en este equipo','Conéctese una vez a internet para descargar el OSA.','sync','Reintentar'):vacio('Leyendo el OSA vigente…','',null); h+='</main>'; app.innerHTML=h; pintarRed(); return; }
   if(!E.osa){ h+=vacio('Todavía no hay un OSA cargado','El OSA se carga desde la app Inventario.','inventario','Ir a Inventario')+'</main>'; app.innerHTML=h; pintarRed(); return; }
-  h+='<div class="hola"><span>'+(me?'Hola, '+esc(me.nombre):'')+'</span><span>'+I('tabla','s')+' OSA '+esc(fechaOsa())+' · '+nf(R.filas.filter(function(o){return o.norte;}).length)+' suertes de Zona Norte</span></div>';
+  h+='<div class="hola"><span>'+(me?'Hola, '+esc(me.nombre):'')+'</span><span>'+I('tabla','s')+' OSA '+esc(fechaOsa())+' · '+nf(R.filas.filter(enZona).length)+' suertes de '+zonaTxt()+'</span></div>';
   /* KPI */
   var tk=filtrado?t:tb, suf=filtrado?' (filtrado)':'';
   h+='<section class="kpis">'+
@@ -148,6 +154,7 @@ function render(){
   if(tb.sinD)h+='<div class="banda aviso">'+I('alerta')+'<span>'+tb.sinD+' suertes sin dosis: '+(tb.sinT?tb.sinT+' sin TCH presupuestado':'')+(tb.sinT&&tb.sinV?', ':'')+(tb.sinV?tb.sinV+' por variedad sin tabla':'')+'.</span><button class="lnk" data-a="versindosis">'+(U.est==='sindosis'?'Ver todas las suertes':'Ver estas suertes')+'</button>'+(ed&&tb.sinV?'<button class="lnk" data-a="dosis">Agregar variedades a la tabla de dosis</button>':'')+'</div>';
   /* Filtros */
   h+='<section class="fil"><input type="search" id="f-q" placeholder="Buscar lote, suerte o variedad" value="'+esc(U.q)+'" aria-label="Buscar">'+
+    (Object.keys(zonasHay()).length>1?'<select id="f-zona" aria-label="Zona">'+[['norte','Zona Norte'],['sur','Zona Sur'],['todas','Todas las zonas']].map(function(x){return '<option value="'+x[0]+'"'+(U.zona===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>':'')+
     '<select id="f-hda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(k){return '<option value="'+esc(k)+'"'+(U.hda===k?' selected':'')+'>'+esc(hdas[k])+'</option>';}).join('')+'</select>'+
     '<select id="f-mes" aria-label="Mes de madurante"><option value="">Todos los meses</option>'+mk.map(function(k){return '<option value="'+k+'"'+(U.mes===k?' selected':'')+'>'+mesTxt(k)+'</option>';}).join('')+'</select>'+
     '<span class="seg" role="group" aria-label="Estado">'+[['todos','Todos'],['vencido','Vencido'],['urgente','Urgente'],['proximo','Próximo'],['programado','Programado']].map(function(x){ return '<button data-est="'+x[0]+'" aria-pressed="'+(U.est===x[0]||(x[0]==='todos'&&(U.est==='urgvenc'||U.est==='sindosis')&&false))+'">'+x[1]+(x[0]!=='todos'?' '+cuentas[x[0]]:'')+'</button>'; }).join('')+'</span>'+
@@ -198,7 +205,7 @@ var tq=null;
 app.addEventListener('input',function(ev){ var t=ev.target;
   if(t.id==='f-q'){ U.q=t.value; clearTimeout(tq); tq=setTimeout(function(){ filtrar(); guardarU(); render(); },250); } });
 app.addEventListener('change',function(ev){ var t=ev.target;
-  if(t.id==='f-hda'){ U.hda=t.value; } else if(t.id==='f-mes'){ U.mes=t.value; } else if(t.id==='f-ren'){ U.ocultarRen=t.checked; }
+  if(t.id==='f-zona'){ U.zona=t.value; U.hda=''; U.mes=''; } else if(t.id==='f-hda'){ U.hda=t.value; } else if(t.id==='f-mes'){ U.mes=t.value; } else if(t.id==='f-ren'){ U.ocultarRen=t.checked; }
   else if(t.getAttribute('data-pi')){ var k=t.getAttribute('data-pi'), v=M.num(t.value); var lim={plantilla:[6,24],soca:[6,24],semanas:[1,20]}[k]; if(lim&&(isNaN(v)||v<lim[0]||v>lim[1])){ toast('Escriba un número entre '+lim[0]+' y '+lim[1]+'.'); render(); return; } if(!isNaN(v))ponerPar(k,v); else render(); return; }
   else if(t.getAttribute('data-tch')){ guardarTch(t.getAttribute('data-tch'),t.value); return; }
   else if(t.getAttribute('data-ren')){ guardarRen(t.getAttribute('data-ren'),t.checked); return; }
@@ -236,7 +243,7 @@ function ponerPar(k,v,sinPintar){
   if(puede()){ var c=M.config(E&&E.config); c[k]=v; if(E)E.config=c; clearTimeout(cfgTimer); var cc=c; cfgTimer=setTimeout(function(){ NB.guardarConfig(cc); },700); }
   else { U.parLocal=Object.assign({},U.parLocal||{}); U.parLocal[k]=v; guardarU(); }
   if(sinPintar)return; recalcularLocal(); render(); avisoVivo('Recalculado: '+VIS.length+' suertes'); }
-function recalcularLocal(){ var e2=E?Object.assign({},E,{config:cfgEfectiva()}):null; R=M.calcular(e2); filtrar(); }
+function recalcularLocal(){ var e2=E?Object.assign({},E,{config:cfgEfectiva()}):null; R=M.calcular(e2); zonaOk(); filtrar(); }
 function avisoVivo(m){ var x=document.getElementById('vivo'); if(!x){ x=document.createElement('div'); x.id='vivo'; x.className='sr'; x.setAttribute('aria-live','polite'); document.body.appendChild(x); } x.textContent=m; }
 function filaDe(k){ return R.filas.filter(function(o){return o.k===k;})[0]; }
 function datosMad(k){ var m=(E&&E.mad&&E.mad[k])||{}; return {tch:m.tch==null?null:m.tch,renov:!!m.renov}; }
@@ -292,7 +299,7 @@ function htmlDetalle(o){
 function tablaDosis(agregar){
   var ed=puede(), cfg=M.config(E&&E.config), l=cfg.dosis.map(function(x){return Object.assign({},x);});
   if(agregar&&ed&&!M.buscarDosis({dosis:l},agregar))l.push({v:agregar,ts:null,th:null,fs:null,fh:null,b:null});
-  var cuenta={}; R.filas.forEach(function(o){ if(o.norte&&!o.renovOSA){ var n=M.nvar(o.variedad); cuenta[n]=(cuenta[n]||0)+1; } });
+  var cuenta={}; R.filas.forEach(function(o){ if(enZona(o)&&!o.renovOSA){ var n=M.nvar(o.variedad); cuenta[n]=(cuenta[n]||0)+1; } });
   var faltan=Object.keys(cuenta).filter(function(n){ return !l.some(function(x){return M.nvar(x.v)===n;}); });
   var v=velo('',true);
   function campo(i,k){ var x=l[i][k]; return ed?'<input data-i="'+i+'" data-k="'+k+'" inputmode="decimal" value="'+(x==null?'ND':esc(String(x).replace('.',',')))+'" aria-label="'+k+'">':(x==null?'ND':nf(x,1).replace(',0','')); }
@@ -366,12 +373,12 @@ function leerTch(hojas){
       return {hoja:hojas[s].nombre,filas:filas,conRen:ir>=0}; } }
   throw new Error('No se encontró la columna «Lote».'); }
 function planCarga(lt,reemplazarApp){
-  var norte=R.filas.filter(function(o){return o.norte;}), porLote={};
+  var norte=R.filas.filter(enZona), porLote={};
   norte.forEach(function(o){ var n=M.nlote(o.lote); (porLote[n]=porLote[n]||[]).push(o); });
   var p={enc:[],no:[],cambios:[],igual:[],ren:0,app:0,malos:[]};
   lt.filas.forEach(function(f){ var c=porLote[M.nlote(f.lote)]||[];
     if(c.length>1&&f.hda){ var hn=norm(f.hda); c=c.filter(function(o){ return norm(o.hda).indexOf(hn)>=0||hn.indexOf(norm(o.hdaCorta))>=0; }); }
-    if(c.length!==1){ p.no.push({lote:f.lote,por:c.length>1?'Hay '+c.length+' suertes con ese lote (agregue la columna Hacienda)':'No está en el OSA vigente de Zona Norte'}); return; }
+    if(c.length!==1){ p.no.push({lote:f.lote,por:c.length>1?'Hay '+c.length+' suertes con ese lote (agregue la columna Hacienda)':'No está en el OSA vigente de '+zonaTxt()}); return; }
     var o=c[0], d=datosMad(o.k), nd={tch:d.tch,renov:d.renov}, tchTxt=f.tch==null?'':String(f.tch).trim(), n=M.num(tchTxt);
     p.enc.push(o.k);
     if(tchTxt!==''){ if(isNaN(n)||n<0||n>400)p.malos.push({lote:f.lote,v:tchTxt}); else if(d.tch!=null&&o.fuenteTch==='app'&&!reemplazarApp&&d.tch!==n){ p.app++; } else nd.tch=n; }
@@ -425,7 +432,7 @@ function menuDescargar(b){ menu(b,
   '<button data-m="pdf">'+I('pdf')+'<span><b>Descargar PDF</b><small>Reporte de programación, hoja carta horizontal</small></span></button>'+
   '<button data-m="png">'+I('img')+'<span><b>Descargar imagen</b><small>La misma hoja en PNG</small></span></button>'+
   '<button data-m="xlsx">'+I('excel')+'<span><b>Descargar Excel</b><small>OSA con las columnas de madurante al final</small></span></button>'+
-  '<p>PDF e imagen usan los filtros y parámetros que tiene en pantalla. El Excel trae todas las suertes de Zona Norte del OSA.</p>',
+  '<p>PDF e imagen usan los filtros y parámetros que tiene en pantalla. El Excel trae todas las suertes de la zona elegida del OSA.</p>',
   function(m){ if(m==='xlsx')descargarExcel(); else vistaPrevia(m); }); }
 function menuMas(b){ var ed=puede(); menu(b,
   '<button data-m="dosis">'+I('tabla')+'<span><b>Tabla de dosis</b><small>Dosis por variedad'+(ed?' (editar)':'')+'</small></span></button>'+
@@ -465,7 +472,7 @@ function txt(x,s,px,py,size,peso,color,al){ x.font=(peso||400)+' '+size+'px Robo
 function corta(x,s,w){ s=String(s); if(x.measureText(s).width<=w)return s; while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1); return s+'…'; }
 function encabezado(x,p,n,logo,cfg){ var W=259*MM;
   if(logo&&logo.complete&&logo.naturalWidth){ try{ x.drawImage(logo,0,1*MM,24*MM,24*MM*logo.naturalHeight/logo.naturalWidth); }catch(e){} }
-  txt(x,'PRODUCCIONES AGRÍCOLAS CAVI S.A. · ZONA NORTE',W/2,6*MM,34,700,'#0b3d18','center');
+  txt(x,'PRODUCCIONES AGRÍCOLAS CAVI S.A. · '+zonaTxt().toUpperCase(),W/2,6*MM,34,700,'#0b3d18','center');
   txt(x,'Programación de madurante · Cosecha '+cfg.anio,W/2,13*MM,30,400,'#111813','center');
   txt(x,'Generado '+ahora(),W,5*MM,22,400,'#45514a','right'); txt(x,'Pág. '+p+' de '+n,W,11*MM,22,400,'#45514a','right');
   if(NB.prueba)txt(x,'DATOS DE PRUEBA',W,16*MM,22,700,'#b3261e','right');
@@ -511,7 +518,7 @@ function pdfArmar(imgs,titulo){ /* carta horizontal, una imagen por página */
   put(s+'trailer\n<< /Size '+(tot+1)+' /Root 1 0 R /Info 3 0 R >>\nstartxref\n'+xo+'\n%%EOF\n');
   return new Blob(parts,{type:'application/pdf'}); }
 function bajar(blob,nombre){ var url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },8000); }
-function nombreBase(p){ return p+'_ZonaNorte_'+R.cfg.anio+'_'+hoyISO(); }
+function nombreBase(p){ return p+'_'+zonaArch()+'_'+R.cfg.anio+'_'+hoyISO(); }
 function vistaPrevia(fmt){
   if(!lista().length){ toast('No hay suertes para el reporte con estos filtros.'); return; }
   var pags=paginas(), v=velo('',true);
@@ -569,7 +576,7 @@ var NUEVAS=[['Edad actual (meses)',7,function(o){return o.edad;}],['TCH presupue
   ['Edad cosecha pond. (meses)',7,function(o){return o.edadPond;}],['Año',0,function(o){return o.anio;}],['Fecha madurante',5,function(o){return o.fMad==null||o.excluida?null:Math.floor(o.fMad);}],['Estado madurante',0,function(o){return EST[o.estado];}]];
 function descargarExcel(){
   if(!E||!E.osa){ toast('No hay OSA cargado.'); return; }
-  var cols=E.osa.cols, filas=R.filas.filter(function(o){return o.norte;}), cab=cols.map(function(c){return {v:c,s:1};}).concat(NUEVAS.map(function(n){return {v:n[0],s:4};}));
+  var cols=E.osa.cols, filas=R.filas.filter(enZona), cab=cols.map(function(c){return {v:c,s:1};}).concat(NUEVAS.map(function(n){return {v:n[0],s:4};}));
   var esFecha=cols.map(function(c){ return /fecha|^f\.|ultimo riego|ultima lluvia/i.test(norm(c))&&!/yyyy/.test(c); });
   var datos=[cab].concat(filas.map(function(o){ return o.fila.map(function(v,i){ return (esFecha[i]&&typeof v==='number'&&v>20000)?{v:v,s:2}:v; }).concat(NUEVAS.map(function(n){ var v=n[2](o); return v==null?null:{v:typeof v==='number'?Math.round(v*1000)/1000:v,s:n[1]}; })); }));
   var c=R.cfg, me=quien();
