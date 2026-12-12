@@ -86,7 +86,7 @@ var COLS=[
  {k:'anio',t:'Año',g:'Cosecha',h:function(o){return o.anio||'—';}},
  {k:'tch',t:'TCH ppto.',g:'Presupuesto',h:function(o){ var ed=puede(); if(!ed)return o.tch==null?'<span class="falta">—</span>':nf(o.tch,0)+(o.pend?' '+I('reloj','s pend'):'');
    return '<input class="tch'+(o.fuenteTch==='app'?' app':'')+'" data-tch="'+esc(o.k)+'" inputmode="decimal" value="'+(o.tch==null?'':esc(o.tch))+'" aria-label="TCH presupuestado lote '+esc(o.lote)+'" title="'+(o.fuenteTch==='app'?'Digitado en Madurantes':o.fuenteTch==='ppto'?'PPTO 2027 del Inventario':'Sin TCH')+'">'+(o.pend?' '+I('reloj','s pend'):''); }},
- {k:'renov',t:'Renovación',g:'Presupuesto',ord:function(o){return o.excluida?1:0;},h:function(o){ if(o.renovOSA)return 'OSA'; return '<input type="checkbox" class="ck" data-ren="'+esc(o.k)+'"'+(o.renov?' checked':'')+(puede()?'':' disabled')+' aria-label="Va a renovación lote '+esc(o.lote)+'">'; }},
+ {k:'renov',t:'Renovación',g:'Presupuesto',ord:function(o){return o.excluida?1:0;},h:function(o){ return o.excluida?'<b class="ren-x" title="'+(o.renovOSA?'Renovación según el OSA':'Va a renovación')+'">X</b>':''; }},
  {k:'ts',t:'Trinexapac (L/ha)',g:'Dosis Temporada Seca',cl:'ds',h:function(o){return lit(o,'ts');}},
  {k:'fs',t:'Fluazifop (L/ha)',g:'Dosis Temporada Seca',cl:'ds',h:function(o){return lit(o,'fs');}},
  {k:'th',t:'Trinexapac (L/ha)',g:'Dosis Temporada Húmeda',cl:'dh',h:function(o){return lit(o,'th');}},
