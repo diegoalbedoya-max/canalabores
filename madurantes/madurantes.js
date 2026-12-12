@@ -386,6 +386,10 @@ function planCarga(lt,reemplazarApp){
     if(nd.tch!=null&&M.num(o.ppto27)===nd.tch&&d.tch==null)nd.tch=null;
     var tAntes=o.tch, tDesp=nd.tch!=null?nd.tch:(!isNaN(M.num(o.ppto27))?M.num(o.ppto27):null);
     if(nd.tch!==d.tch||nd.renov!==d.renov){ if(nd.renov&&!d.renov)p.ren++; p.cambios.push({k:o.k,o:o,antes:d,despues:nd,tA:tAntes,tD:tDesp}); } else p.igual.push(o.k); });
+  /* 12-dic-2026 (él): la casilla de renovación queda marcada solo en las suertes que el Excel trae con X; las que no aparecen en el Excel quedan en blanco */
+  if(lt.conRen){ var vistos={}; p.enc.forEach(function(k){vistos[k]=1;}); p.quita=0;
+    norte.forEach(function(o){ if(vistos[o.k]||o.renovOSA)return; var d=datosMad(o.k); if(!d.renov)return;
+      p.quita++; p.cambios.push({k:o.k,o:o,antes:d,despues:{tch:d.tch,renov:false},tA:o.tch,tD:o.tch}); }); }
   return p; }
 function cargaExcel(){
   if(!puede())return;
@@ -394,9 +398,10 @@ function cargaExcel(){
     if(st.paso===1){ h+='<div class="zona" id="zona">'+I('excel')+'<b>Arrastre aquí el Excel o</b><label class="btn pri" for="x-arch">Elegir archivo</label><input type="file" id="x-arch" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr"></div>'+
         (st.err?'<div class="banda err">'+esc(st.err)+'</div>':'')+
         '<div><b>Formato esperado</b><div class="tabla-min"><table><thead><tr><th>Lote</th><th>TCH presupuestado</th><th>Renovación</th></tr></thead><tbody><tr><td>229</td><td>140</td><td></td></tr><tr><td>241</td><td>110</td><td>X</td></tr></tbody></table></div>'+
-        '<p class="ayuda">Acepta .xlsx. Se busca la primera hoja con una columna «Lote». Renovación = X (vacío = no). Si hay lotes repetidos entre haciendas, agregue una columna «Hacienda».</p></div>'; }
+        '<p class="ayuda">Acepta .xlsx. Se busca la primera hoja con una columna «Lote». Renovación = X (vacío = no). Las suertes que no estén en el Excel quedan sin marcar en renovación. Si hay lotes repetidos entre haciendas, agregue una columna «Hacienda».</p></div>'; }
     if(st.paso===2){ var p=st.p;
       h+='<p class="ayuda">Archivo «'+esc(st.nombre)+'» · hoja «'+esc(st.lt.hoja)+'». Nada se aplica hasta que confirme.</p><div class="cont4"><div><b style="color:var(--verde-ink)">'+p.enc.length+'</b>encontrados</div><div><b style="color:var(--error)">'+p.no.length+'</b>no encontrados</div><div><b>'+p.cambios.length+'</b>con cambios</div><div><b style="color:var(--borrador)">'+p.ren+'</b>pasan a renovación</div></div>';
+      if(p.quita)h+='<div class="banda aviso">'+p.quita+(p.quita===1?' suerte que no está en el Excel sale':' suertes que no están en el Excel salen')+' de renovación (la casilla queda en blanco).</div>';
       if(p.malos.length)h+='<div class="banda aviso">'+p.malos.length+' filas con TCH no válido (se deja el actual): '+p.malos.slice(0,8).map(function(x){return esc(x.lote)+' «'+esc(x.v)+'»';}).join(', ')+'</div>';
       if(p.app||st.reemp)h+='<label class="sw"><input type="checkbox" id="x-reemp"'+(st.reemp?' checked':'')+'> Reemplazar también los TCH escritos a mano en Madurantes ('+(st.reemp?'incluidos':p.app)+')</label>';
       h+='<div class="seg"><button data-tab="c" aria-pressed="'+(st.tab==='c')+'">Cambios ('+p.cambios.length+')</button><button data-tab="n" aria-pressed="'+(st.tab==='n')+'">No encontrados ('+p.no.length+')</button><button data-tab="i" aria-pressed="'+(st.tab==='i')+'">Sin cambio ('+p.igual.length+')</button></div>';

@@ -1,5 +1,5 @@
 /* Madurantes CAVI · service worker: red primero (sin señal o si tarda más de 4 s, usa la copia guardada). */
-var V='madurantes-v5';
+var V='madurantes-v6';
 var ARCH=['./','index.html','madurantes.css','madurantes.js','motor.js','nube.js','acceso.js','logo-cavi.png','manifest.webmanifest','icono-192.png','icono-512.png','apple-touch-icon.png'];
 self.addEventListener('install',function(e){ e.waitUntil(caches.open(V).then(function(c){ return Promise.all(ARCH.map(function(u){ return fetch(u,{cache:'reload'}).then(function(r){ if(r.ok)return c.put(u,r); }).catch(function(){}); })); }).then(function(){ return self.skipWaiting(); })); });
 self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(k){ return Promise.all(k.filter(function(x){ return x!==V&&x.indexOf('madurantes-')===0; }).map(function(x){ return caches.delete(x); })); }).then(function(){ return self.clients.claim(); })); });
