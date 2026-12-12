@@ -87,15 +87,15 @@ var COLS=[
  {k:'tch',t:'TCH ppto.',g:'Presupuesto',h:function(o){ var ed=puede(); if(!ed)return o.tch==null?'<span class="falta">—</span>':nf(o.tch,0)+(o.pend?' '+I('reloj','s pend'):'');
    return '<input class="tch'+(o.fuenteTch==='app'?' app':'')+'" data-tch="'+esc(o.k)+'" inputmode="decimal" value="'+(o.tch==null?'':esc(o.tch))+'" aria-label="TCH presupuestado lote '+esc(o.lote)+'" title="'+(o.fuenteTch==='app'?'Digitado en Madurantes':o.fuenteTch==='ppto'?'PPTO 2027 del Inventario':'Sin TCH')+'">'+(o.pend?' '+I('reloj','s pend'):''); }},
  {k:'renov',t:'Renovación',g:'Presupuesto',ord:function(o){return o.excluida?1:0;},h:function(o){ if(o.renovOSA)return 'OSA'; return '<input type="checkbox" class="ck" data-ren="'+esc(o.k)+'"'+(o.renov?' checked':'')+(puede()?'':' disabled')+' aria-label="Va a renovación lote '+esc(o.lote)+'">'; }},
- {k:'ts',t:'Trinexapac (L/ha)',g:'Dosis seca',cl:'ds',h:function(o){return lit(o,'ts');}},
- {k:'fs',t:'Fluazifop (L/ha)',g:'Dosis seca',cl:'ds',h:function(o){return lit(o,'fs');}},
- {k:'th',t:'Trinexapac (L/ha)',g:'Dosis húmeda',cl:'dh',h:function(o){return lit(o,'th');}},
- {k:'fh',t:'Fluazifop (L/ha)',g:'Dosis húmeda',cl:'dh',h:function(o){return lit(o,'fh');}},
+ {k:'ts',t:'Trinexapac (L/ha)',g:'Dosis Temporada Seca',cl:'ds',h:function(o){return lit(o,'ts');}},
+ {k:'fs',t:'Fluazifop (L/ha)',g:'Dosis Temporada Seca',cl:'ds',h:function(o){return lit(o,'fs');}},
+ {k:'th',t:'Trinexapac (L/ha)',g:'Dosis Temporada Húmeda',cl:'dh',h:function(o){return lit(o,'th');}},
+ {k:'fh',t:'Fluazifop (L/ha)',g:'Dosis Temporada Húmeda',cl:'dh',h:function(o){return lit(o,'fh');}},
  {k:'b',t:'Boro (g/ha)',g:'Boro',h:function(o){return o.excluida?'—':o.b==null?'<span class="falta" title="La tabla no trae Boro para esta variedad">—</span>':nf(o.b,0);}},
  {k:'fMad',t:'Fecha de madurante',g:'Madurante',cl:'fm',h:function(o){return o.excluida?'—':fd(o.fMad);}},
  {k:'estado',t:'Estado',g:'Madurante',l:1,ord:function(o){return ['vencido','semana','urgente','proximo','programado','sin','renov'].indexOf(o.estado);},h:function(o){return insignia(o);}}
 ];
-var GCL={'Dosis seca':'gs','Dosis húmeda':'gh','Madurante':'gm'};
+var GCL={'Dosis Temporada Seca':'gs','Dosis Temporada Húmeda':'gh','Madurante':'gm'};
 function insignia(o){ var d=o.fMad!=null?Math.round(o.fMad-R.hoy):null, t=EST[o.estado];
   var tip=o.excluida?'No se madura':d==null?'':d<0?'Hace '+(-d)+' días':d===0?'Hoy':'En '+d+' días';
   return '<span class="ins e-'+o.estado+'" title="'+esc(tip)+'">'+esc(t)+'</span>'; }
@@ -178,7 +178,7 @@ function fechaHora(iso){ if(!iso)return '—'; var d=new Date(iso); return d.get
 function fechaOsa(){ var o=E&&E.osa; if(!o)return ''; return o.fecha?'del '+fd(o.fecha):(o.nombre||''); }
 function tabla(t){
   var gr=[], last=null; COLS.forEach(function(c){ if(c.g!==last){ gr.push({g:c.g,n:1}); last=c.g; } else gr[gr.length-1].n++; });
-  var h='<div class="tw"><table class="t"><thead><tr class="g">'+gr.map(function(g,i){ return '<th colspan="'+g.n+'" class="'+(GCL[g.g]||'')+(i===0?' fx':'')+'">'+(g.g==='Dosis seca'?I('sol','s')+' ':g.g==='Dosis húmeda'?I('gota','s')+' ':'')+esc(g.g)+'</th>'; }).join('')+'</tr><tr class="c">'+
+  var h='<div class="tw"><table class="t"><thead><tr class="g">'+gr.map(function(g,i){ return '<th colspan="'+g.n+'" class="'+(GCL[g.g]||'')+(i===0?' fx':'')+'">'+(g.g==='Dosis Temporada Seca'?I('sol','s')+' ':g.g==='Dosis Temporada Húmeda'?I('gota','s')+' ':'')+esc(g.g)+'</th>'; }).join('')+'</tr><tr class="c">'+
     COLS.map(function(c){ return '<th scope="col" data-o="'+c.k+'" class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(GCL[c.g]||'')+(U.orden===c.k?' o'+(U.desc?' d':''):'')+'">'+esc(c.t)+'</th>'; }).join('')+'</tr></thead><tbody>';
   h+=VIS.map(function(o){ return '<tr data-k="'+esc(o.k)+'" class="'+(o.excluida?'ren':'')+(U.sel===o.k?' sel':'')+'">'+COLS.map(function(c){ return '<td class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(c.cl||'')+'">'+c.h(o)+'</td>'; }).join('')+'</tr>'; }).join('');
   h+='</tbody><tfoot><tr><td class="l fx" colspan="3">Total '+nf(t.n)+' suertes</td><td>'+nf(t.ha,1)+'</td><td colspan="6" class="l">Edad cosecha pond. '+nf(t.ep,1)+' m</td><td colspan="4"></td>'+
@@ -502,7 +502,7 @@ function totalesMes(x,orden,grupos,t){ var y=24*MM, cols=[['Mes de aplicación',
     v.forEach(function(s,i){ txt(x,s,i?cx[i]+cols[i][1]*k-6:cx[i]+6,y+3*MM,22,last?700:400,'#111813',i?'right':'left'); });
     if(!last){ var bx=acc+8*MM, bw=(259*MM-bx-28*MM)*tt.ha/mx; x.fillStyle='#1f9a3a'; x.fillRect(bx,y+1*MM,Math.max(2,bw),4*MM); txt(x,nf(tt.ha,1)+' ha',bx+bw+8,y+3*MM,20,400,'#45514a'); }
     y+=6*MM; }); }
-function pie(x,t){ x.font='400 19px Roboto,Arial,sans-serif'; txt(x,corta(x,'Dosis (L/ha) = TCH × cc/Ton ÷ 1000 · Litros = dosis × área · S = época seca, H = época húmeda · Fecha madurante = fecha cosecha estimada − semanas · Sin dosis: '+t.sinD+' suertes · Generado con la app Madurantes',259*MM),0,192*MM,19,400,'#45514a'); }
+function pie(x,t){ x.font='400 19px Roboto,Arial,sans-serif'; txt(x,corta(x,'Dosis (L/ha) = TCH × cc/Ton ÷ 1000 · Litros = dosis × área · S = temporada seca, H = temporada húmeda · Fecha madurante = fecha cosecha estimada − semanas · Sin dosis: '+t.sinD+' suertes · Generado con la app Madurantes',259*MM),0,192*MM,19,400,'#45514a'); }
 function cvJpeg(cv){ return new Promise(function(ok,ko){ cv.toBlob(function(b){ if(!b)return ko(new Error('imagen vacía')); b.arrayBuffer().then(function(buf){ ok({d:new Uint8Array(buf),w:cv.width,h:cv.height}); },ko); },'image/jpeg',0.9); }); }
 function pdfTxt(s){ var h='FEFF'; for(var i=0;i<s.length;i++)h+=('000'+s.charCodeAt(i).toString(16).toUpperCase()).slice(-4); return '<'+h+'>'; }
 function pdfArmar(imgs,titulo){ /* carta horizontal, una imagen por página */
