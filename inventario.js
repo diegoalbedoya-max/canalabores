@@ -512,16 +512,16 @@ function compartirTabla(fmt,res){ /* res = informe de «Resumen y gráficos» en
   try{ var RB=res?(res==='cos'?cosBloques(list):resumenBloques(list)):null, TT=res==='cos'?'Cosechas preliminares CAVI':'Resumen del inventario CAVI';
     blob=res?(pdf?rzPDF(RB,TT):dataUrlBlob(rzImagen(RB).toDataURL('image/png'))):(pdf?tablaPDF(list):dataUrlBlob(tablaCanvas(list).toDataURL('image/png'))); }catch(e){ console.error(e); toast('No se pudo generar '+(pdf?'el PDF':'la imagen')+': '+e.message); return; }
   var file=null; try{ file=new File([blob],name,{type:tipo}); }catch(e){}
-  if(file&&navigator.canShare&&navigator.share){ try{ if(navigator.canShare({files:[file]})){
+  if(false&&file&&navigator.canShare&&navigator.share){ try{ if(navigator.canShare({files:[file]})){
     navigator.share({files:[file],title:res==='cos'?'Cosechas preliminares CAVI':res?'Resumen del inventario CAVI':'Inventario de suertes CAVI',text:filtrosTexto()}).catch(function(e){ if(!e||e.name!=='AbortError')toast('No se pudo compartir; intente de nuevo'); });
     return; } }catch(e){} }
   if(DL){ blob.arrayBuffer().then(function(buf){ return DL.save({filename:name,data:new Uint8Array(buf)}); })
-    .then(function(){ toast(que+' guardado: '+name+' · adjúntelo en WhatsApp'); })
+    .then(function(){ toast((pdf?'PDF guardado':'Imagen guardada')+': '+name+' · adjúntelo en WhatsApp'); })
     .catch(function(e){ var c=e&&e.code; toast(c==='declined'?'Descarga cancelada':'No se pudo guardar '+(pdf?'el PDF':'la imagen')+(c?' ('+c+')':'')); }); return; }
   var url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},4000);
-  toast(que+' descargado: '+name+' · adjúntelo en WhatsApp');
+  toast((pdf?'PDF descargado':'Imagen descargada')+': '+name+' · adjúntelo en WhatsApp');
 }
-function puedeCompartirArchivos(){ try{ return !!(navigator.canShare&&navigator.canShare({files:[new File([''],'x.png',{type:'image/png'})]})); }catch(e){ return false; } }
+function puedeCompartirArchivos(){ return false; } /* 2026-12-12: él pidió que la acción sea siempre descargar, no enviar */
 
 /* ================= Interfaz ================= */
 var css=
