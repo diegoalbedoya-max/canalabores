@@ -400,7 +400,7 @@ function filtrosTexto(){
   if(U.q)f.push('Búsqueda: «'+U.q+'»');
   if(U.solo==='cos')f.push('Solo cosechas digitadas'); if(U.solo==='ed')f.push('Solo con correcciones'); if(U.solo==='p27')f.push('Solo sin PPTO 2027');
   if(U.edMin!==''||U.edMax!=='')f.push('Edad '+(U.edMin!==''?'desde '+U.edMin+' ':'')+(U.edMax!==''?'hasta '+U.edMax+' ':'')+'meses');
-  f.push(U.orden==='edDesc'?'Orden: edad de mayor a menor':U.orden==='edAsc'?'Orden: edad de menor a mayor':'Orden del Final');
+  f.push(ordenEf()==='edDesc'?'Orden: edad de mayor a menor':ordenEf()==='edAsc'?'Orden: edad de menor a mayor':'Orden del Final');
   return f.join(' · ');
 }
 function textoPlano(h){ var d=document.createElement('div'); d.innerHTML=h; return (d.textContent||'').replace(/\s*ƒ\s*$/,'').trim(); }
@@ -677,6 +677,9 @@ function fmtCell(h,v){
 }
 /* Filtro por rango de edad (meses, admite coma) y orden por Edad a fecha reporte. */
 function numEd(x){ x=String(x==null?'':x).trim().replace(',','.'); return x===''?NaN:parseFloat(x); }
+/* Con cualquier filtro puesto, la tabla va por edad a fecha reporte de mayor a menor (él, 2026-12-12), salvo que se elija otro orden a mano */
+function hayFiltro(){ return U.zona!=='norte'||!!U.hda||U.edMin!==''||U.edMax!==''||!!String(U.q||'').trim()||!!U.solo; }
+function ordenEf(){ return U.ordenToc?U.orden:(hayFiltro()?'edDesc':'final'); }
 function filtered(){
   var w=norm(U.q).split(/\s+/).filter(Boolean);
   var list=finalOrder().filter(function(r){
@@ -690,7 +693,7 @@ function filtered(){
   });
   var lo=numEd(U.edMin), hi=numEd(U.edMax);
   if(!isNaN(lo)||!isNaN(hi))list=list.filter(function(r){ var e=r.v['Edad a fecha reporte']; if(typeof e!=='number')return false; e=Math.round(e*10)/10; return (isNaN(lo)||e>=lo)&&(isNaN(hi)||e<=hi); });
-  if(U.orden!=='final'){ var s=U.orden==='edAsc'?1:-1; list=list.slice().sort(function(a,b){ var ea=a.v['Edad a fecha reporte'], eb=b.v['Edad a fecha reporte'], na=typeof ea!=='number', nb=typeof eb!=='number'; if(na||nb)return na-nb; return s*(ea-eb); }); }
+  var OE=ordenEf(); if(OE!=='final'){ var s=OE==='edAsc'?1:-1; list=list.slice().sort(function(a,b){ var ea=a.v['Edad a fecha reporte'], eb=b.v['Edad a fecha reporte'], na=typeof ea!=='number', nb=typeof eb!=='number'; if(na||nb)return na-nb; return s*(ea-eb); }); }
   return list;
 }
 function kpis(list){
@@ -1077,7 +1080,7 @@ function render(){
   var COS=U.tab==='cosechas', RES=U.tab==='resumen'||COS, s0=U.solo; if(RES)U.solo=''; var list=filtered(), ed=puedeEditar(); U.solo=s0;
   var hdas={}; ROWS.forEach(function(r){if(enAlcance(r)&&(U.zona==='todas'||(U.zona==='norte')===r.norte))hdas[r.v['Hda']]=1;});
   var fo=ST.osa.fecha?fdate(ST.osa.fecha):'sin fecha';
-  var nFil=(U.zona!=='norte'?1:0)+(U.hda?1:0)+((U.edMin!==''||U.edMax!=='')?1:0)+(U.orden!=='final'?1:0);
+  var nFil=(U.zona!=='norte'?1:0)+(U.hda?1:0)+((U.edMin!==''||U.edMax!=='')?1:0)+((U.ordenToc&&U.orden!=='final')?1:0);
   var h='<div class="inv-head"><h1>Inventario de suertes · Cronológico CAVI<small>'+(window.CLAPP&&window.CLAPP.etiqueta?esc(window.CLAPP.etiqueta())+' · ':'')+'OSA del '+fo+' · '+ROWS.filter(enAlcance).length+(NB?'':' de '+ROWS.length)+' suertes'+(NB?'<span class="inv-red" role="status">'+esc(redTexto())+'</span>':'')+'</small></h1>'+
     '<div class="inv-mas"><button class="inv-btn" data-ia="mas" aria-expanded="'+!!U.masAb+'" aria-haspopup="true" title="Cargar OSA, histórico, Excel Final, usuarios, contraseña y salir">☰ <span class="lbl">Más</span> '+(U.masAb?'▴':'▾')+'</button>'+(U.masAb?'<div class="inv-menu" role="menu">'+(
     (puede('cargar_osa')?'<button class="inv-btn" data-ia="cargar" title="Cargar el OSA nuevo (.xlsx)">⬆ <span class="lbl">Cargar OSA nuevo</span></button>':'')+
@@ -1096,14 +1099,14 @@ function render(){
     (U.filAb?'<div class="inv-filtros">'+'<div class="inv-seg" role="group" aria-label="Zona">'+[['norte','Zona Norte'],['sur','Zona Sur'],['todas','Todas']].map(function(z){return '<button data-zona="'+z[0]+'" aria-pressed="'+(U.zona===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     '<select id="invHda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(x){return '<option value="'+esc(x)+'"'+(U.hda===x?' selected':'')+'>'+esc(hdaCorta(x))+'</option>';}).join('')+'</select>'+
     '<div class="inv-edad" role="group" aria-label="Filtro por edad"><span class="lb">Edad (meses)</span><input id="invEdMin" type="text" inputmode="decimal" placeholder="desde" value="'+esc(U.edMin)+'" aria-label="Edad desde"><span>a</span><input id="invEdMax" type="text" inputmode="decimal" placeholder="hasta" value="'+esc(U.edMax)+'" aria-label="Edad hasta">'+
-      '<select id="invOrden" aria-label="Ordenar">'+[['final','Orden del Final'],['edDesc','Edad: mayor a menor'],['edAsc','Edad: menor a mayor']].map(function(o){return '<option value="'+o[0]+'"'+(U.orden===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
-      ((U.edMin!==''||U.edMax!==''||U.orden!=='final')?'<button class="inv-btn lt" data-ia="limpiarEdad">✕ Quitar</button>':'')+'</div>'+
+      '<select id="invOrden" aria-label="Ordenar">'+[['final','Orden del Final'],['edDesc','Edad: mayor a menor'],['edAsc','Edad: menor a mayor']].map(function(o){return '<option value="'+o[0]+'"'+(ordenEf()===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
+      ((U.edMin!==''||U.edMax!==''||(U.ordenToc&&U.orden!=='final'))?'<button class="inv-btn lt" data-ia="limpiarEdad">✕ Quitar</button>':'')+'</div>'+
     '<div class="inv-seg mov" role="group" aria-label="Forma de ver">'+[['tarjetas','▦ Tarjetas'],['tabla','☰ Tabla']].map(function(z){return '<button data-movil="'+z[0]+'" aria-pressed="'+((esMovil()?U.movil:U.pc)===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     '<div class="inv-seg vis" role="group" aria-label="Columnas">'+[['clave','Columnas clave'],['todas','Las 80 columnas']].map(function(z){return '<button data-vista="'+z[0]+'" aria-pressed="'+(U.vista===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     (puede('ver_historial')?'<button class="inv-btn lt" data-ia="log">Historial</button>':'')+'</div>':'')+'</div>'+
     (RES?'':kpis(list))+
     '<div class="inv-main">'+(U.zona==='norte'?'':'')+(COS?cosechasHTML(list):RES?resumenHTML(list):tableHTML(list)+cardsHTML(list))+
-    (RES?'':'<p style="font-size:13px;color:var(--ink-3);margin:10px 2px 0">'+(U.orden==='final'?'Orden igual al Final: de mayor a menor edad, Renovación al final.':'Ordenado por Edad a fecha reporte, '+(U.orden==='edAsc'?'de menor a mayor':'de mayor a menor')+'.')+((U.edMin!==''||U.edMax!=='')?' Mostrando '+list.length+' suertes con edad '+(U.edMin!==''?'desde '+esc(U.edMin)+' ':'')+(U.edMax!==''?'hasta '+esc(U.edMax)+' ':'')+'meses.':'')+' Amarillo = dato corregido por usted · Verde = cosecha digitada. Toque una suerte para registrar su cosecha o corregir datos.</p>')+'</div>';
+    (RES?'':'<p style="font-size:13px;color:var(--ink-3);margin:10px 2px 0">'+(ordenEf()==='final'?'Orden igual al Final: de mayor a menor edad, Renovación al final.':'Ordenado por Edad a fecha reporte, '+(ordenEf()==='edAsc'?'de menor a mayor':'de mayor a menor')+'.')+((U.edMin!==''||U.edMax!=='')?' Mostrando '+list.length+' suertes con edad '+(U.edMin!==''?'desde '+esc(U.edMin)+' ':'')+(U.edMax!==''?'hasta '+esc(U.edMax)+' ':'')+'meses.':'')+' Amarillo = dato corregido por usted · Verde = cosecha digitada. Toque una suerte para registrar su cosecha o corregir datos.</p>')+'</div>';
   var sc=root.querySelector('.inv-main'), top=sc?sc.scrollTop:0, tw=root.querySelector('.inv-tw'), tl=tw?tw.scrollLeft:0, tt=tw?tw.scrollTop:0;
   var fid=document.activeElement&&/^inv(Q|EdMin|EdMax)$/.test(document.activeElement.id)?document.activeElement.id:null, focusQ=!!fid, caret=focusQ?document.activeElement.selectionStart:0;
   root.classList.toggle('m-tabla',U.movil==='tabla'); root.classList.toggle('e-tarjetas',U.pc==='tarjetas'); root.classList.toggle('v-resumen',U.tab==='resumen'||U.tab==='cosechas');
@@ -1420,7 +1423,7 @@ root.addEventListener('click',function(ev){
   if(a==='compartirTabla'){compartirTabla(t.getAttribute('data-fmt')==='pdf'?'pdf':'png');return;}
   if(a==='compartirResumen'){compartirTabla(t.getAttribute('data-fmt')==='pdf'?'pdf':'png',true);return;}
   if(a==='compartirCos'){compartirTabla(t.getAttribute('data-fmt')==='pdf'?'pdf':'png','cos');return;}
-  if(a==='limpiarEdad'){U.edMin='';U.edMax='';U.orden='final';render();return;}
+  if(a==='limpiarEdad'){U.edMin='';U.edMax='';U.orden='final';U.ordenToc=false;render();return;}
   if(a==='log'){if(puede('ver_historial')){U.modal={tipo:'log'};render();}return;}
   if(a==='usuarios'){ if(window.CLAPP&&window.CLAPP.abrirAdmin){ ocultar(); window.CLAPP.abrirAdmin(); } return; }
   if(a==='salir'){ if(window.CLAPP&&window.CLAPP.salir) window.CLAPP.salir(); return; }
@@ -1465,7 +1468,7 @@ root.addEventListener('input',function(ev){
   if(ev.target.id==='invEdMin'||ev.target.id==='invEdMax'){ var nv=ev.target.value.replace(/[^0-9.,]/g,''); if(ev.target.id==='invEdMin')U.edMin=nv; else U.edMax=nv; clearTimeout(render._q); render._q=setTimeout(render,350); return;}
   if(/^c(Ton|Pp|Fe)$/.test(ev.target.id)&&U.sel){var r=rowByKey(U.sel), el=document.getElementById('cRes'); if(r&&el)el.innerHTML=resHTML(r,val('cTon'),val('cPp'),serialOfIso(val('cFe')));}
 });
-root.addEventListener('change',function(ev){ if(ev.target.id==='invHda'){U.hda=ev.target.value;render();} if(ev.target.id==='invOrden'){U.orden=ev.target.value;render();var tw0=root.querySelector('.inv-tw');if(tw0)tw0.scrollTop=0;} });
+root.addEventListener('change',function(ev){ if(ev.target.id==='invHda'){U.hda=ev.target.value;render();} if(ev.target.id==='invOrden'){U.orden=ev.target.value;U.ordenToc=true;render();var tw0=root.querySelector('.inv-tw');if(tw0)tw0.scrollTop=0;} });
 root.addEventListener('keydown',function(ev){ var b=ev.target.closest&&ev.target.closest('[data-iy]'); if(b&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();b.click();} if(b&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){ev.preventDefault();var n=document.querySelectorAll('.prod-ch [data-iy]').length;U.indSel=Math.max(0,Math.min(n-1,(+b.getAttribute('data-iy'))+(ev.key==='ArrowLeft'?-1:1)));render();var nb=document.querySelector('.prod-ch [data-iy="'+U.indSel+'"]');if(nb)nb.focus();} });
 document.addEventListener('keydown',function(ev){ if(ev.key!=='Escape'||root.hidden)return; if(U.modal){U.modal=null;render();} else if(U.sel){U.sel=null;render();} else if(!SOLO) close(); });
 filePdf.addEventListener('change',function(){
