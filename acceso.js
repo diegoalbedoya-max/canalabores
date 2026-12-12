@@ -364,6 +364,7 @@ function mostrarMenu(){
     (soloPerm?'':'<button class="acc-op" data-m="aps"><span class="ic" aria-hidden="true">🚜</span><span><b>Resumen APS</b><small>Adecuación, preparación y siembra · Zona Norte y Sur</small></span></button>'+
     '<button class="acc-op" data-m="riegos"><span class="ic" aria-hidden="true">💧</span><span><b>Programación de riegos</b><small>Balance hídrico · prioridades, reporte por técnico, Excel</small></span></button>')+
     '<button class="acc-op" data-m="permisos"><span class="ic" aria-hidden="true">📝</span><span><b>Permisos</b><small>Solicitud de permiso personal · firma, foto y PDF</small></span></button>'+
+    (verInv?'<button class="acc-op" data-m="madurantes"><span class="ic" aria-hidden="true">🌾</span><span><b>Madurantes</b><small>Fecha de aplicación y dosis de madurante · PDF y Excel</small></span></button>':'')+
     (u.edita||soloPerm?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
     '<div class="acc-row">'+(window.CLAPP.puede('administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
       '<button class="acc-btn" data-m="clave">🔑 Mi contraseña</button><button class="acc-btn" data-m="salir" title="Cerrar la sesión y volver a la pantalla de ingreso">⎋ Salir</button></div>'+
@@ -379,6 +380,7 @@ menu.addEventListener('click',function(ev){
     if(APS_P){ Promise.race([APS_P,new Promise(function(r){setTimeout(r,6000);})]).then(ir,ir); } else ir(); return; }
   if(m==='riegos'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='riegos/'; return; } /* Riegos usa esta misma sesión: no pide contraseña */
   if(m==='permisos'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='permisos/'; return; } /* Permisos (2026-12-10) usa esta misma sesión: no pide contraseña */
+  if(m==='madurantes'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='madurantes/'; return; } /* Madurantes (2026-12-12) usa esta misma sesión: no pide contraseña */
   if(m==='usuarios'){ menu.hidden=true; M.desdeMenu=true; abrirAdmin(); return; }
   if(m==='clave'){ menu.hidden=true; window.CLAPP.cambiarClave(); return; }
   if(m==='salir'){ window.CLAPP.salir(); return; }
