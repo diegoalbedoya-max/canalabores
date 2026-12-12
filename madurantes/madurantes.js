@@ -178,10 +178,10 @@ function fechaHora(iso){ if(!iso)return '—'; var d=new Date(iso); return d.get
 function fechaOsa(){ var o=E&&E.osa; if(!o)return ''; return o.fecha?'del '+fd(o.fecha):(o.nombre||''); }
 function tabla(t){
   var gr=[], last=null; COLS.forEach(function(c){ if(c.g!==last){ gr.push({g:c.g,n:1}); last=c.g; } else gr[gr.length-1].n++; });
-  var h='<div class="tw"><table class="t"><thead><tr class="g">'+gr.map(function(g,i){ return '<th colspan="'+g.n+'" class="'+(GCL[g.g]||'')+(i===0?' fx':'')+'">'+(g.g==='Dosis Temporada Seca'?I('sol','s')+' ':g.g==='Dosis Temporada Húmeda'?I('gota','s')+' ':'')+esc(g.g)+'</th>'; }).join('')+'</tr><tr class="c">'+
+  var h='<div class="tw"><table class="t"><thead><tr class="g">'+gr.map(function(g,i){ /* 12-dic-2026: el grupo «Suerte» ya no es fijo entero (tapaba la tabla al desplazar); solo la celda sobre «Lote» queda fija */ if(i===0&&g.n>1)return '<th class="fx"></th><th colspan="'+(g.n-1)+'">'+esc(g.g)+'</th>'; return '<th colspan="'+g.n+'" class="'+(GCL[g.g]||'')+(i===0?' fx':'')+'">'+(g.g==='Dosis Temporada Seca'?I('sol','s')+' ':g.g==='Dosis Temporada Húmeda'?I('gota','s')+' ':'')+esc(g.g)+'</th>'; }).join('')+'</tr><tr class="c">'+
     COLS.map(function(c){ return '<th scope="col" data-o="'+c.k+'" class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(GCL[c.g]||'')+(U.orden===c.k?' o'+(U.desc?' d':''):'')+'">'+esc(c.t)+'</th>'; }).join('')+'</tr></thead><tbody>';
   h+=VIS.map(function(o){ return '<tr data-k="'+esc(o.k)+'" class="'+(o.excluida?'ren':'')+(U.sel===o.k?' sel':'')+'">'+COLS.map(function(c){ return '<td class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(c.cl||'')+'">'+c.h(o)+'</td>'; }).join('')+'</tr>'; }).join('');
-  h+='</tbody><tfoot><tr><td class="l fx" colspan="3">Total '+nf(t.n)+' suertes</td><td>'+nf(t.ha,1)+'</td><td colspan="6" class="l">Edad cosecha pond. '+nf(t.ep,1)+' m</td><td colspan="4"></td>'+
+  h+='</tbody><tfoot><tr><td class="l fx">Total</td><td class="l" colspan="2">'+nf(t.n)+' suertes</td><td>'+nf(t.ha,1)+'</td><td colspan="6" class="l">Edad cosecha pond. '+nf(t.ep,1)+' m</td><td colspan="4"></td>'+
     '<td>'+nf(t.ts,0)+' L</td><td>'+nf(t.fs,0)+' L</td><td>'+nf(t.th,0)+' L</td><td>'+nf(t.fh,0)+' L</td><td>'+nf(t.b,0)+' kg</td><td colspan="2"></td></tr></tfoot></table></div>';
   return h; }
 function tarjetas(){
