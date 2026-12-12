@@ -82,6 +82,9 @@ function calcular(E,hoy){
       anio:isNaN(fEst)?null:anioDe(fEst),fMad:isNaN(fMad)?null:fMad,fila:r};
     /* 12-dic-2026 (él): las suertes marcadas para renovación se cortan y después se renuevan, así que en la maduración siguen productivas: se maduran como las demás. Solo se excluyen las que el OSA ya trae en renovación (variedad «Renovación»). */
     o.excluida=o.renovOSA;
+    /* 12-dic-2026 (él): si el OSA trae «Fecha Aplica Madurante» del ciclo actual (posterior al último corte), la fecha de madurante es la real y el estado «Aplicada». Pasadas 10 semanas sin cosechar (ventana DDA 6-10) = cosecha atrasada. */
+    var fAp=num(val(r,'Fecha Aplica Madurante'));
+    if(!o.excluida&&!isNaN(fAp)&&fAp>30000&&(o.fuc==null||fAp>o.fuc)){ o.fMadCalc=o.fMad; o.fAplica=fAp; o.fMad=fAp; o.semAplica=(hoy-fAp)/7; o.atrasada=o.semAplica>10; }
     o.estado=estado(o,hoy);
     filas.push(o);
   });
@@ -90,6 +93,7 @@ function calcular(E,hoy){
 /* Estado de la aplicación respecto a hoy */
 function estado(o,hoy){
   if(o.renovOSA)return 'renov';
+  if(o.fAplica!=null)return 'aplicada';
   if(o.fMad==null)return 'sin';
   var d=o.fMad-hoy;
   if(d<0)return 'vencido'; if(d<=7)return 'semana'; if(d<=14)return 'urgente'; if(d<=31)return 'proximo'; return 'programado';

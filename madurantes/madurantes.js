@@ -7,7 +7,8 @@
 var M=window.MOTOR, NB=window.NUBE, app=document.getElementById('app');
 var MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 var MESESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-var EST={vencido:'Vencido',semana:'Esta semana',urgente:'Próx. 2 semanas',proximo:'Próximo',programado:'Programado',renov:'Renovación',sin:'Sin fecha'};
+var EST={vencido:'Vencido',semana:'Esta semana',urgente:'Próx. 2 semanas',proximo:'Próximo',programado:'Programado',renov:'Renovación',sin:'Sin fecha',aplicada:'Aplicada'};
+function estTxt(o){ return o.estado==='aplicada'&&o.atrasada?'Aplicada · cosecha atrasada':EST[o.estado]; }
 var KU='canalabores-madurantes-ui';
 
 /* ---------------- Utilidades ---------------- */
@@ -64,7 +65,7 @@ function filtrar(){
     return (typeof x==='string'?x.localeCompare(y,'es',{numeric:true}):x-y)*s||a.i-b.i; });
 }
 function totales(l){ var t={n:0,ha:0,ts:0,th:0,fs:0,fh:0,b:0,ep:0,sinD:0,sinT:0,sinV:0};
-  l.forEach(function(o){ if(o.excluida)return; t.n++; t.ha+=o.area; ['ts','th','fs','fh'].forEach(function(k){ if(o[k]!=null)t[k]+=o[k]*o.area; }); if(o.b!=null)t.b+=o.b*o.area/1000;
+  l.forEach(function(o){ if(o.excluida)return; t.n++; t.ha+=o.area; if(o.fAplica==null){ ['ts','th','fs','fh'].forEach(function(k){ if(o[k]!=null)t[k]+=o[k]*o.area; }); if(o.b!=null)t.b+=o.b*o.area/1000; }
     if(o.edadPond!=null)t.ep+=o.edadPond*o.area; if(o.tch==null)t.sinT++; else if(!o.dosis)t.sinV++; });
   t.ep=t.ha?t.ep/t.ha:null; t.sinD=t.sinT+t.sinV; return t; }
 
@@ -92,13 +93,14 @@ var COLS=[
  {k:'fh',t:'Fluazifop (L/ha)',g:'Dosis Temporada Húmeda',cl:'dh',h:function(o){return lit(o,'fh');}},
  {k:'b',t:'Boro (g/ha)',g:'Boro',h:function(o){return o.excluida?'—':o.b==null?'<span class="falta" title="La tabla no trae Boro para esta variedad">—</span>':nf(o.b,0);}},
  {k:'fMad',t:'Fecha de madurante',g:'Madurante',cl:'fm',h:function(o){return o.excluida?'—':fd(o.fMad);}},
- {k:'estado',t:'Estado',g:'Madurante',l:1,ord:function(o){return ['vencido','semana','urgente','proximo','programado','sin','renov'].indexOf(o.estado);},h:function(o){return insignia(o);}}
+ {k:'estado',t:'Estado',g:'Madurante',l:1,ord:function(o){return ['vencido','semana','urgente','proximo','programado','aplicada','sin','renov'].indexOf(o.estado);},h:function(o){return insignia(o);}}
 ];
 var GCL={'Dosis Temporada Seca':'gs','Dosis Temporada Húmeda':'gh','Madurante':'gm'};
-function insignia(o){ var d=o.fMad!=null?Math.round(o.fMad-R.hoy):null, t=EST[o.estado];
+function insignia(o){ var d=o.fMad!=null?Math.round(o.fMad-R.hoy):null, t=estTxt(o);
+  if(o.estado==='aplicada')return '<span class="ins e-aplicada'+(o.atrasada?' atr':'')+'" title="'+esc('Aplicada el '+fd(o.fAplica)+' (OSA) · hace '+nf(o.semAplica,1)+' semanas'+(o.atrasada?' · pasó la ventana de 6 a 10 semanas: urge cosechar':''))+'">'+esc(t)+'</span>';
   var tip=o.excluida?'No se madura':d==null?'':d<0?'Hace '+(-d)+' días':d===0?'Hoy':'En '+d+' días';
   return '<span class="ins e-'+o.estado+'" title="'+esc(tip)+'">'+esc(t)+'</span>'; }
-function cuando(o){ if(o.fMad==null||o.excluida)return ''; var d=Math.round(o.fMad-R.hoy); return d<0?'hace '+(-d)+' días':d===0?'hoy':d===1?'mañana':'en '+d+' días'; }
+function cuando(o){ if(o.fMad==null||o.excluida)return ''; if(o.fAplica!=null)return 'aplicada hace '+nf(o.semAplica,1)+' semanas'; var d=Math.round(o.fMad-R.hoy); return d<0?'hace '+(-d)+' días':d===0?'hoy':d===1?'mañana':'en '+d+' días'; }
 
 /* ---------------- Pintar ---------------- */
 function render(){
@@ -156,7 +158,7 @@ function render(){
     (Object.keys(zonasHay()).length>1?'<select id="f-zona" aria-label="Zona">'+[['norte','Zona Norte'],['sur','Zona Sur'],['todas','Todas las zonas']].map(function(x){return '<option value="'+x[0]+'"'+(U.zona===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>':'')+
     '<select id="f-hda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(k){return '<option value="'+esc(k)+'"'+(U.hda===k?' selected':'')+'>'+esc(hdas[k])+'</option>';}).join('')+'</select>'+
     '<select id="f-mes" aria-label="Mes de madurante"><option value="">Todos los meses</option>'+mk.map(function(k){return '<option value="'+k+'"'+(U.mes===k?' selected':'')+'>'+mesTxt(k)+'</option>';}).join('')+'</select>'+
-    '<span class="seg" role="group" aria-label="Estado">'+[['todos','Todos'],['vencido','Vencido'],['urgente','Urgente'],['proximo','Próximo'],['programado','Programado']].map(function(x){ return '<button data-est="'+x[0]+'" aria-pressed="'+(U.est===x[0]||(x[0]==='todos'&&(U.est==='urgvenc'||U.est==='sindosis')&&false))+'">'+x[1]+(x[0]!=='todos'?' '+cuentas[x[0]]:'')+'</button>'; }).join('')+'</span>'+
+    '<span class="seg" role="group" aria-label="Estado">'+[['todos','Todos'],['vencido','Vencido'],['urgente','Urgente'],['proximo','Próximo'],['programado','Programado'],['aplicada','Aplicada']].map(function(x){ return '<button data-est="'+x[0]+'" aria-pressed="'+(U.est===x[0]||(x[0]==='todos'&&(U.est==='urgvenc'||U.est==='sindosis')&&false))+'">'+x[1]+(x[0]!=='todos'?' '+cuentas[x[0]]:'')+'</button>'; }).join('')+'</span>'+
     '<label class="sw"><input type="checkbox" id="f-fluaz"'+(U.verFluaz?' checked':'')+'> Ver Fluazifop</label>'+
     '<label class="sw"><input type="checkbox" id="f-boro"'+(U.verBoro?' checked':'')+'> Ver Boro</label>'+
     (filtrado?'<button class="lnk" data-a="quitar">Quitar filtros</button>':'')+
@@ -287,7 +289,8 @@ function htmlDetalle(o){
   h+='<div>'+I('reloj','s')+'<span>Última cosecha: <b>'+fd(o.fuc)+'</b>'+(o.cosApp?' (registrada en el Inventario)':'')+' · '+(o.plantilla?'Plantilla (0 cortes)':'Soca ('+o.cortes+' cortes)')+'</span></div>';
   h+='<div>'+I('abajo','s')+'<span>'+fd(o.fuc)+' + '+nf(o.mesesCos,1).replace(',0','')+' meses = <b>'+fd(o.fEst)+'</b> → cosecha estimada ('+MESES[o.mesFinal-1]+' '+o.anio+')</span></div>';
   h+='<div>'+I('abajo','s')+'<span>Edad a la cosecha: '+nf(o.edadPond,1)+' meses · edad hoy: '+nf(o.edad,1)+' meses</span></div>';
-  h+='<div>'+I('abajo','s')+'<span>'+fd(o.fEst)+' − '+c.semanas+' semanas ('+nf(c.semanas*M.MES/4,1)+' días) = <b class="big">'+fd(o.fMad)+'</b> → madurante</span></div>';
+  h+='<div>'+I('abajo','s')+'<span>'+fd(o.fEst)+' − '+c.semanas+' semanas ('+nf(c.semanas*M.MES/4,1)+' días) = <b class="big">'+fd(o.fMadCalc!=null?o.fMadCalc:o.fMad)+'</b> → madurante</span></div>';
+  if(o.fAplica!=null)h+='<div>'+I('alerta','s')+'<span><b>Madurante aplicado el '+fd(o.fAplica)+'</b> (según el OSA) · hace '+nf(o.semAplica,1)+' semanas'+(o.atrasada?' · <b>cosecha atrasada</b>: pasó la ventana de 6 a 10 semanas':'')+'. Sus litros no suman en el total por aplicar.</span></div>';
   if(o.excluida){ h+='<div>Lote en renovación según el OSA: no se calcula dosis.</div></section>'; return h; }
   if(o.tch==null){ h+='<div class="falta">'+I('alerta','s')+' Falta el TCH presupuestado para calcular la dosis.</div></section>'; return h; }
   if(!o.dosis){ h+='<div class="falta">'+I('alerta','s')+' Variedad '+esc(o.variedad)+' sin dosis en la tabla.</div>'+(ed?'<button class="lnk" data-d="dosis">Agregar a la tabla de dosis</button>':'')+'</section>'; return h; }
@@ -458,7 +461,7 @@ function filtrosTxt(){ var f=[]; if(U.hda)f.push('Hacienda '+((R.filas.filter(fu
 var RC=[['Hacienda',22,'l',function(o){return o.hdaCorta;}],['Lote',12,'l',function(o){return String(o.lote);}],['Suerte',16,'l',function(o){return String(o.suerte||'');}],['Área',11,'r',function(o){return nf(o.area,2);}],
   ['Variedad',21,'l',function(o){return String(o.variedad||'');}],['Cortes',10,'r',function(o){return o.cortes+(o.plantilla?' P':' S');}],['F. cosecha',18,'r',function(o){return fdn(o.fEst);}],['Edad cos.',12,'r',function(o){return nf(o.edadPond,1);}],
   ['TCH',10,'r',function(o){return nf(o.tch,0);}],['Trinex. S',13,'r',function(o){return nf(o.ts,1);}],['Trinex. H',13,'r',function(o){return nf(o.th,1);}],['Fluaz. S',12,'r',function(o){return nf(o.fs,1);}],['Fluaz. H',12,'r',function(o){return nf(o.fh,1);}],
-  ['Boro g/ha',13,'r',function(o){return o.b==null?'—':nf(o.b,0);}],['F. madurante',19,'r',function(o){return fdn(o.fMad);},1],['Estado',25,'l',function(o){return EST[o.estado];}]];
+  ['Boro g/ha',13,'r',function(o){return o.b==null?'—':nf(o.b,0);}],['F. madurante',19,'r',function(o){return fdn(o.fMad);},1],['Estado',25,'l',function(o){return estTxt(o);}]];
 function paginas(){
   var l=lista(), cfg=R.cfg, t=totales(l), filas=[], grupos={}, orden=[];
   l.forEach(function(o){ var k=mesKey(o)||'sin'; if(!grupos[k]){ grupos[k]=[]; orden.push(k); } grupos[k].push(o); });
@@ -579,7 +582,7 @@ function libro(hojas){
 var NUEVAS=[['Edad actual (meses)',7,function(o){return o.edad;}],['TCH presupuestado',6,function(o){return o.tch;}],['Renovación',0,function(o){return (o.renov||o.renovOSA)?'X':'';}],
   ['Trinexapac seca (L/ha)',7,function(o){return o.ts;}],['Trinexapac húmeda (L/ha)',7,function(o){return o.th;}],['Fluazifop seca (L/ha)',7,function(o){return o.fs;}],['Fluazifop húmeda (L/ha)',7,function(o){return o.fh;}],
   ['Boro (g/ha)',6,function(o){return o.excluida?null:o.b;}],['Mes cosecha final',0,function(o){return o.mesFinal;}],['Fecha cosecha estimada',2,function(o){return o.fEst==null?null:Math.floor(o.fEst);}],
-  ['Edad cosecha pond. (meses)',7,function(o){return o.edadPond;}],['Año',0,function(o){return o.anio;}],['Fecha madurante',5,function(o){return o.fMad==null||o.excluida?null:Math.floor(o.fMad);}],['Estado madurante',0,function(o){return EST[o.estado];}]];
+  ['Edad cosecha pond. (meses)',7,function(o){return o.edadPond;}],['Año',0,function(o){return o.anio;}],['Fecha madurante',5,function(o){return o.fMad==null||o.excluida?null:Math.floor(o.fMad);}],['Estado madurante',0,function(o){return estTxt(o);}]];
 function descargarExcel(){
   if(!E||!E.osa){ toast('No hay OSA cargado.'); return; }
   var cols=E.osa.cols, filas=R.filas.filter(enZona), cab=cols.map(function(c){return {v:c,s:1};}).concat(NUEVAS.map(function(n){return {v:n[0],s:4};}));
