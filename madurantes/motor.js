@@ -79,7 +79,8 @@ function calcular(E,hoy){
       fs:d&&!isNaN(tch)?dosisL(tch,d.fs):null,fh:d&&!isNaN(tch)?dosisL(tch,d.fh):null,b:d&&d.b!=null&&!isNaN(num(d.b))?num(d.b):null,
       mesesCos:meses,fEst:isNaN(fEst)?null:fEst,mesFinal:isNaN(fEst)?null:mesDe(fEst),edadPond:isNaN(fEst)?null:(fEst-fuc)/MES,
       anio:isNaN(fEst)?null:anioDe(fEst),fMad:isNaN(fMad)?null:fMad,fila:r};
-    o.excluida=o.renov||o.renovOSA;
+    /* 12-dic-2026 (él): las suertes marcadas para renovación se cortan y después se renuevan, así que en la maduración siguen productivas: se maduran como las demás. Solo se excluyen las que el OSA ya trae en renovación (variedad «Renovación»). */
+    o.excluida=o.renovOSA;
     o.estado=estado(o,hoy);
     filas.push(o);
   });
@@ -87,13 +88,13 @@ function calcular(E,hoy){
 }
 /* Estado de la aplicación respecto a hoy */
 function estado(o,hoy){
-  if(o.renovOSA)return 'renov'; if(o.renov)return 'renov';
+  if(o.renovOSA)return 'renov';
   if(o.fMad==null)return 'sin';
   var d=o.fMad-hoy;
   if(d<0)return 'vencido'; if(d<=7)return 'semana'; if(d<=14)return 'urgente'; if(d<=31)return 'proximo'; return 'programado';
 }
 /* Razón por la que falta una dosis */
-function faltaDosis(o,campo){ if(o.excluida)return 'Va a renovación'; if(o.tch==null)return 'Falta el TCH presupuestado'; if(!o.dosis)return 'Variedad sin dosis en la tabla'; if(o.dosis[campo]==null||o.dosis[campo]==='')return 'La tabla no trae este dato (ND)'; return ''; }
+function faltaDosis(o,campo){ if(o.excluida)return 'En renovación según el OSA'; if(o.tch==null)return 'Falta el TCH presupuestado'; if(!o.dosis)return 'Variedad sin dosis en la tabla'; if(o.dosis[campo]==null||o.dosis[campo]==='')return 'La tabla no trae este dato (ND)'; return ''; }
 
 window.MOTOR={MES:MES,DOSIS0:DOSIS0,CONFIG0:CONFIG0,config:config,calcular:calcular,estado:estado,faltaDosis:faltaDosis,buscarDosis:buscarDosis,
   keyOf:keyOf,nlote:nlote,num:num,hoySerial:hoySerial,fechaDe:fechaDe,mesDe:mesDe,anioDe:anioDe,nvar:nvar,RENAME:RENAME};
