@@ -145,7 +145,7 @@ function render(){
     h+='<section class="card"><h2>Hectáreas a madurar por mes</h2><div class="barras">'+mk.map(function(k){ var v=meses[k];
       return '<button class="bm'+(k<hoyK?' pas':'')+(k===hoyK?' act':'')+'" data-mes="'+k+'" aria-pressed="'+(U.mes===k)+'" title="'+esc(mesTxt(k,1)+' · '+nf(v,1)+' ha')+'"><span class="v n">'+nf(v,0)+'</span><span class="b" style="height:'+Math.max(2,Math.round(v/mx*150))+'px"></span><span class="m">'+mesTxt(k)+'</span></button>'; }).join('')+'</div></section>'; }
   /* Avisos de dosis */
-  if(tb.sinD)h+='<div class="banda aviso">'+I('alerta')+'<span>'+tb.sinD+' suertes sin dosis: '+(tb.sinT?tb.sinT+' sin TCH presupuestado':'')+(tb.sinT&&tb.sinV?', ':'')+(tb.sinV?tb.sinV+' por variedad sin tabla':'')+'.</span><button class="lnk" data-a="versindosis">Ver</button>'+(ed&&tb.sinV?'<button class="lnk" data-a="dosis">Agregar variedades a la tabla de dosis</button>':'')+'</div>';
+  if(tb.sinD)h+='<div class="banda aviso">'+I('alerta')+'<span>'+tb.sinD+' suertes sin dosis: '+(tb.sinT?tb.sinT+' sin TCH presupuestado':'')+(tb.sinT&&tb.sinV?', ':'')+(tb.sinV?tb.sinV+' por variedad sin tabla':'')+'.</span><button class="lnk" data-a="versindosis">'+(U.est==='sindosis'?'Ver todas las suertes':'Ver estas suertes')+'</button>'+(ed&&tb.sinV?'<button class="lnk" data-a="dosis">Agregar variedades a la tabla de dosis</button>':'')+'</div>';
   /* Filtros */
   h+='<section class="fil"><input type="search" id="f-q" placeholder="Buscar lote, suerte o variedad" value="'+esc(U.q)+'" aria-label="Buscar">'+
     '<select id="f-hda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(k){return '<option value="'+esc(k)+'"'+(U.hda===k?' selected':'')+'>'+esc(hdas[k])+'</option>';}).join('')+'</select>'+
@@ -221,8 +221,8 @@ app.addEventListener('click',function(ev){
   else if(a==='inventario'){ location.href='../'; }
   else if(a==='par'){ U.parAbierto=!U.parAbierto; render(); }
   else if(a==='restablecer'){ ['plantilla','soca','semanas','anio'].forEach(function(k){ ponerPar(k,M.CONFIG0[k],true); }); recalcular(); render(); }
-  else if(a==='urgentes'){ U.est=U.est==='urgvenc'?'todos':'urgvenc'; filtrar(); guardarU(); render(); }
-  else if(a==='versindosis'){ U.est='sindosis'; filtrar(); render(); }
+  else if(a==='urgentes'){ U.est=U.est==='urgvenc'?'todos':'urgvenc'; filtrar(); guardarU(); render(); if(U.est==='urgvenc')irATabla(); }
+  else if(a==='versindosis'){ U.est=U.est==='sindosis'?'todos':'sindosis'; filtrar(); guardarU(); render(); if(U.est==='sindosis')irATabla(); }
   else if(a==='quitar'){ U.q='';U.hda='';U.mes='';U.est='todos'; filtrar(); guardarU(); render(); }
   else if(a==='verren'){ U.ocultarRen=false; filtrar(); guardarU(); render(); }
   else if(a==='descargar'){ menuDescargar(t); }
@@ -595,3 +595,6 @@ window.MAD={
   ocultar:function(){ ABIERTO=false; app.hidden=true; }
 };
 })();
+/* Lleva la vista a la tabla después de filtrar desde un aviso o un cuadro (12-dic-2026: «Ver» parecía no hacer nada porque la tabla quedaba abajo) */
+function irATabla(){ var c=document.querySelector('.cuenta'); if(!c)return; var top=document.querySelector('.top'), par=document.querySelector('.par'), off=(top?top.offsetHeight:0)+(par?par.offsetHeight:0)+8;
+  window.scrollTo({top:Math.max(0,c.getBoundingClientRect().top+window.pageYOffset-off),behavior:'smooth'}); }
