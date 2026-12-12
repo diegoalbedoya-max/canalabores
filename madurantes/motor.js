@@ -43,7 +43,8 @@ function config(c){ c=c||{}; var o={}; Object.keys(CONFIG0).forEach(function(k){
   ['plantilla','soca','semanas','anio'].forEach(function(k){ var n=num(o[k]); o[k]=isNaN(n)?CONFIG0[k]:n; });
   if(!Array.isArray(o.dosis)||!o.dosis.length)o.dosis=DOSIS0; return o; }
 function buscarDosis(cfg,variedad){ var n=nvar(variedad), l=cfg.dosis; for(var i=0;i<l.length;i++)if(nvar(l[i].v)===n)return l[i]; return null; }
-function dosisL(tch,cc){ return (tch>0&&cc!=null&&cc!==''&&!isNaN(num(cc)))?tch*num(cc)/1000:null; }
+/* 12-dic-2026 (él): la dosis en L/ha se maneja aproximada a un decimal (los litros = dosis redondeada × área) */
+function dosisL(tch,cc){ return (tch>0&&cc!=null&&cc!==''&&!isNaN(num(cc)))?Math.round(tch*num(cc)/100)/10:null; }
 
 /* Filas calculadas a partir del estado E de la base: {osa, cosechas, edits, ppto27, mad, config} */
 function calcular(E,hoy){
