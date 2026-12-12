@@ -37,7 +37,7 @@ var CI={}; COLS.forEach(function(c,i){CI[c[0]]=i;});
 function L(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26|0;}return s;}
 function colOf(h){return L(CI[h]);}
 /* Encabezados del OSA que cambian de nombre en el Final */
-var RENAME={'TCHM':'TCHM2','TCH anterior':'TCH ant.','Edad Cos. Ant.':'Edad Cos. Anterior','TCH Ant.':'TCH ant.'};
+var RENAME={'TCHM':'TCHM2','TCH anterior':'TCH ant.','Edad Cos. Ant.':'Edad Cos. Anterior','TCH Ant.':'TCH ant.','TCH ant':'TCH ant.'};
 var EDITABLES=[['Area','Área (ha)','num'],['Suerte Ing.','Suerte Ing.','txt'],['Numero Cortes','Número de cortes','num'],['Variedad','Variedad','txt'],['Sector','Sector','txt'],['Fecha Ult. Cosecha','Fecha últ. cosecha','date']];
 
 /* ================= Utilidades ================= */
