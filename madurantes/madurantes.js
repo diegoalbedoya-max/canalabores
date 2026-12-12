@@ -33,9 +33,9 @@ function I(n,c){ var P={
 
 /* ---------------- Estado ---------------- */
 var E=null, R={cfg:M.config(null),filas:[]}, VIS=[], ABIERTO=false, cfgTimer=null, ultimaCarga=null;
-var U=Object.assign({zona:'norte',q:'',hda:'',mes:'',est:'todos',ocultarRen:true,orden:'fMad',desc:false,parAbierto:false,parLocal:null,sel:null},leer(KU,{}));
+var U=Object.assign({zona:'norte',verFluaz:false,verBoro:false,q:'',hda:'',mes:'',est:'todos',ocultarRen:true,orden:'fMad',desc:false,parAbierto:false,parLocal:null,sel:null},leer(KU,{}));
 U.sel=null; U.parAbierto=false;
-function guardarU(){ escribir(KU,{zona:U.zona,q:U.q,hda:U.hda,mes:U.mes,est:U.est,ocultarRen:U.ocultarRen,orden:U.orden,desc:U.desc,parLocal:U.parLocal}); }
+function guardarU(){ escribir(KU,{zona:U.zona,verFluaz:U.verFluaz,verBoro:U.verBoro,q:U.q,hda:U.hda,mes:U.mes,est:U.est,ocultarRen:U.ocultarRen,orden:U.orden,desc:U.desc,parLocal:U.parLocal}); }
 /* Parámetros: los del jefe se guardan en la base (predeterminados de todos); los demás solo cambian su vista */
 function cfgEfectiva(){ var c=M.config(E&&E.config); if(!puede()&&U.parLocal)['plantilla','soca','semanas','anio'].forEach(function(k){ if(U.parLocal[k]!=null)c[k]=U.parLocal[k]; }); return c; }
 function recalcular(){ E=NB.estado(); var e2=E?Object.assign({},E,{config:cfgEfectiva()}):null; R=M.calcular(e2); zonaOk(); filtrar(); }
@@ -159,6 +159,8 @@ function render(){
     '<select id="f-mes" aria-label="Mes de madurante"><option value="">Todos los meses</option>'+mk.map(function(k){return '<option value="'+k+'"'+(U.mes===k?' selected':'')+'>'+mesTxt(k)+'</option>';}).join('')+'</select>'+
     '<span class="seg" role="group" aria-label="Estado">'+[['todos','Todos'],['vencido','Vencido'],['urgente','Urgente'],['proximo','Próximo'],['programado','Programado']].map(function(x){ return '<button data-est="'+x[0]+'" aria-pressed="'+(U.est===x[0]||(x[0]==='todos'&&(U.est==='urgvenc'||U.est==='sindosis')&&false))+'">'+x[1]+(x[0]!=='todos'?' '+cuentas[x[0]]:'')+'</button>'; }).join('')+'</span>'+
     '<label class="sw"><input type="checkbox" id="f-ren"'+(U.ocultarRen?' checked':'')+'> Ocultar renovación</label>'+
+    '<label class="sw"><input type="checkbox" id="f-fluaz"'+(U.verFluaz?' checked':'')+'> Ver Fluazifop</label>'+
+    '<label class="sw"><input type="checkbox" id="f-boro"'+(U.verBoro?' checked':'')+'> Ver Boro</label>'+
     (filtrado?'<button class="lnk" data-a="quitar">Quitar filtros</button>':'')+
     (ed?'<button class="btn sec solo-desk" data-a="excel">'+I('subir')+' Cargar Excel de TCH</button>':'')+'</section>';
   h+='<div class="cuenta">Mostrando '+nf(VIS.length)+' de '+nf(b.length)+' suertes · ordenado por '+esc((COLS.filter(function(x){return x.k===U.orden;})[0]||COLS[0]).t.toLowerCase())+(U.est==='urgvenc'?' · vencidas y urgentes':U.est==='sindosis'?' · sin dosis':'')+'</div>';
@@ -177,12 +179,14 @@ function vacio(t,s,a,b){ return '<div class="vacio card"><b>'+esc(t)+'</b>'+(s?'
 function fechaHora(iso){ if(!iso)return '—'; var d=new Date(iso); return d.getDate()+' '+MESES[d.getMonth()].toLowerCase()+' '+d.getFullYear()+', '+d.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}); }
 function fechaOsa(){ var o=E&&E.osa; if(!o)return ''; return o.fecha?'del '+fd(o.fecha):(o.nombre||''); }
 function tabla(t){
-  var gr=[], last=null; COLS.forEach(function(c){ if(c.g!==last){ gr.push({g:c.g,n:1}); last=c.g; } else gr[gr.length-1].n++; });
+  var gr=[], last=null; /* 12-dic-2026 (él): Fluazifop y Boro ocultos salvo que se marque «Ver Fluazifop» / «Ver Boro» */
+  var CS=COLS.filter(function(c){ return (U.verFluaz||(c.k!=='fs'&&c.k!=='fh'))&&(U.verBoro||c.k!=='b'); });
+  CS.forEach(function(c){ if(c.g!==last){ gr.push({g:c.g,n:1}); last=c.g; } else gr[gr.length-1].n++; });
   var h='<div class="tw"><table class="t"><thead><tr class="g">'+gr.map(function(g,i){ /* 12-dic-2026: el grupo «Suerte» ya no es fijo entero (tapaba la tabla al desplazar); solo la celda sobre «Lote» queda fija */ if(i===0&&g.n>1)return '<th class="fx"></th><th colspan="'+(g.n-1)+'">'+esc(g.g)+'</th>'; return '<th colspan="'+g.n+'" class="'+(GCL[g.g]||'')+(i===0?' fx':'')+'">'+(g.g==='Dosis Temporada Seca'?I('sol','s')+' ':g.g==='Dosis Temporada Húmeda'?I('gota','s')+' ':'')+esc(g.g)+'</th>'; }).join('')+'</tr><tr class="c">'+
-    COLS.map(function(c){ return '<th scope="col" data-o="'+c.k+'" class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(GCL[c.g]||'')+(U.orden===c.k?' o'+(U.desc?' d':''):'')+'">'+esc(c.t)+'</th>'; }).join('')+'</tr></thead><tbody>';
-  h+=VIS.map(function(o){ return '<tr data-k="'+esc(o.k)+'" class="'+(o.excluida?'ren':'')+(U.sel===o.k?' sel':'')+'">'+COLS.map(function(c){ return '<td class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(c.cl||'')+'">'+c.h(o)+'</td>'; }).join('')+'</tr>'; }).join('');
+    CS.map(function(c){ return '<th scope="col" data-o="'+c.k+'" class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(GCL[c.g]||'')+(U.orden===c.k?' o'+(U.desc?' d':''):'')+'">'+esc(c.t)+'</th>'; }).join('')+'</tr></thead><tbody>';
+  h+=VIS.map(function(o){ return '<tr data-k="'+esc(o.k)+'" class="'+(o.excluida?'ren':'')+(U.sel===o.k?' sel':'')+'">'+CS.map(function(c){ return '<td class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(c.cl||'')+'">'+c.h(o)+'</td>'; }).join('')+'</tr>'; }).join('');
   h+='</tbody><tfoot><tr><td class="l fx">Total</td><td class="l" colspan="2">'+nf(t.n)+' suertes</td><td>'+nf(t.ha,1)+'</td><td colspan="6" class="l">Edad cosecha pond. '+nf(t.ep,1)+' m</td><td colspan="4"></td>'+
-    '<td>'+nf(t.ts,0)+' L</td><td>'+nf(t.fs,0)+' L</td><td>'+nf(t.th,0)+' L</td><td>'+nf(t.fh,0)+' L</td><td>'+nf(t.b,0)+' kg</td><td colspan="2"></td></tr></tfoot></table></div>';
+    '<td>'+nf(t.ts,0)+' L</td>'+(U.verFluaz?'<td>'+nf(t.fs,0)+' L</td>':'')+'<td>'+nf(t.th,0)+' L</td>'+(U.verFluaz?'<td>'+nf(t.fh,0)+' L</td>':'')+(U.verBoro?'<td>'+nf(t.b,0)+' kg</td>':'')+'<td colspan="2"></td></tr></tfoot></table></div>';
   return h; }
 function tarjetas(){
   return '<div class="tarjetas">'+VIS.slice(0,400).map(function(o){
@@ -190,7 +194,7 @@ function tarjetas(){
     return '<article class="tj b-'+o.estado+(r?' ren':'')+'" data-k="'+esc(o.k)+'"><h3><span>Lote '+esc(o.lote)+(o.suerte?' · '+esc(o.suerte):'')+'</span>'+insignia(o)+'</h3>'+
       '<div class="sub">'+esc(o.hdaCorta)+' · '+nf(o.area,2)+' ha · '+esc(o.variedad)+'</div>'+
       (r?'':'<div class="mb"><div><small>Madurante</small><span class="f">'+fd(o.fMad)+'</span><small>'+esc(cuando(o))+'</small></div><div class="dd n"><span>L/ha</span><span class="sc">'+I('sol','s')+' Seca</span><span class="hu">'+I('gota','s')+' Húmeda</span>'+
-        '<span>Trinexapac</span><b>'+lit(o,'ts')+'</b><b>'+lit(o,'th')+'</b><span>Fluazifop</span><b>'+lit(o,'fs')+'</b><b>'+lit(o,'fh')+'</b><span>Boro (g/ha)</span><b>'+(o.b==null?'—':nf(o.b,0))+'</b><span></span></div></div>')+
+        '<span>Trinexapac</span><b>'+lit(o,'ts')+'</b><b>'+lit(o,'th')+'</b>'+(U.verFluaz?'<span>Fluazifop</span><b>'+lit(o,'fs')+'</b><b>'+lit(o,'fh')+'</b>':'')+(U.verBoro?'<span>Boro (g/ha)</span><b>'+(o.b==null?'—':nf(o.b,0))+'</b><span></span>':'')+'</div></div>')+
       '<button class="btn" data-ver="'+esc(o.k)+'">'+(puede()?'Ver más y editar':'Ver más')+'</button></article>'; }).join('')+(VIS.length>400?'<div class="cuenta">Se muestran las primeras 400. Use los filtros.</div>':'')+'</div>'; }
 
 /* Indicador de conexión */
@@ -205,7 +209,7 @@ var tq=null;
 app.addEventListener('input',function(ev){ var t=ev.target;
   if(t.id==='f-q'){ U.q=t.value; clearTimeout(tq); tq=setTimeout(function(){ filtrar(); guardarU(); render(); },250); } });
 app.addEventListener('change',function(ev){ var t=ev.target;
-  if(t.id==='f-zona'){ U.zona=t.value; U.hda=''; U.mes=''; } else if(t.id==='f-hda'){ U.hda=t.value; } else if(t.id==='f-mes'){ U.mes=t.value; } else if(t.id==='f-ren'){ U.ocultarRen=t.checked; }
+  if(t.id==='f-zona'){ U.zona=t.value; U.hda=''; U.mes=''; } else if(t.id==='f-hda'){ U.hda=t.value; } else if(t.id==='f-mes'){ U.mes=t.value; } else if(t.id==='f-ren'){ U.ocultarRen=t.checked; } else if(t.id==='f-fluaz'){ U.verFluaz=t.checked; } else if(t.id==='f-boro'){ U.verBoro=t.checked; }
   else if(t.getAttribute('data-pi')){ var k=t.getAttribute('data-pi'), v=M.num(t.value); var lim={plantilla:[6,24],soca:[6,24],semanas:[1,20]}[k]; if(lim&&(isNaN(v)||v<lim[0]||v>lim[1])){ toast('Escriba un número entre '+lim[0]+' y '+lim[1]+'.'); render(); return; } if(!isNaN(v))ponerPar(k,v); else render(); return; }
   else if(t.getAttribute('data-tch')){ guardarTch(t.getAttribute('data-tch'),t.value); return; }
   else if(t.getAttribute('data-ren')){ guardarRen(t.getAttribute('data-ren'),t.checked); return; }
