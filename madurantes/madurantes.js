@@ -115,11 +115,13 @@ function render(){
   var filtrado=U.q||U.hda||U.mes||U.est!=='todos';
   var h='';
   /* Barra superior */
-  h+='<header class="top"><button class="ib" data-a="menu" aria-label="Volver al menú">'+I('menu')+'<span class="solo-c">Menú</span></button><img class="logo" src="logo-cavi.png" alt="">'+
-    '<h1>Madurantes <small class="solo-c">· '+zonaTxt()+'</small></h1>'+
-    '<button class="red" data-a="red" id="red"></button>'+
-    '<button class="ib solo-desk" data-a="descargar" aria-label="Descargar">'+I('bajar')+'<span class="solo-c">Descargar</span></button>'+
-    '<button class="ib" data-a="mas" aria-label="Más opciones">'+I('mas')+'</button></header>';
+  /* 12-dic-2026 (él): misma barra que Inventario, Riegos y Resumen APS (título con subtítulo y botones con borde, icono y texto) */
+  var who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', edH=puede();
+  h+='<header class="top"><h1>🌾 Madurantes<small><span class="solo-c">Fecha y dosis de madurante · </span>'+zonaTxt()+'<span class="solo-c">'+(E&&E.osa?' · OSA '+esc(fechaOsa()):'')+(who?' · '+esc(who):'')+'</span> · <button class="red" data-a="red" id="red"></button></small></h1>'+
+    (edH?'<button class="hb pri solo-desk" data-a="excel">⬆ Cargar Excel de TCH</button>':'')+
+    '<button class="hb solo-desk" data-a="descargar" title="PDF, imagen o Excel">⬇ Descargar</button>'+
+    '<button class="hb" data-a="menu" title="Volver al menú de aplicaciones">⎋ Salir</button>'+
+    '<button class="hb" data-a="mas" aria-label="Más opciones">☰ Más</button></header>';
   /* Parámetros */
   function step(k,paso,et){ var dif=c[k]!==c0[k]; return '<input class="casilla'+(dif?' dif':'')+'" id="p-'+k+'" data-pi="'+k+'" inputmode="decimal" enterkeyhint="done" value="'+nf(c[k],k==='semanas'?0:1).replace(',0','')+'" aria-label="'+et+'">'; }
   var y=new Date().getFullYear(), anios=[y-1,y,y+1,y+2]; if(anios.indexOf(c.anio)<0)anios.push(c.anio);
@@ -171,6 +173,7 @@ function render(){
   var foco=document.activeElement&&document.activeElement.id, pos=foco&&document.activeElement.selectionStart;
   var tw=app.querySelector('.tw'), sx=tw?tw.scrollLeft:0, sy=tw?tw.scrollTop:0;
   app.innerHTML=h; pintarRed();
+  ajustarTop();
   var tw2=app.querySelector('.tw'); if(tw2){ tw2.scrollLeft=sx; tw2.scrollTop=sy; }
   if(foco){ var f=document.getElementById(foco); if(f){ f.focus(); try{ if(pos!=null)f.setSelectionRange(pos,pos); }catch(e){} } }
 }
@@ -201,7 +204,7 @@ function pintarRed(){ var b=document.getElementById('red'); if(!b)return; var e=
   if(e==='sin señal'){ b.className='red aviso'; b.textContent=n?'Sin señal · '+n:'Sin señal'; }
   else if(e==='sincronizando'){ b.className='red'; b.textContent='Subiendo…'; }
   else if(n){ b.className='red aviso'; b.textContent=n+' por subir'; }
-  else { b.className='red'; b.innerHTML=I('nube')+'<span class="sr">Guardado</span>'; b.title='Guardado'; } }
+  else { b.className='red'; b.innerHTML=I('nube')+'<span>Guardado</span>'; b.title='Todo guardado en la base'; } }
 
 /* ---------------- Eventos ---------------- */
 var tq=null;
@@ -448,7 +451,7 @@ function menuMas(b){ var ed=puede(); menu(b,
   (ed?'<button data-m="excel">'+I('subir')+'<span><b>Cargar Excel de TCH</b><small>Lote, TCH presupuestado y renovación (X)</small></span></button>':'')+
   '<button data-m="sync">'+I('recargar')+'<span><b>Actualizar datos</b><small>Volver a leer el OSA de la base</small></span></button>'+
   (window.CLAPP&&window.CLAPP.cambiarClave?'<button data-m="clave">'+I('engr')+'<span><b>Mi contraseña</b><small>'+esc(window.CLAPP.etiqueta?window.CLAPP.etiqueta():'')+'</small></span></button>':'')+
-  '<button data-m="salir">'+I('cerrar')+'<span><b>Salir</b><small>Cerrar la sesión en este equipo</small></span></button>',
+  '<button data-m="salir">'+I('cerrar')+'<span><b>Cerrar sesión</b><small>Salir con otro usuario en este equipo</small></span></button>',
   function(m){ if(m==='dosis')tablaDosis(); if(m==='excel')cargaExcel(); if(m==='sync')NB.sincronizar(); if(m==='clave')window.CLAPP.cambiarClave(); if(m==='salir')window.CLAPP.salir(); }); }
 var tst=null;
 function toast(m,accion,fn){ if(tst)tst.remove(); tst=document.createElement('div'); tst.className='toast'; tst.setAttribute('role','status'); tst.innerHTML='<span>'+esc(m)+'</span>'+(accion?'<button>'+esc(accion)+'</button>':'');
@@ -614,3 +617,6 @@ window.MAD={
 /* Lleva la vista a la tabla después de filtrar desde un aviso o un cuadro (12-dic-2026: «Ver» parecía no hacer nada porque la tabla quedaba abajo) */
 function irATabla(){ var c=document.querySelector('.cuenta'); if(!c)return; var top=document.querySelector('.top'), par=document.querySelector('.par'), off=(top?top.offsetHeight:0)+(par?par.offsetHeight:0)+8;
   window.scrollTo({top:Math.max(0,c.getBoundingClientRect().top+window.pageYOffset-off),behavior:'smooth'}); }
+/* La barra superior puede ocupar una o dos líneas: los parámetros quedan pegados justo debajo */
+function ajustarTop(){ var t=document.querySelector('.top'); if(t)document.documentElement.style.setProperty('--top-h',t.offsetHeight+'px'); }
+window.addEventListener('resize',ajustarTop);
