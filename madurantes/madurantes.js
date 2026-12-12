@@ -138,8 +138,7 @@ function render(){
   h+='<section class="kpis">'+
     '<div class="kpi"><span class="r">Suertes a madurar en '+c.anio+suf+'</span><span class="c n">'+nf(tk.n)+'</span><span class="p">'+ren+' en renovación (no se maduran)</span></div>'+
     '<div class="kpi"><span class="r">Área a madurar'+suf+'</span><span class="c n">'+nf(tk.ha,1)+' ha</span><span class="p">Edad cosecha ponderada '+nf(tk.ep,1)+' m</span></div>'+
-    '<div class="kpi"><span class="r">Producto total'+suf+'</span><div class="prod n"><div><span></span><span class="sc">'+I('sol','s')+' Seca</span><span class="hu">'+I('gota','s')+' Húmeda</span></div>'+
-      '<div><b>Trinexapac</b><span>'+nf(tk.ts,0)+' L</span><span>'+nf(tk.th,0)+' L</span></div><div><b>Fluazifop</b><span>'+nf(tk.fs,0)+' L</span><span>'+nf(tk.fh,0)+' L</span></div><div><b>Boro</b><span>'+nf(tk.b,0)+' kg</span><span></span></div></div></div>'+
+    /* Cuadro «Producto total» quitado por él el 12-dic-2026 («por el momento»); los totales siguen en el PDF y el Excel. */
     '<button class="kpi '+(venc?'venc':(sem+dos)?'urg':'')+'" data-a="urgentes"><span class="r">Próximas aplicaciones</span><span class="c n">'+nf(venc+sem+dos)+'</span><span class="p">'+venc+' vencidas · '+sem+' esta semana · '+dos+' en 2 semanas</span></button></section>';
   /* Barras por mes */
   if(mk.length){ var mx=Math.max.apply(null,mk.map(function(k){return meses[k];})), hoyK=hoyISO().slice(0,7);
