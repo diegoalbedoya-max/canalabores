@@ -79,7 +79,7 @@ function calcular(E,hoy){
       dosis:d,ts:d&&!isNaN(tch)?dosisL(tch,d.ts):null,th:d&&!isNaN(tch)?dosisL(tch,d.th):null,
       fs:d&&!isNaN(tch)?dosisL(tch,d.fs):null,fh:d&&!isNaN(tch)?dosisL(tch,d.fh):null,b:d&&d.b!=null&&!isNaN(num(d.b))?num(d.b):null,
       mesesCos:meses,fEst:isNaN(fEst)?null:fEst,mesFinal:isNaN(fEst)?null:mesDe(fEst),edadPond:isNaN(fEst)?null:(fEst-fuc)/MES,
-      anio:isNaN(fEst)?null:anioDe(fEst),fMad:isNaN(fMad)?null:fMad,fila:r};
+      anio:isNaN(fEst)?null:anioDe(fEst),fMad:isNaN(fMad)?null:fMad,planta:String(val(r,'Planta Cosecha')||'').trim(),fila:r};
     /* 12-dic-2026 (él): las suertes marcadas para renovación se cortan y después se renuevan, así que en la maduración siguen productivas: se maduran como las demás. Solo se excluyen las que el OSA ya trae en renovación (variedad «Renovación»). */
     o.excluida=o.renovOSA;
     /* 12-dic-2026 (él): si el OSA trae «Fecha Aplica Madurante» del ciclo actual (posterior al último corte), la fecha de madurante es la real y el estado «Aplicada». Pasadas 10 semanas sin cosechar (ventana DDA 6-10) = cosecha atrasada. */
