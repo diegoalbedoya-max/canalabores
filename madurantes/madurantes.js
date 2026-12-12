@@ -1,0 +1,599 @@
+/* Madurantes CAVI · pantalla (app independiente, creada 2026-12-12). Diseño: DISENO.md. Cálculos: motor.js. Base: nube.js.
+   Qué hace: con el OSA vigente del Inventario (Zona Norte) calcula por suerte la fecha de cosecha estimada, la fecha de madurante
+   y las dosis (Trinexapac, Fluazifop, seca y húmeda; Boro), permite digitar o cargar de Excel el TCH presupuestado y la renovación,
+   y descarga el reporte en PDF o imagen y el OSA con las columnas nuevas en Excel. */
+(function(){
+"use strict";
+var M=window.MOTOR, NB=window.NUBE, app=document.getElementById('app');
+var MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+var MESESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+var EST={vencido:'Vencido',semana:'Esta semana',urgente:'Próx. 2 semanas',proximo:'Próximo',programado:'Programado',renov:'Renovación',sin:'Sin fecha'};
+var KU='canalabores-madurantes-ui';
+
+/* ---------------- Utilidades ---------------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function nf(v,d){ if(v==null||v===''||isNaN(v))return '—'; return Number(v).toLocaleString('es-CO',{minimumFractionDigits:d||0,maximumFractionDigits:d||0}); }
+function fd(s){ if(s==null||isNaN(s))return '—'; var d=M.fechaDe(s); return d.getUTCDate()+' '+MESES[d.getUTCMonth()].toLowerCase()+' '+d.getUTCFullYear(); }
+function fdn(s){ if(s==null||isNaN(s))return ''; var d=M.fechaDe(s); return ('0'+d.getUTCDate()).slice(-2)+'/'+('0'+(d.getUTCMonth()+1)).slice(-2)+'/'+d.getUTCFullYear(); }
+function hoyISO(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function ahora(){ var d=new Date(); return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function leer(k,d){ try{ var t=localStorage.getItem(k); return t?JSON.parse(t):d; }catch(e){ return d; } }
+function escribir(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function puede(){ try{ return !!(window.CLAPP&&window.CLAPP.puede&&window.CLAPP.puede('editar')); }catch(e){ return false; } }
+function I(n,c){ var P={
+  menu:'<rect x="4" y="4" width="4" height="4"/><rect x="10" y="4" width="4" height="4"/><rect x="16" y="4" width="4" height="4"/><rect x="4" y="10" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="16" y="10" width="4" height="4"/><rect x="4" y="16" width="4" height="4"/><rect x="10" y="16" width="4" height="4"/><rect x="16" y="16" width="4" height="4"/>',
+  bajar:'<path d="M12 4v12M6 10l6 6 6-6M4 20h16"/>', subir:'<path d="M12 20V8M6 14l6-6 6 6M4 4h16"/>', nube:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/><path d="M9.5 13.5l2 2 3.5-3.5"/>',
+  mas:'<circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>', cerrar:'<path d="M6 6l12 12M18 6L6 18"/>',
+  engr:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>', abajo:'<path d="M6 9l6 6 6-6"/>',
+  filtro:'<path d="M4 5h16l-6 8v6l-4-2v-4z"/>', excel:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 12l6 6M15 12l-6 6"/>', pdf:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14h6M9 18h4"/>',
+  img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>', sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  gota:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>', alerta:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>', ojo:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  tabla:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>', recargar:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>', reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'
+  }; return '<svg class="i'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[n]||'')+'</svg>'; }
+
+/* ---------------- Estado ---------------- */
+var E=null, R={cfg:M.config(null),filas:[]}, VIS=[], ABIERTO=false, cfgTimer=null, ultimaCarga=null;
+var U=Object.assign({q:'',hda:'',mes:'',est:'todos',ocultarRen:true,orden:'fMad',desc:false,parAbierto:false,parLocal:null,sel:null},leer(KU,{}));
+U.sel=null; U.parAbierto=false;
+function guardarU(){ escribir(KU,{q:U.q,hda:U.hda,mes:U.mes,est:U.est,ocultarRen:U.ocultarRen,orden:U.orden,desc:U.desc,parLocal:U.parLocal}); }
+/* Parámetros: los del jefe se guardan en la base (predeterminados de todos); los demás solo cambian su vista */
+function cfgEfectiva(){ var c=M.config(E&&E.config); if(!puede()&&U.parLocal)['plantilla','soca','semanas','anio'].forEach(function(k){ if(U.parLocal[k]!=null)c[k]=U.parLocal[k]; }); return c; }
+function recalcular(){ E=NB.estado(); var e2=E?Object.assign({},E,{config:cfgEfectiva()}):null; R=M.calcular(e2); filtrar(); }
+function enAnio(o){ return o.norte&&o.anio===R.cfg.anio; }
+function grupoEst(o){ return o.estado==='semana'||o.estado==='urgente'?'urgente':o.estado; }
+function mesKey(o){ if(o.fMad==null)return ''; var d=M.fechaDe(o.fMad); return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2); }
+function mesTxt(k,largo){ if(!k)return '—'; var p=k.split('-'); return (largo?MESESL:MESES)[+p[1]-1]+' '+p[0]; }
+function base(){ return R.filas.filter(enAnio); }
+function filtrar(){
+  var q=U.q.trim().toUpperCase();
+  VIS=base().filter(function(o){
+    if(U.ocultarRen&&o.excluida)return false;
+    if(U.hda&&o.hda!==U.hda)return false;
+    if(U.mes&&mesKey(o)!==U.mes)return false;
+    if(U.est!=='todos'){ var g=grupoEst(o); if(U.est==='urgvenc'){ if(g!=='urgente'&&g!=='vencido')return false; } else if(U.est==='sindosis'){ if(o.excluida||(o.ts!=null||o.th!=null))return false; } else if(g!==U.est)return false; }
+    if(q&&String(o.lote).toUpperCase().indexOf(q)<0&&String(o.suerte||'').toUpperCase().indexOf(q)<0&&String(o.variedad||'').toUpperCase().indexOf(q)<0)return false;
+    return true; });
+  var c=COLS.filter(function(x){return x.k===U.orden;})[0]||COLS[0], s=U.desc?-1:1;
+  VIS.sort(function(a,b){ var x=c.ord?c.ord(a):a[c.k], y=c.ord?c.ord(b):b[c.k];
+    if(x==null&&y==null)return a.i-b.i; if(x==null)return 1; if(y==null)return -1;
+    return (typeof x==='string'?x.localeCompare(y,'es',{numeric:true}):x-y)*s||a.i-b.i; });
+}
+function totales(l){ var t={n:0,ha:0,ts:0,th:0,fs:0,fh:0,b:0,ep:0,sinD:0,sinT:0,sinV:0};
+  l.forEach(function(o){ if(o.excluida)return; t.n++; t.ha+=o.area; ['ts','th','fs','fh'].forEach(function(k){ if(o[k]!=null)t[k]+=o[k]*o.area; }); if(o.b!=null)t.b+=o.b*o.area/1000;
+    if(o.edadPond!=null)t.ep+=o.edadPond*o.area; if(o.tch==null)t.sinT++; else if(!o.dosis)t.sinV++; });
+  t.ep=t.ha?t.ep/t.ha:null; t.sinD=t.sinT+t.sinV; return t; }
+
+/* ---------------- Columnas de la tabla ---------------- */
+function lit(o,k){ return o[k]==null?'<span class="falta" title="'+esc(M.faltaDosis(o,k))+'">—</span>':nf(o[k],2); }
+var COLS=[
+ {k:'lote',t:'Lote',g:'Suerte',l:1,fx:1,ord:function(o){return o.hdaCorta+' '+String(o.lote).padStart(6,'0');},h:function(o){return '<b>'+esc(o.lote)+'</b><small>'+esc(o.hdaCorta)+'</small>';},cl:'lote'},
+ {k:'sector',t:'Sector',g:'Suerte',l:1,h:function(o){return esc(o.sector);}},
+ {k:'suerte',t:'Suerte',g:'Suerte',l:1,h:function(o){return esc(o.suerte);}},
+ {k:'area',t:'Área (ha)',g:'Suerte',h:function(o){return nf(o.area,2);}},
+ {k:'variedad',t:'Variedad',g:'Suerte',l:1,h:function(o){return esc(o.variedad);}},
+ {k:'cortes',t:'Cortes',g:'Suerte',h:function(o){return o.cortes+' · '+(o.plantilla?'Plantilla':'Soca');}},
+ {k:'fuc',t:'Últ. cosecha',g:'Cosecha',h:function(o){return fd(o.fuc)+(o.cosApp?' <span title="Cosecha registrada en el Inventario">✱</span>':'');}},
+ {k:'edad',t:'Edad actual (m)',g:'Cosecha',h:function(o){return nf(o.edad,1);}},
+ {k:'mesFinal',t:'Mes cosecha',g:'Cosecha',h:function(o){return o.mesFinal?MESES[o.mesFinal-1]:'—';}},
+ {k:'fEst',t:'Fecha cosecha est.',g:'Cosecha',h:function(o){return fd(o.fEst);}},
+ {k:'edadPond',t:'Edad cosecha (m)',g:'Cosecha',h:function(o){return nf(o.edadPond,1);}},
+ {k:'anio',t:'Año',g:'Cosecha',h:function(o){return o.anio||'—';}},
+ {k:'tch',t:'TCH ppto.',g:'Presupuesto',h:function(o){ var ed=puede(); if(!ed)return o.tch==null?'<span class="falta">—</span>':nf(o.tch,0)+(o.pend?' '+I('reloj','s pend'):'');
+   return '<input class="tch'+(o.fuenteTch==='app'?' app':'')+'" data-tch="'+esc(o.k)+'" inputmode="decimal" value="'+(o.tch==null?'':esc(o.tch))+'" aria-label="TCH presupuestado lote '+esc(o.lote)+'" title="'+(o.fuenteTch==='app'?'Digitado en Madurantes':o.fuenteTch==='ppto'?'PPTO 2027 del Inventario':'Sin TCH')+'">'+(o.pend?' '+I('reloj','s pend'):''); }},
+ {k:'renov',t:'Renovación',g:'Presupuesto',ord:function(o){return o.excluida?1:0;},h:function(o){ if(o.renovOSA)return 'OSA'; return '<input type="checkbox" class="ck" data-ren="'+esc(o.k)+'"'+(o.renov?' checked':'')+(puede()?'':' disabled')+' aria-label="Va a renovación lote '+esc(o.lote)+'">'; }},
+ {k:'ts',t:'Trinexapac (L/ha)',g:'Dosis seca',cl:'ds',h:function(o){return lit(o,'ts');}},
+ {k:'fs',t:'Fluazifop (L/ha)',g:'Dosis seca',cl:'ds',h:function(o){return lit(o,'fs');}},
+ {k:'th',t:'Trinexapac (L/ha)',g:'Dosis húmeda',cl:'dh',h:function(o){return lit(o,'th');}},
+ {k:'fh',t:'Fluazifop (L/ha)',g:'Dosis húmeda',cl:'dh',h:function(o){return lit(o,'fh');}},
+ {k:'b',t:'Boro (g/ha)',g:'Boro',h:function(o){return o.excluida?'—':o.b==null?'<span class="falta" title="La tabla no trae Boro para esta variedad">—</span>':nf(o.b,0);}},
+ {k:'fMad',t:'Fecha de madurante',g:'Madurante',cl:'fm',h:function(o){return o.excluida?'—':fd(o.fMad);}},
+ {k:'estado',t:'Estado',g:'Madurante',l:1,ord:function(o){return ['vencido','semana','urgente','proximo','programado','sin','renov'].indexOf(o.estado);},h:function(o){return insignia(o);}}
+];
+var GCL={'Dosis seca':'gs','Dosis húmeda':'gh','Madurante':'gm'};
+function insignia(o){ var d=o.fMad!=null?Math.round(o.fMad-R.hoy):null, t=EST[o.estado];
+  var tip=o.excluida?'No se madura':d==null?'':d<0?'Hace '+(-d)+' días':d===0?'Hoy':'En '+d+' días';
+  return '<span class="ins e-'+o.estado+'" title="'+esc(tip)+'">'+esc(t)+'</span>'; }
+function cuando(o){ if(o.fMad==null||o.excluida)return ''; var d=Math.round(o.fMad-R.hoy); return d<0?'hace '+(-d)+' días':d===0?'hoy':d===1?'mañana':'en '+d+' días'; }
+
+/* ---------------- Pintar ---------------- */
+function render(){
+  if(!ABIERTO)return;
+  var ed=puede(), c=R.cfg, c0=M.CONFIG0, me=window.CLAPP&&window.CLAPP.me&&window.CLAPP.me(), b=base(), t=totales(VIS);
+  var hdas={}; b.forEach(function(o){hdas[o.hda]=o.hdaCorta;});
+  var meses={}; b.forEach(function(o){ if(!o.excluida&&o.fMad!=null){ var k=mesKey(o); meses[k]=(meses[k]||0)+o.area; } });
+  var mk=Object.keys(meses).sort();
+  var cuentas={vencido:0,urgente:0,proximo:0,programado:0}; b.forEach(function(o){ if(o.excluida&&U.ocultarRen)return; var g=grupoEst(o); if(g in cuentas)cuentas[g]++; });
+  var tb=totales(b), ren=b.filter(function(o){return o.excluida;}).length;
+  var venc=b.filter(function(o){return o.estado==='vencido';}).length, sem=b.filter(function(o){return o.estado==='semana';}).length, dos=b.filter(function(o){return o.estado==='urgente';}).length;
+  var filtrado=U.q||U.hda||U.mes||U.est!=='todos';
+  var h='';
+  /* Barra superior */
+  h+='<header class="top"><button class="ib" data-a="menu" aria-label="Volver al menú">'+I('menu')+'<span class="solo-c">Menú</span></button><img class="logo" src="logo-cavi.png" alt="">'+
+    '<h1>Madurantes <small class="solo-c">· Zona Norte</small></h1>'+
+    '<button class="red" data-a="red" id="red"></button>'+
+    '<button class="ib solo-desk" data-a="descargar" aria-label="Descargar">'+I('bajar')+'<span class="solo-c">Descargar</span></button>'+
+    '<button class="ib" data-a="mas" aria-label="Más opciones">'+I('mas')+'</button></header>';
+  /* Parámetros */
+  function step(k,paso,et){ var dif=c[k]!==c0[k]; return '<span class="step'+(dif?' dif':'')+'"><button data-p="'+k+'" data-d="-'+paso+'" aria-label="Menos">−</button><input id="p-'+k+'" data-pi="'+k+'" inputmode="decimal" value="'+nf(c[k],k==='semanas'?0:1).replace(',0','')+'" aria-label="'+et+'"><button data-p="'+k+'" data-d="'+paso+'" aria-label="Más">+</button></span>'; }
+  var y=new Date().getFullYear(), anios=[y-1,y,y+1,y+2]; if(anios.indexOf(c.anio)<0)anios.push(c.anio);
+  var cambiado=['plantilla','soca','semanas','anio'].some(function(k){return c[k]!==c0[k];});
+  h+='<div class="par'+(U.parAbierto?' abierto':'')+'"><button class="par-res" data-a="par">'+I('engr')+'<span style="flex:1">Planta '+nf(c.plantilla,1).replace(',0','')+' m · Soca '+nf(c.soca,1).replace(',0','')+' m · '+c.semanas+' sem · '+c.anio+'</span>'+I('abajo')+'</button><div class="par-in">'+
+    '<span class="par-g">Plantillas: cosecha a '+step('plantilla',0.5,'Meses para cosecha de plantillas')+' meses</span>'+
+    '<span class="par-g">Socas: cosecha a '+step('soca',0.5,'Meses para cosecha de socas')+' meses</span>'+
+    '<span class="par-g">Madurante: '+step('semanas',1,'Semanas antes de la cosecha')+' semanas antes</span>'+
+    '<span class="par-g"><label for="p-anio">Año a madurar</label><select id="p-anio" data-pi="anio">'+anios.sort().map(function(a){return '<option'+(a===c.anio?' selected':'')+'>'+a+'</option>';}).join('')+'</select></span>'+
+    (cambiado?'<button class="lnk" data-a="restablecer">Restablecer</button>':'')+
+    '<span class="par-nota">'+(ed?'Se guardan para todos.':'Estos valores solo cambian su vista.')+' Semana = 7,6 días (como el Excel).</span>'+
+    '<button class="btn" data-a="par" style="display:none" id="listo">Listo</button></div></div>';
+  h+='<main>';
+  if(!ed)h+='<div class="banda con">'+I('ojo')+'<span>Modo consulta: puede ver, filtrar y descargar. Los cambios los hace el jefe de zona.</span></div>';
+  if(E&&E.sinTabla&&ed)h+='<div class="banda aviso">'+I('alerta')+'<span>La tabla de Madurantes aún no está creada en la base de datos: lo que digite queda guardado en este equipo y sube cuando se cree.</span></div>';
+  var st=NB.estadoRed&&NB.estadoRed();
+  if(st==='sin señal'&&E)h+='<div class="banda aviso">'+I('nube')+'<span>Sin señal · usando los datos guardados el '+esc(fechaHora(E.bajado))+'.</span></div>';
+  if(st==='error')h+='<div class="banda err">'+I('alerta')+'<span>No se pudo leer la base de datos. Se muestran los datos guardados.</span><button class="lnk" data-a="sync">Reintentar</button></div>';
+  if(!E){ h+=st==='sin señal'?vacio('No hay datos guardados en este equipo','Conéctese una vez a internet para descargar el OSA.','sync','Reintentar'):vacio('Leyendo el OSA vigente…','',null); h+='</main>'; app.innerHTML=h; pintarRed(); return; }
+  if(!E.osa){ h+=vacio('Todavía no hay un OSA cargado','El OSA se carga desde la app Inventario.','inventario','Ir a Inventario')+'</main>'; app.innerHTML=h; pintarRed(); return; }
+  h+='<div class="hola"><span>'+(me?'Hola, '+esc(me.nombre):'')+'</span><span>'+I('tabla','s')+' OSA '+esc(fechaOsa())+' · '+nf(R.filas.filter(function(o){return o.norte;}).length)+' suertes de Zona Norte</span></div>';
+  /* KPI */
+  var tk=filtrado?t:tb, suf=filtrado?' (filtrado)':'';
+  h+='<section class="kpis">'+
+    '<div class="kpi"><span class="r">Suertes a madurar en '+c.anio+suf+'</span><span class="c n">'+nf(tk.n)+'</span><span class="p">'+ren+' en renovación (no se maduran)</span></div>'+
+    '<div class="kpi"><span class="r">Área a madurar'+suf+'</span><span class="c n">'+nf(tk.ha,1)+' ha</span><span class="p">Edad cosecha ponderada '+nf(tk.ep,1)+' m</span></div>'+
+    '<div class="kpi"><span class="r">Producto total'+suf+'</span><div class="prod n"><div><span></span><span class="sc">'+I('sol','s')+' Seca</span><span class="hu">'+I('gota','s')+' Húmeda</span></div>'+
+      '<div><b>Trinexapac</b><span>'+nf(tk.ts,0)+' L</span><span>'+nf(tk.th,0)+' L</span></div><div><b>Fluazifop</b><span>'+nf(tk.fs,0)+' L</span><span>'+nf(tk.fh,0)+' L</span></div><div><b>Boro</b><span>'+nf(tk.b,0)+' kg</span><span></span></div></div></div>'+
+    '<button class="kpi '+(venc?'venc':(sem+dos)?'urg':'')+'" data-a="urgentes"><span class="r">Próximas aplicaciones</span><span class="c n">'+nf(venc+sem+dos)+'</span><span class="p">'+venc+' vencidas · '+sem+' esta semana · '+dos+' en 2 semanas</span></button></section>';
+  /* Barras por mes */
+  if(mk.length){ var mx=Math.max.apply(null,mk.map(function(k){return meses[k];})), hoyK=hoyISO().slice(0,7);
+    h+='<section class="card"><h2>Hectáreas a madurar por mes</h2><div class="barras">'+mk.map(function(k){ var v=meses[k];
+      return '<button class="bm'+(k<hoyK?' pas':'')+(k===hoyK?' act':'')+'" data-mes="'+k+'" aria-pressed="'+(U.mes===k)+'" title="'+esc(mesTxt(k,1)+' · '+nf(v,1)+' ha')+'"><span class="v n">'+nf(v,0)+'</span><span class="b" style="height:'+Math.max(2,Math.round(v/mx*150))+'px"></span><span class="m">'+mesTxt(k)+'</span></button>'; }).join('')+'</div></section>'; }
+  /* Avisos de dosis */
+  if(tb.sinD)h+='<div class="banda aviso">'+I('alerta')+'<span>'+tb.sinD+' suertes sin dosis: '+(tb.sinT?tb.sinT+' sin TCH presupuestado':'')+(tb.sinT&&tb.sinV?', ':'')+(tb.sinV?tb.sinV+' por variedad sin tabla':'')+'.</span><button class="lnk" data-a="versindosis">Ver</button>'+(ed&&tb.sinV?'<button class="lnk" data-a="dosis">Agregar variedades a la tabla de dosis</button>':'')+'</div>';
+  /* Filtros */
+  h+='<section class="fil"><input type="search" id="f-q" placeholder="Buscar lote, suerte o variedad" value="'+esc(U.q)+'" aria-label="Buscar">'+
+    '<select id="f-hda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(k){return '<option value="'+esc(k)+'"'+(U.hda===k?' selected':'')+'>'+esc(hdas[k])+'</option>';}).join('')+'</select>'+
+    '<select id="f-mes" aria-label="Mes de madurante"><option value="">Todos los meses</option>'+mk.map(function(k){return '<option value="'+k+'"'+(U.mes===k?' selected':'')+'>'+mesTxt(k)+'</option>';}).join('')+'</select>'+
+    '<span class="seg" role="group" aria-label="Estado">'+[['todos','Todos'],['vencido','Vencido'],['urgente','Urgente'],['proximo','Próximo'],['programado','Programado']].map(function(x){ return '<button data-est="'+x[0]+'" aria-pressed="'+(U.est===x[0]||(x[0]==='todos'&&(U.est==='urgvenc'||U.est==='sindosis')&&false))+'">'+x[1]+(x[0]!=='todos'?' '+cuentas[x[0]]:'')+'</button>'; }).join('')+'</span>'+
+    '<label class="sw"><input type="checkbox" id="f-ren"'+(U.ocultarRen?' checked':'')+'> Ocultar renovación</label>'+
+    (filtrado?'<button class="lnk" data-a="quitar">Quitar filtros</button>':'')+
+    (ed?'<button class="btn sec solo-desk" data-a="excel">'+I('subir')+' Cargar Excel de TCH</button>':'')+'</section>';
+  h+='<div class="cuenta">Mostrando '+nf(VIS.length)+' de '+nf(b.length)+' suertes · ordenado por '+esc((COLS.filter(function(x){return x.k===U.orden;})[0]||COLS[0]).t.toLowerCase())+(U.est==='urgvenc'?' · vencidas y urgentes':U.est==='sindosis'?' · sin dosis':'')+'</div>';
+  if(!b.length)h+=vacio('No hay suertes para cosechar en '+c.anio,'Con estos parámetros ninguna suerte del OSA cae en ese año.',null);
+  else if(!VIS.length)h+=vacio('Ninguna suerte cumple los filtros','', 'quitar','Quitar filtros');
+  else { h+=tabla(t)+tarjetas(); }
+  if(U.ocultarRen&&ren)h+='<div class="cuenta">'+ren+' suertes en renovación ocultas · <button class="lnk" data-a="verren">Mostrar</button></div>';
+  h+='</main><nav class="abajo"><button data-a="filtrarm">'+I('filtro')+'Filtrar</button>'+(ed?'<button data-a="excel">'+I('subir')+'Cargar Excel</button>':'')+'<button data-a="descargar">'+I('bajar')+'Descargar</button></nav>';
+  var foco=document.activeElement&&document.activeElement.id, pos=foco&&document.activeElement.selectionStart;
+  var tw=app.querySelector('.tw'), sx=tw?tw.scrollLeft:0, sy=tw?tw.scrollTop:0;
+  app.innerHTML=h; pintarRed();
+  var tw2=app.querySelector('.tw'); if(tw2){ tw2.scrollLeft=sx; tw2.scrollTop=sy; }
+  if(foco){ var f=document.getElementById(foco); if(f){ f.focus(); try{ if(pos!=null)f.setSelectionRange(pos,pos); }catch(e){} } }
+}
+function vacio(t,s,a,b){ return '<div class="vacio card"><b>'+esc(t)+'</b>'+(s?'<span>'+esc(s)+'</span>':'')+(a?'<button class="btn pri" data-a="'+a+'">'+esc(b)+'</button>':'')+'</div>'; }
+function fechaHora(iso){ if(!iso)return '—'; var d=new Date(iso); return d.getDate()+' '+MESES[d.getMonth()].toLowerCase()+' '+d.getFullYear()+', '+d.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}); }
+function fechaOsa(){ var o=E&&E.osa; if(!o)return ''; return o.fecha?'del '+fd(o.fecha):(o.nombre||''); }
+function tabla(t){
+  var gr=[], last=null; COLS.forEach(function(c){ if(c.g!==last){ gr.push({g:c.g,n:1}); last=c.g; } else gr[gr.length-1].n++; });
+  var h='<div class="tw"><table class="t"><thead><tr class="g">'+gr.map(function(g,i){ return '<th colspan="'+g.n+'" class="'+(GCL[g.g]||'')+(i===0?' fx':'')+'">'+(g.g==='Dosis seca'?I('sol','s')+' ':g.g==='Dosis húmeda'?I('gota','s')+' ':'')+esc(g.g)+'</th>'; }).join('')+'</tr><tr class="c">'+
+    COLS.map(function(c){ return '<th scope="col" data-o="'+c.k+'" class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(GCL[c.g]||'')+(U.orden===c.k?' o'+(U.desc?' d':''):'')+'">'+esc(c.t)+'</th>'; }).join('')+'</tr></thead><tbody>';
+  h+=VIS.map(function(o){ return '<tr data-k="'+esc(o.k)+'" class="'+(o.excluida?'ren':'')+(U.sel===o.k?' sel':'')+'">'+COLS.map(function(c){ return '<td class="'+(c.l?'l ':'')+(c.fx?'fx ':'')+(c.cl||'')+'">'+c.h(o)+'</td>'; }).join('')+'</tr>'; }).join('');
+  h+='</tbody><tfoot><tr><td class="l fx" colspan="3">Total '+nf(t.n)+' suertes</td><td>'+nf(t.ha,1)+'</td><td colspan="6" class="l">Edad cosecha pond. '+nf(t.ep,1)+' m</td><td colspan="4"></td>'+
+    '<td>'+nf(t.ts,0)+' L</td><td>'+nf(t.fs,0)+' L</td><td>'+nf(t.th,0)+' L</td><td>'+nf(t.fh,0)+' L</td><td>'+nf(t.b,0)+' kg</td><td colspan="2"></td></tr></tfoot></table></div>';
+  return h; }
+function tarjetas(){
+  return '<div class="tarjetas">'+VIS.slice(0,400).map(function(o){
+    var r=o.excluida;
+    return '<article class="tj b-'+o.estado+(r?' ren':'')+'" data-k="'+esc(o.k)+'"><h3><span>Lote '+esc(o.lote)+(o.suerte?' · '+esc(o.suerte):'')+'</span>'+insignia(o)+'</h3>'+
+      '<div class="sub">'+esc(o.hdaCorta)+' · '+nf(o.area,2)+' ha · '+esc(o.variedad)+'</div>'+
+      (r?'':'<div class="mb"><div><small>Madurante</small><span class="f">'+fd(o.fMad)+'</span><small>'+esc(cuando(o))+'</small></div><div class="dd n"><span>L/ha</span><span class="sc">'+I('sol','s')+' Seca</span><span class="hu">'+I('gota','s')+' Húmeda</span>'+
+        '<span>Trinexapac</span><b>'+lit(o,'ts')+'</b><b>'+lit(o,'th')+'</b><span>Fluazifop</span><b>'+lit(o,'fs')+'</b><b>'+lit(o,'fh')+'</b><span>Boro (g/ha)</span><b>'+(o.b==null?'—':nf(o.b,0))+'</b><span></span></div></div>')+
+      '<button class="btn" data-ver="'+esc(o.k)+'">'+(puede()?'Ver más y editar':'Ver más')+'</button></article>'; }).join('')+(VIS.length>400?'<div class="cuenta">Se muestran las primeras 400. Use los filtros.</div>':'')+'</div>'; }
+
+/* Indicador de conexión */
+function pintarRed(){ var b=document.getElementById('red'); if(!b)return; var e=NB.estadoRed&&NB.estadoRed(), n=NB.pendientes();
+  if(e==='sin señal'){ b.className='red aviso'; b.textContent=n?'Sin señal · '+n:'Sin señal'; }
+  else if(e==='sincronizando'){ b.className='red'; b.textContent='Subiendo…'; }
+  else if(n){ b.className='red aviso'; b.textContent=n+' por subir'; }
+  else { b.className='red'; b.innerHTML=I('nube')+'<span class="sr">Guardado</span>'; b.title='Guardado'; } }
+
+/* ---------------- Eventos ---------------- */
+var tq=null;
+app.addEventListener('input',function(ev){ var t=ev.target;
+  if(t.id==='f-q'){ U.q=t.value; clearTimeout(tq); tq=setTimeout(function(){ filtrar(); guardarU(); render(); },250); } });
+app.addEventListener('change',function(ev){ var t=ev.target;
+  if(t.id==='f-hda'){ U.hda=t.value; } else if(t.id==='f-mes'){ U.mes=t.value; } else if(t.id==='f-ren'){ U.ocultarRen=t.checked; }
+  else if(t.getAttribute('data-pi')){ var k=t.getAttribute('data-pi'), v=M.num(t.value); if(!isNaN(v))ponerPar(k,v); else render(); return; }
+  else if(t.getAttribute('data-tch')){ guardarTch(t.getAttribute('data-tch'),t.value); return; }
+  else if(t.getAttribute('data-ren')){ guardarRen(t.getAttribute('data-ren'),t.checked); return; }
+  else return;
+  filtrar(); guardarU(); render(); });
+app.addEventListener('keydown',function(ev){ var t=ev.target; if(t.getAttribute&&t.getAttribute('data-tch')&&ev.key==='Enter'){ t.blur(); } if(t.getAttribute&&t.getAttribute('data-tch')&&ev.key==='Escape'){ t.value=t.defaultValue; t.blur(); } });
+app.addEventListener('click',function(ev){
+  var t=ev.target.closest('button,[data-o],tr[data-k]'); if(!t||t.disabled)return;
+  if(ev.target.closest('input'))return;
+  var a=t.getAttribute('data-a');
+  if(t.hasAttribute('data-p')){ var k=t.getAttribute('data-p'), d=+t.getAttribute('data-d'), lim={plantilla:[9,18],soca:[9,18],semanas:[1,16]}[k], v=Math.min(lim[1],Math.max(lim[0],R.cfg[k]+d)); ponerPar(k,v); return; }
+  if(t.hasAttribute('data-est')){ var e=t.getAttribute('data-est'); U.est=(U.est===e&&e!=='todos')?'todos':e; filtrar(); guardarU(); render(); return; }
+  if(t.hasAttribute('data-mes')){ var m=t.getAttribute('data-mes'); U.mes=U.mes===m?'':m; filtrar(); guardarU(); render(); return; }
+  if(t.hasAttribute('data-o')){ var o=t.getAttribute('data-o'); if(U.orden===o)U.desc=!U.desc; else { U.orden=o; U.desc=false; } filtrar(); guardarU(); render(); return; }
+  if(t.hasAttribute('data-ver')){ detalle(t.getAttribute('data-ver')); return; }
+  if(t.tagName==='TR'){ detalle(t.getAttribute('data-k')); return; }
+  if(a==='menu'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
+  else if(a==='red'){ toast(NB.pendientes()?'Los cambios se guardan en este equipo y se suben solos cuando haya señal.':'Todo guardado en la base de datos.'); NB.sincronizar(); }
+  else if(a==='sync'){ NB.sincronizar(); }
+  else if(a==='inventario'){ location.href='../'; }
+  else if(a==='par'){ U.parAbierto=!U.parAbierto; render(); }
+  else if(a==='restablecer'){ ['plantilla','soca','semanas','anio'].forEach(function(k){ ponerPar(k,M.CONFIG0[k],true); }); recalcular(); render(); }
+  else if(a==='urgentes'){ U.est=U.est==='urgvenc'?'todos':'urgvenc'; filtrar(); guardarU(); render(); }
+  else if(a==='versindosis'){ U.est='sindosis'; filtrar(); render(); }
+  else if(a==='quitar'){ U.q='';U.hda='';U.mes='';U.est='todos'; filtrar(); guardarU(); render(); }
+  else if(a==='verren'){ U.ocultarRen=false; filtrar(); guardarU(); render(); }
+  else if(a==='descargar'){ menuDescargar(t); }
+  else if(a==='mas'){ menuMas(t); }
+  else if(a==='excel'){ cargaExcel(); }
+  else if(a==='dosis'){ tablaDosis(); }
+  else if(a==='filtrarm'){ var f=app.querySelector('.fil'); if(f)f.scrollIntoView({behavior:'smooth',block:'start'}); }
+});
+function ponerPar(k,v,sinPintar){
+  if(k==='anio')v=Math.round(v);
+  if(puede()){ var c=M.config(E&&E.config); c[k]=v; if(E)E.config=c; clearTimeout(cfgTimer); var cc=c; cfgTimer=setTimeout(function(){ NB.guardarConfig(cc); },700); }
+  else { U.parLocal=Object.assign({},U.parLocal||{}); U.parLocal[k]=v; guardarU(); }
+  if(sinPintar)return; recalcularLocal(); render(); avisoVivo('Recalculado: '+VIS.length+' suertes'); }
+function recalcularLocal(){ var e2=E?Object.assign({},E,{config:cfgEfectiva()}):null; R=M.calcular(e2); filtrar(); }
+function avisoVivo(m){ var x=document.getElementById('vivo'); if(!x){ x=document.createElement('div'); x.id='vivo'; x.className='sr'; x.setAttribute('aria-live','polite'); document.body.appendChild(x); } x.textContent=m; }
+function filaDe(k){ return R.filas.filter(function(o){return o.k===k;})[0]; }
+function datosMad(k){ var m=(E&&E.mad&&E.mad[k])||{}; return {tch:m.tch==null?null:m.tch,renov:!!m.renov}; }
+function quien(){ var u=window.CLAPP&&window.CLAPP.me&&window.CLAPP.me(); return u?u.nombre:''; }
+function guardarTch(k,txt){ if(!puede())return; var v=String(txt).trim(), d=datosMad(k), n=M.num(v);
+  if(v===''){ d.tch=null; } else if(isNaN(n)||n<0||n>400){ toast('TCH no válido: «'+v+'». Escriba un número (ej. 120).'); render(); return; } else d.tch=n;
+  var o=filaDe(k); if(o&&d.tch!=null&&M.num(o.ppto27)===d.tch)d.tch=null; /* igual al del Inventario: no se guarda aparte */
+  d.t=new Date().toISOString(); d.u=quien(); NB.guardarSuerte(k,(d.tch==null&&!d.renov)?null:d); recalcular(); render(); }
+function guardarRen(k,si){ if(!puede())return; var d=datosMad(k), antes=d.renov; d.renov=!!si; d.t=new Date().toISOString(); d.u=quien();
+  NB.guardarSuerte(k,(d.tch==null&&!d.renov)?null:d); recalcular(); render(); var o=filaDe(k);
+  toast('Lote '+(o?o.lote:'')+(si?' pasa a renovación':' vuelve a madurarse'),'Deshacer',function(){ guardarRen(k,antes); }); }
+
+/* ---------------- Detalle de una suerte ---------------- */
+function velo(html,ancha,alCerrar){ var v=document.createElement('div'); v.className='velo'; v.innerHTML='<div class="hoja'+(ancha?' ancha':'')+'" role="dialog" aria-modal="true">'+html+'</div>';
+  document.body.appendChild(v); v.addEventListener('click',function(ev){ if(ev.target===v||ev.target.closest('[data-cerrar]')){ v.remove(); if(alCerrar)alCerrar(); } });
+  document.addEventListener('keydown',function esc_(ev){ if(ev.key==='Escape'&&v.parentNode){ v.remove(); document.removeEventListener('keydown',esc_); if(alCerrar)alCerrar(); } });
+  var f=v.querySelector('input,button:not([data-cerrar])'); if(f&&matchMedia('(pointer:fine)').matches)f.focus(); return v; }
+function cab(t,s){ return '<header><div><h2>'+t+'</h2>'+(s?'<div class="ayuda">'+s+'</div>':'')+'</div><button class="x" data-cerrar aria-label="Cerrar">'+I('cerrar')+'</button></header>'; }
+function detalle(k){
+  var o=filaDe(k); if(!o)return; U.sel=k; render();
+  var v=velo(htmlDetalle(o),false,function(){ U.sel=null; render(); });
+  v.addEventListener('change',function(ev){ var t=ev.target;
+    if(t.id==='d-tch'){ guardarTch(k,t.value); refrescar(); }
+    if(t.name==='d-ren'){ guardarRen(k,t.value==='si'); refrescar(); } });
+  v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-d]'); if(!b)return; var a=b.getAttribute('data-d');
+    if(a==='inv'){ var d=datosMad(k); d.tch=null; d.t=new Date().toISOString(); d.u=quien(); NB.guardarSuerte(k,d.renov?d:null); recalcular(); render(); refrescar(); }
+    if(a==='dosis'){ v.remove(); U.sel=null; tablaDosis(o.variedad); } });
+  function refrescar(){ var o2=filaDe(k); if(o2)v.querySelector('.hoja').innerHTML=htmlDetalle(o2)+'<p class="ok">'+I('nube','s')+' Guardado</p>'; }
+}
+function htmlDetalle(o){
+  var ed=puede(), c=R.cfg, h=cab('Lote '+esc(o.lote)+(o.suerte?' · Suerte '+esc(o.suerte):''),esc(o.hdaCorta)+' · '+esc(o.sector||'')+' · '+nf(o.area,2)+' ha · '+esc(o.variedad))+'<div>'+insignia(o)+' <span class="ayuda">'+esc(cuando(o))+'</span></div>';
+  h+='<section style="display:grid;gap:10px"><h3 style="margin:0">Presupuesto</h3>';
+  if(ed){ h+='<div class="campo"><label for="d-tch">TCH presupuestado (t/ha)</label><input id="d-tch" inputmode="decimal" value="'+(o.tch==null?'':esc(o.tch))+'"><span class="ayuda">'+
+      (o.fuenteTch==='app'?'Escrito en Madurantes'+((E.mad[o.k]||{}).u?' por '+esc(E.mad[o.k].u):'')+' · valor del Inventario: '+esc(o.ppto27==null?'—':o.ppto27)+' · <button class="lnk" data-d="inv">Volver al del Inventario</button>':(o.ppto27==null&&o.tch==null?'El Inventario no tiene PPTO 2027 para esta suerte: escríbalo aquí.':'Viene del PPTO 2027 del Inventario'))+'</span></div>';
+    if(o.renovOSA)h+='<p class="ayuda">El OSA ya trae esta suerte como «Renovacion».</p>';
+    else h+='<fieldset class="campo" style="border:0;padding:0;margin:0"><legend style="font-weight:600;color:var(--tinta-2)">¿Va a renovación?</legend><span class="seg"><label class="sw"><input type="radio" name="d-ren" value="no"'+(o.renov?'':' checked')+'> No</label><label class="sw"><input type="radio" name="d-ren" value="si"'+(o.renov?' checked':'')+'> Sí, renovar</label></span>'+(o.renov?'<div class="banda aviso">Esta suerte no se madura y sale de los totales.</div>':'')+'</fieldset>';
+  } else h+='<p>TCH presupuestado: <b>'+nf(o.tch,0)+'</b> · Renovación: <b>'+(o.excluida?'Sí':'No')+'</b></p>';
+  h+='</section><section class="paso n"><h3 style="margin:0">Cálculo paso a paso</h3>';
+  if(o.fuc==null){ h+='<div>El OSA no trae fecha de última cosecha: no se puede calcular.</div></section>'; return h; }
+  h+='<div>'+I('reloj','s')+'<span>Última cosecha: <b>'+fd(o.fuc)+'</b>'+(o.cosApp?' (registrada en el Inventario)':'')+' · '+(o.plantilla?'Plantilla (0 cortes)':'Soca ('+o.cortes+' cortes)')+'</span></div>';
+  h+='<div>'+I('abajo','s')+'<span>'+fd(o.fuc)+' + '+nf(o.mesesCos,1).replace(',0','')+' meses = <b>'+fd(o.fEst)+'</b> → cosecha estimada ('+MESES[o.mesFinal-1]+' '+o.anio+')</span></div>';
+  h+='<div>'+I('abajo','s')+'<span>Edad a la cosecha: '+nf(o.edadPond,1)+' meses · edad hoy: '+nf(o.edad,1)+' meses</span></div>';
+  h+='<div>'+I('abajo','s')+'<span>'+fd(o.fEst)+' − '+c.semanas+' semanas ('+nf(c.semanas*M.MES/4,1)+' días) = <b class="big">'+fd(o.fMad)+'</b> → madurante</span></div>';
+  if(o.excluida){ h+='<div>Va a renovación: no se calcula dosis.</div></section>'; return h; }
+  if(o.tch==null){ h+='<div class="falta">'+I('alerta','s')+' Falta el TCH presupuestado para calcular la dosis.</div></section>'; return h; }
+  if(!o.dosis){ h+='<div class="falta">'+I('alerta','s')+' Variedad '+esc(o.variedad)+' sin dosis en la tabla.</div>'+(ed?'<button class="lnk" data-d="dosis">Agregar a la tabla de dosis</button>':'')+'</section>'; return h; }
+  var d=o.dosis; [['ts','Trinexapac seca'],['th','Trinexapac húmeda'],['fs','Fluazifop seca'],['fh','Fluazifop húmeda']].forEach(function(x){
+    h+='<div style="color:var('+(x[0].charAt(1)==='s'?'--seca':'--humeda')+')">'+I(x[0].charAt(1)==='s'?'sol':'gota','s')+'<span>'+x[1]+': '+(d[x[0]]==null?'sin dato en la tabla (ND)':nf(o.tch,0)+' TCH × '+nf(d[x[0]],1).replace(',0','')+' cc/Ton ÷ 1000 = <b>'+nf(o[x[0]],2)+' L/ha</b> · '+nf(o[x[0]]*o.area,1)+' L')+'</span></div>'; });
+  h+='<div>'+I('abajo','s')+'<span>Boro: '+(o.b==null?'sin dato en la tabla':'<b>'+nf(o.b,0)+' g/ha</b> (fijo para '+esc(d.v)+') · '+nf(o.b*o.area/1000,2)+' kg')+'</span></div></section>';
+  return h; }
+
+/* ---------------- Tabla de dosis ---------------- */
+function tablaDosis(agregar){
+  var ed=puede(), cfg=M.config(E&&E.config), l=cfg.dosis.map(function(x){return Object.assign({},x);});
+  if(agregar&&ed&&!M.buscarDosis({dosis:l},agregar))l.push({v:agregar,ts:null,th:null,fs:null,fh:null,b:null});
+  var cuenta={}; R.filas.forEach(function(o){ if(o.norte&&!o.renovOSA){ var n=M.nvar(o.variedad); cuenta[n]=(cuenta[n]||0)+1; } });
+  var faltan=Object.keys(cuenta).filter(function(n){ return !l.some(function(x){return M.nvar(x.v)===n;}); });
+  var v=velo('',true);
+  function campo(i,k){ var x=l[i][k]; return ed?'<input data-i="'+i+'" data-k="'+k+'" inputmode="decimal" value="'+(x==null?'ND':esc(String(x).replace('.',',')))+'" aria-label="'+k+'">':(x==null?'ND':nf(x,1).replace(',0','')); }
+  function pintar(){
+    v.querySelector('.hoja').innerHTML=cab('Dosis por variedad','Dosis = TCH × cc/Ton ÷ 1000. Escriba ND si la variedad no lleva ese producto en esa época. Tabla tomada del OSA (columnas CM a CR).')+
+      (ed?'':'<div class="banda con">Solo el jefe de zona puede cambiar las dosis.</div>')+
+      (faltan.length?'<div class="banda aviso">Faltan en la tabla: '+faltan.map(function(n){return esc(n)+' ('+cuenta[n]+')';}).join(', ')+(ed?' <button class="lnk" data-t="todas">Agregar todas</button>':'')+'</div>':'')+
+      '<div class="tabla-min"><table><thead><tr><th rowspan="2">Variedad</th><th colspan="2">Trinexapac-etil (cc/Ton)</th><th colspan="2">Fluazifop-p-butil (cc/Ton)</th><th rowspan="2">Boro (g/ha)</th><th rowspan="2">Suertes</th>'+(ed?'<th rowspan="2"></th>':'')+'</tr>'+
+      '<tr><th style="color:var(--seca)">Seca</th><th style="color:var(--humeda)">Húmeda</th><th style="color:var(--seca)">Seca</th><th style="color:var(--humeda)">Húmeda</th></tr></thead><tbody>'+
+      l.map(function(x,i){ return '<tr><td>'+(ed?'<input class="v" data-i="'+i+'" data-k="v" value="'+esc(x.v)+'" aria-label="Variedad">':esc(x.v))+'</td><td>'+campo(i,'ts')+'</td><td>'+campo(i,'th')+'</td><td>'+campo(i,'fs')+'</td><td>'+campo(i,'fh')+'</td><td>'+campo(i,'b')+'</td><td class="n">'+(cuenta[M.nvar(x.v)]||0)+'</td>'+(ed?'<td><button class="lnk" data-q="'+i+'">Quitar</button></td>':'')+'</tr>'; }).join('')+
+      '</tbody></table></div>'+(ed?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-t="nueva">Agregar variedad</button><button class="btn" data-t="fabrica">Volver a la tabla del OSA</button></div>':''); }
+  if(agregar&&ed)setTimeout(function(){ var ins=v.querySelectorAll('input.v'); if(ins.length){ ins[ins.length-1].scrollIntoView({block:'center'}); ins[ins.length-1].closest('tr').querySelector('input[data-k="ts"]').focus(); } },50);
+  function guardar(){ var c=M.config(E&&E.config); c.dosis=l.filter(function(x){return String(x.v).trim();}); if(E)E.config=c; NB.guardarConfig(c); recalcular(); render(); }
+  pintar();
+  v.addEventListener('change',function(ev){ var t=ev.target, i=t.getAttribute('data-i'), k=t.getAttribute('data-k'); if(i==null)return;
+    if(k==='v'){ l[i].v=t.value.trim(); } else { var s=t.value.trim(); if(/^nd$/i.test(s)||s===''){ l[i][k]=null; } else { var n=M.num(s); if(isNaN(n)){ toast('Valor no válido: «'+s+'». Escriba un número o ND.'); t.value=l[i][k]==null?'ND':l[i][k]; return; } l[i][k]=n; } }
+    guardar(); toast('Guardado'); });
+  v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-t],[data-q]'); if(!b)return;
+    if(b.hasAttribute('data-q')){ var i=+b.getAttribute('data-q'), n=cuenta[M.nvar(l[i].v)]||0; if(n&&!confirm('¿Quitar '+l[i].v+' de la tabla? '+n+' suertes quedarán sin dosis.'))return; l.splice(i,1); guardar(); pintar(); return; }
+    var a=b.getAttribute('data-t');
+    if(a==='nueva'){ l.push({v:'',ts:null,th:null,fs:null,fh:null,b:null}); pintar(); var ins=v.querySelectorAll('input.v'); ins[ins.length-1].focus(); }
+    if(a==='todas'){ faltan.forEach(function(n){ l.push({v:n,ts:null,th:null,fs:null,fh:null,b:null}); }); faltan=[]; guardar(); pintar(); }
+    if(a==='fabrica'&&confirm('¿Volver a la tabla del OSA? Se pierden los cambios hechos a la tabla.')){ l=M.DOSIS0.map(function(x){return Object.assign({},x);}); guardar(); pintar(); } });
+}
+
+/* ---------------- Cargar Excel de TCH ---------------- */
+function u16(b,o){return b[o]|(b[o+1]<<8);} function u32(b,o){return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;}
+function unzip(buf){ var b=new Uint8Array(buf), e=-1;
+  for(var i=b.length-22;i>=Math.max(0,b.length-70000);i--){if(u32(b,i)===0x06054b50){e=i;break;}}
+  if(e<0)throw new Error('No se pudo leer el archivo. ¿Es un Excel .xlsx?');
+  var n=u16(b,e+10), off=u32(b,e+16), files={};
+  for(var k=0;k<n;k++){ var m=u16(b,off+10), cs=u32(b,off+20), nl=u16(b,off+28), xl=u16(b,off+30), cl=u16(b,off+32), lo=u32(b,off+42);
+    var name=new TextDecoder().decode(b.subarray(off+46,off+46+nl)), ds=lo+30+u16(b,lo+26)+u16(b,lo+28);
+    files[name]={m:m,data:b.subarray(ds,ds+cs)}; off+=46+nl+xl+cl; }
+  return files; }
+function inflate(f){ if(f.m===0)return Promise.resolve(new TextDecoder().decode(f.data));
+  if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('Este navegador es muy antiguo para leer Excel. Actualice Chrome o Safari.'));
+  return new Response(new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+function xml(t){return new DOMParser().parseFromString(t,'application/xml');}
+function tags(n,t){return n.getElementsByTagName(t);}
+function colIdx(ref){var m=/^([A-Z]+)/.exec(ref)[1],n=0;for(var i=0;i<m.length;i++)n=n*26+(m.charCodeAt(i)-64);return n-1;}
+function leerXlsx(buf){
+  var z=unzip(buf); function get(p){return z[p]?inflate(z[p]):Promise.resolve(null);}
+  return Promise.all([get('xl/workbook.xml'),get('xl/_rels/workbook.xml.rels'),get('xl/sharedStrings.xml')]).then(function(r){
+    if(!r[0])throw new Error('No se pudo leer el archivo. ¿Es un Excel .xlsx?');
+    var wb=xml(r[0]), rels=xml(r[1]||'<x/>'), ss=[];
+    if(r[2]){var si=tags(xml(r[2]),'si');for(var i=0;i<si.length;i++){var ts=tags(si[i],'t'),s='';for(var j=0;j<ts.length;j++)s+=ts[j].textContent;ss.push(s);}}
+    var rmap={}, rl=tags(rels,'Relationship'); for(var a=0;a<rl.length;a++)rmap[rl[a].getAttribute('Id')]=rl[a].getAttribute('Target');
+    var sh=tags(wb,'sheet'), hojas=[];
+    for(var q=0;q<sh.length;q++){ var rid=sh[q].getAttribute('r:id')||sh[q].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'); var tg=(rmap[rid]||'').replace(/^\/?xl\//,'').replace(/^\//,''); hojas.push({nombre:sh[q].getAttribute('name'),ruta:'xl/'+tg}); }
+    return Promise.all(hojas.map(function(s){ return get(s.ruta).then(function(t){ s.grid=t?rejilla(t,ss):[]; return s; }); }));
+  }); }
+function rejilla(t,ss){ var d=xml(t), rows=tags(d,'row'), g=[];
+  for(var i=0;i<rows.length;i++){ var rn=+rows[i].getAttribute('r'), cs=tags(rows[i],'c'), arr=[];
+    for(var j=0;j<cs.length;j++){ var c=cs[j], ty=c.getAttribute('t'), v=tags(c,'v')[0], val=null;
+      if(ty==='s')val=v?ss[+v.textContent]:null; else if(ty==='inlineStr'){var ts=tags(c,'t'),x='';for(var k=0;k<ts.length;k++)x+=ts[k].textContent;val=x;}
+      else if(ty==='str'||ty==='e')val=v?v.textContent:null; else if(ty==='b')val=v?v.textContent==='1':null; else val=v&&v.textContent!==''?Number(v.textContent):null;
+      arr[colIdx(c.getAttribute('r'))]=val; }
+    g[rn-1]=arr; }
+  return g; }
+function norm(s){ return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
+/* Busca la hoja con una columna «Lote»; TCH y renovación por nombre (si no, 2.ª y 3.ª columna) */
+function leerTch(hojas){
+  for(var s=0;s<hojas.length;s++){ var g=hojas[s].grid;
+    for(var r=0;r<Math.min(g.length,20);r++){ var row=g[r]||[], il=-1, it=-1, ir=-1, ih=-1;
+      for(var c=0;c<row.length;c++){ var n=norm(row[c]); if(il<0&&/^lote/.test(n))il=c; else if(it<0&&/tch/.test(n))it=c; else if(ir<0&&/renov/.test(n))ir=c; else if(ih<0&&/^(hda|hacienda)/.test(n))ih=c; }
+      if(il<0)continue;
+      if(it<0)it=il+1; if(ir<0&&it===il+1)ir=il+2;
+      var filas=[]; for(var i=r+1;i<g.length;i++){ var x=g[i]; if(!x||x[il]==null||String(x[il]).trim()==='')continue; filas.push({lote:x[il],tch:x[it],ren:ir>=0?x[ir]:null,hda:ih>=0?x[ih]:null,fila:i+1}); }
+      if(!filas.length)throw new Error('El archivo no tiene filas.');
+      return {hoja:hojas[s].nombre,filas:filas,conRen:ir>=0}; } }
+  throw new Error('No se encontró la columna «Lote».'); }
+function planCarga(lt,reemplazarApp){
+  var norte=R.filas.filter(function(o){return o.norte;}), porLote={};
+  norte.forEach(function(o){ var n=M.nlote(o.lote); (porLote[n]=porLote[n]||[]).push(o); });
+  var p={enc:[],no:[],cambios:[],igual:[],ren:0,app:0,malos:[]};
+  lt.filas.forEach(function(f){ var c=porLote[M.nlote(f.lote)]||[];
+    if(c.length>1&&f.hda){ var hn=norm(f.hda); c=c.filter(function(o){ return norm(o.hda).indexOf(hn)>=0||hn.indexOf(norm(o.hdaCorta))>=0; }); }
+    if(c.length!==1){ p.no.push({lote:f.lote,por:c.length>1?'Hay '+c.length+' suertes con ese lote (agregue la columna Hacienda)':'No está en el OSA vigente de Zona Norte'}); return; }
+    var o=c[0], d=datosMad(o.k), nd={tch:d.tch,renov:d.renov}, tchTxt=f.tch==null?'':String(f.tch).trim(), n=M.num(tchTxt);
+    p.enc.push(o.k);
+    if(tchTxt!==''){ if(isNaN(n)||n<0||n>400)p.malos.push({lote:f.lote,v:tchTxt}); else if(d.tch!=null&&o.fuenteTch==='app'&&!reemplazarApp&&d.tch!==n){ p.app++; } else nd.tch=n; }
+    if(lt.conRen&&!o.renovOSA){ var x=/^\s*x\s*$/i.test(String(f.ren==null?'':f.ren))||/^(si|sí)$/i.test(String(f.ren||'').trim()); nd.renov=x; }
+    if(nd.tch!=null&&M.num(o.ppto27)===nd.tch&&d.tch==null)nd.tch=null;
+    var tAntes=o.tch, tDesp=nd.tch!=null?nd.tch:(!isNaN(M.num(o.ppto27))?M.num(o.ppto27):null);
+    if(nd.tch!==d.tch||nd.renov!==d.renov){ if(nd.renov&&!d.renov)p.ren++; p.cambios.push({k:o.k,o:o,antes:d,despues:nd,tA:tAntes,tD:tDesp}); } else p.igual.push(o.k); });
+  return p; }
+function cargaExcel(){
+  if(!puede())return;
+  var v=velo('',true), st={paso:1,lt:null,p:null,reemp:false,err:'',tab:'c',nombre:''};
+  function pintar(){ var h=cab('Cargar Excel de TCH','1 Elegir archivo · 2 Revisar · 3 Listo');
+    if(st.paso===1){ h+='<div class="zona" id="zona">'+I('excel')+'<b>Arrastre aquí el Excel o</b><label class="btn pri" for="x-arch">Elegir archivo</label><input type="file" id="x-arch" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr"></div>'+
+        (st.err?'<div class="banda err">'+esc(st.err)+'</div>':'')+
+        '<div><b>Formato esperado</b><div class="tabla-min"><table><thead><tr><th>Lote</th><th>TCH presupuestado</th><th>Renovación</th></tr></thead><tbody><tr><td>229</td><td>140</td><td></td></tr><tr><td>241</td><td>110</td><td>X</td></tr></tbody></table></div>'+
+        '<p class="ayuda">Acepta .xlsx. Se busca la primera hoja con una columna «Lote». Renovación = X (vacío = no). Si hay lotes repetidos entre haciendas, agregue una columna «Hacienda».</p></div>'; }
+    if(st.paso===2){ var p=st.p;
+      h+='<p class="ayuda">Archivo «'+esc(st.nombre)+'» · hoja «'+esc(st.lt.hoja)+'». Nada se aplica hasta que confirme.</p><div class="cont4"><div><b style="color:var(--verde-ink)">'+p.enc.length+'</b>encontrados</div><div><b style="color:var(--error)">'+p.no.length+'</b>no encontrados</div><div><b>'+p.cambios.length+'</b>con cambios</div><div><b style="color:var(--borrador)">'+p.ren+'</b>pasan a renovación</div></div>';
+      if(p.malos.length)h+='<div class="banda aviso">'+p.malos.length+' filas con TCH no válido (se deja el actual): '+p.malos.slice(0,8).map(function(x){return esc(x.lote)+' «'+esc(x.v)+'»';}).join(', ')+'</div>';
+      if(p.app||st.reemp)h+='<label class="sw"><input type="checkbox" id="x-reemp"'+(st.reemp?' checked':'')+'> Reemplazar también los TCH escritos a mano en Madurantes ('+(st.reemp?'incluidos':p.app)+')</label>';
+      h+='<div class="seg"><button data-tab="c" aria-pressed="'+(st.tab==='c')+'">Cambios ('+p.cambios.length+')</button><button data-tab="n" aria-pressed="'+(st.tab==='n')+'">No encontrados ('+p.no.length+')</button><button data-tab="i" aria-pressed="'+(st.tab==='i')+'">Sin cambio ('+p.igual.length+')</button></div>';
+      if(st.tab==='c')h+='<div class="tabla-min"><table><thead><tr><th>Lote</th><th>Hacienda</th><th>TCH</th><th>Renovación</th></tr></thead><tbody>'+p.cambios.map(function(x){ return '<tr><td>'+esc(x.o.lote)+'</td><td>'+esc(x.o.hdaCorta)+'</td><td>'+(x.tA===x.tD?nf(x.tD,0):nf(x.tA,0)+' → <b>'+nf(x.tD,0)+'</b>')+'</td><td>'+(x.antes.renov===x.despues.renov?(x.despues.renov?'Sí':'No'):(x.antes.renov?'Sí':'No')+' → <b>'+(x.despues.renov?'Sí':'No')+'</b>')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+      if(st.tab==='n')h+='<p class="ayuda">Estos lotes no se cargan.</p><div class="tabla-min"><table><tbody>'+p.no.map(function(x){return '<tr><td>'+esc(x.lote)+'</td><td>'+esc(x.por)+'</td></tr>';}).join('')+'</tbody></table></div>';
+      if(st.tab==='i')h+='<div class="tabla-min"><table><tbody>'+p.igual.map(function(k){ var o=filaDe(k); return '<tr><td>'+esc(o.lote)+'</td><td>'+esc(o.hdaCorta)+'</td><td>'+nf(o.tch,0)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+      h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-x="aplicar"'+(p.cambios.length?'':' disabled title="No hay cambios para aplicar"')+'>Aplicar '+p.cambios.length+' cambios</button></div>'; }
+    if(st.paso===3)h+='<div class="vacio"><b class="ok" style="font-size:24px">✓ Listo: '+st.p.cambios.length+' cambios aplicados</b><span>Se suben a la base de datos solos.</span><div style="display:flex;gap:8px"><button class="btn" data-x="deshacer">Deshacer carga</button><button class="btn pri" data-cerrar>Cerrar</button></div></div>';
+    v.querySelector('.hoja').innerHTML=h; }
+  function archivo(f){ if(!f)return; st.nombre=f.name; st.err='';
+    f.arrayBuffer().then(leerXlsx).then(function(h){ st.lt=leerTch(h); st.p=planCarga(st.lt,st.reemp); st.paso=2; pintar(); },function(e){ st.err=e.message||'No se pudo leer el archivo. ¿Es un Excel?'; pintar(); }); }
+  pintar();
+  v.addEventListener('change',function(ev){ if(ev.target.id==='x-arch')archivo(ev.target.files[0]); if(ev.target.id==='x-reemp'){ st.reemp=ev.target.checked; st.p=planCarga(st.lt,st.reemp); pintar(); } });
+  v.addEventListener('dragover',function(ev){ ev.preventDefault(); });
+  v.addEventListener('drop',function(ev){ ev.preventDefault(); if(st.paso===1)archivo(ev.dataTransfer.files[0]); });
+  v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-tab],[data-x]'); if(!b)return;
+    if(b.hasAttribute('data-tab')){ st.tab=b.getAttribute('data-tab'); pintar(); return; }
+    var a=b.getAttribute('data-x'), t=new Date().toISOString(), u=quien();
+    if(a==='aplicar'){ ultimaCarga=st.p.cambios.map(function(x){ return {k:x.k,d:(x.antes.tch==null&&!x.antes.renov)?null:Object.assign({},x.antes)}; });
+      NB.guardarSuertes(st.p.cambios.map(function(x){ var d=Object.assign({},x.despues,{t:t,u:u,origen:'excel'}); return {k:x.k,d:(d.tch==null&&!d.renov)?null:d}; }));
+      st.paso=3; recalcular(); render(); pintar(); }
+    if(a==='deshacer'&&ultimaCarga){ NB.guardarSuertes(ultimaCarga); ultimaCarga=null; recalcular(); render(); v.remove(); toast('Carga deshecha'); } });
+}
+
+/* ---------------- Menús ---------------- */
+function menu(ancla,html,fn){ var m=document.createElement('div'); m.className='menu'; m.innerHTML=html; document.body.appendChild(m);
+  var r=ancla.getBoundingClientRect(), w=m.offsetWidth; m.style.top=(r.bottom+6>innerHeight-m.offsetHeight?Math.max(8,r.top-m.offsetHeight-6):r.bottom+6)+'px'; m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';
+  function fuera(ev){ if(!m.contains(ev.target)){ m.remove(); document.removeEventListener('click',fuera,true); } }
+  setTimeout(function(){ document.addEventListener('click',fuera,true); },0);
+  m.addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b)return; m.remove(); document.removeEventListener('click',fuera,true); fn(b.getAttribute('data-m')); });
+  var f=m.querySelector('button'); if(f)f.focus(); }
+function menuDescargar(b){ menu(b,
+  '<button data-m="pdf">'+I('pdf')+'<span><b>Descargar PDF</b><small>Reporte de programación, hoja carta horizontal</small></span></button>'+
+  '<button data-m="png">'+I('img')+'<span><b>Descargar imagen</b><small>La misma hoja en PNG</small></span></button>'+
+  '<button data-m="xlsx">'+I('excel')+'<span><b>Descargar Excel</b><small>OSA con las columnas de madurante al final</small></span></button>'+
+  '<p>PDF e imagen usan los filtros y parámetros que tiene en pantalla. El Excel trae todas las suertes de Zona Norte del OSA.</p>',
+  function(m){ if(m==='xlsx')descargarExcel(); else vistaPrevia(m); }); }
+function menuMas(b){ var ed=puede(); menu(b,
+  '<button data-m="dosis">'+I('tabla')+'<span><b>Tabla de dosis</b><small>Dosis por variedad'+(ed?' (editar)':'')+'</small></span></button>'+
+  (ed?'<button data-m="excel">'+I('subir')+'<span><b>Cargar Excel de TCH</b><small>Lote, TCH presupuestado y renovación (X)</small></span></button>':'')+
+  '<button data-m="sync">'+I('recargar')+'<span><b>Actualizar datos</b><small>Volver a leer el OSA de la base</small></span></button>'+
+  (window.CLAPP&&window.CLAPP.cambiarClave?'<button data-m="clave">'+I('engr')+'<span><b>Mi contraseña</b><small>'+esc(window.CLAPP.etiqueta?window.CLAPP.etiqueta():'')+'</small></span></button>':'')+
+  '<button data-m="salir">'+I('cerrar')+'<span><b>Salir</b><small>Cerrar la sesión en este equipo</small></span></button>',
+  function(m){ if(m==='dosis')tablaDosis(); if(m==='excel')cargaExcel(); if(m==='sync')NB.sincronizar(); if(m==='clave')window.CLAPP.cambiarClave(); if(m==='salir')window.CLAPP.salir(); }); }
+var tst=null;
+function toast(m,accion,fn){ if(tst)tst.remove(); tst=document.createElement('div'); tst.className='toast'; tst.setAttribute('role','status'); tst.innerHTML='<span>'+esc(m)+'</span>'+(accion?'<button>'+esc(accion)+'</button>':'');
+  document.body.appendChild(tst); var t=tst; if(accion)t.querySelector('button').onclick=function(){ t.remove(); fn(); }; setTimeout(function(){ if(t.parentNode)t.remove(); },accion?6000:3600); }
+
+/* ---------------- Reporte (PDF / imagen) ---------------- */
+var PW=2200, PH=1700, MM=PW/279;
+function lista(){ return VIS.filter(function(o){return !o.excluida;}).slice().sort(function(a,b){ return (a.fMad==null)-(b.fMad==null)||(a.fMad-b.fMad)||a.i-b.i; }); }
+function filtrosTxt(){ var f=[]; if(U.hda)f.push('Hacienda '+((R.filas.filter(function(o){return o.hda===U.hda;})[0]||{}).hdaCorta||U.hda)); if(U.mes)f.push('Mes '+mesTxt(U.mes)); if(U.est!=='todos')f.push('Estado '+({urgvenc:'vencido y urgente',sindosis:'sin dosis'}[U.est]||U.est)); if(U.q)f.push('Búsqueda «'+U.q+'»'); return f.length?f.join('; '):'ninguno'; }
+var RC=[['Hacienda',22,'l',function(o){return o.hdaCorta;}],['Lote',12,'l',function(o){return String(o.lote);}],['Suerte',16,'l',function(o){return String(o.suerte||'');}],['Área',11,'r',function(o){return nf(o.area,2);}],
+  ['Variedad',21,'l',function(o){return String(o.variedad||'');}],['Cortes',10,'r',function(o){return o.cortes+(o.plantilla?' P':' S');}],['F. cosecha',18,'r',function(o){return fdn(o.fEst);}],['Edad cos.',12,'r',function(o){return nf(o.edadPond,1);}],
+  ['TCH',10,'r',function(o){return nf(o.tch,0);}],['Trinex. S',13,'r',function(o){return nf(o.ts,2);}],['Trinex. H',13,'r',function(o){return nf(o.th,2);}],['Fluaz. S',12,'r',function(o){return nf(o.fs,2);}],['Fluaz. H',12,'r',function(o){return nf(o.fh,2);}],
+  ['Boro g/ha',13,'r',function(o){return o.b==null?'—':nf(o.b,0);}],['F. madurante',19,'r',function(o){return fdn(o.fMad);},1],['Estado',25,'l',function(o){return EST[o.estado];}]];
+function paginas(){
+  var l=lista(), cfg=R.cfg, t=totales(l), filas=[], grupos={}, orden=[];
+  l.forEach(function(o){ var k=mesKey(o)||'sin'; if(!grupos[k]){ grupos[k]=[]; orden.push(k); } grupos[k].push(o); });
+  orden.forEach(function(k){ filas.push({sub:k,t:totales(grupos[k])}); grupos[k].forEach(function(o){ filas.push({o:o}); }); });
+  var logo=document.querySelector('.top .logo'), pags=[], i=0, n=0;
+  var porPag1=Math.floor((186-58)/5), porPag=Math.floor((186-30)/5);
+  var cortes=[]; while(i<filas.length){ var c=n===0?porPag1:porPag; cortes.push(filas.slice(i,i+c)); i+=c; n++; } if(!cortes.length)cortes.push([]);
+  var total=cortes.length+1;
+  cortes.forEach(function(fs,p){ pags.push(dibujar(function(x){ encabezado(x,p+1,total,logo,cfg); var y=24*MM;
+    if(p===0){ caja(x,y,9,'Plantillas: cosecha a '+nf(cfg.plantilla,1).replace(',0','')+' meses · Socas: cosecha a '+nf(cfg.soca,1).replace(',0','')+' meses · Madurante: '+cfg.semanas+' semanas antes ('+nf(cfg.semanas*M.MES/4,1)+' días) · Año: '+cfg.anio+' · Filtros: '+filtrosTxt()+' · Renovación excluida');
+      y+=11*MM; resumen(x,y,t); y+=17*MM; }
+    tablaRep(x,y,fs); pie(x,t); })); });
+  pags.push(dibujar(function(x){ encabezado(x,total,total,logo,cfg); totalesMes(x,orden,grupos,t); pie(x,t); }));
+  return pags; }
+function dibujar(fn){ var cv=document.createElement('canvas'); cv.width=PW; cv.height=PH; var x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,PW,PH); x.save(); x.translate(10*MM,10*MM); fn(x); x.restore(); return cv; }
+function txt(x,s,px,py,size,peso,color,al){ x.font=(peso||400)+' '+size+'px Roboto,Arial,sans-serif'; x.fillStyle=color||'#111813'; x.textAlign=al||'left'; x.textBaseline='middle'; x.fillText(s,px,py); }
+function corta(x,s,w){ s=String(s); if(x.measureText(s).width<=w)return s; while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1); return s+'…'; }
+function encabezado(x,p,n,logo,cfg){ var W=259*MM;
+  if(logo&&logo.complete&&logo.naturalWidth){ try{ x.drawImage(logo,0,1*MM,24*MM,24*MM*logo.naturalHeight/logo.naturalWidth); }catch(e){} }
+  txt(x,'PRODUCCIONES AGRÍCOLAS CAVI S.A. · ZONA NORTE',W/2,6*MM,34,700,'#0b3d18','center');
+  txt(x,'Programación de madurante · Cosecha '+cfg.anio,W/2,13*MM,30,400,'#111813','center');
+  txt(x,'Generado '+ahora(),W,5*MM,22,400,'#45514a','right'); txt(x,'Pág. '+p+' de '+n,W,11*MM,22,400,'#45514a','right');
+  if(NB.prueba)txt(x,'DATOS DE PRUEBA',W,16*MM,22,700,'#b3261e','right');
+  x.fillStyle='#13692a'; x.fillRect(0,19*MM,W,0.8*MM); }
+function caja(x,y,h,s){ x.fillStyle='#f4f6f4'; x.fillRect(0,y,259*MM,h*MM); x.font='400 23px Roboto,Arial,sans-serif'; txt(x,corta(x,s,255*MM),2*MM,y+h*MM/2,23,400,'#111813'); }
+function resumen(x,y,t){ var W=259*MM/4, it=[[nf(t.n)+' suertes','a madurar'],[nf(t.ha,1)+' ha','área'],['Trinex. '+nf(t.ts,0)+' L S · '+nf(t.th,0)+' L H','Fluazifop '+nf(t.fs,0)+' L S · '+nf(t.fh,0)+' L H · Boro '+nf(t.b,0)+' kg'],[nf(t.ep,1)+' m','edad cosecha ponderada']];
+  it.forEach(function(v,i){ x.strokeStyle='#d5dbd7'; x.lineWidth=2; x.strokeRect(i*W+2,y,W-4,14*MM); x.font='700 32px Roboto,Arial,sans-serif'; txt(x,corta(x,v[0],W-20),i*W+W/2,y+5.5*MM,i===2?28:34,700,'#0b3d18','center'); x.font='400 21px Roboto,Arial,sans-serif'; txt(x,corta(x,v[1],W-20),i*W+W/2,y+10.5*MM,21,400,'#45514a','center'); }); }
+function tablaRep(x,y,fs){ var tot=RC.reduce(function(s,c){return s+c[1];},0), k=259*MM/tot, rh=5*MM, cx=[], acc=0; RC.forEach(function(c){ cx.push(acc); acc+=c[1]*k; });
+  x.fillStyle='#0b3d18'; x.fillRect(0,y,259*MM,rh*1.2); RC.forEach(function(c,i){ txt(x,c[0],c[2]==='r'?cx[i]+c[1]*k-6:cx[i]+6,y+rh*0.6,20,700,'#fff',c[2]==='r'?'right':'left'); }); y+=rh*1.2;
+  fs.forEach(function(f,j){ if(f.sub){ x.fillStyle='#e3f4e6'; x.fillRect(0,y,259*MM,rh); var t=f.t;
+      x.font='700 20px Roboto,Arial,sans-serif'; txt(x,corta(x,mesTxt(f.sub==='sin'?'':f.sub,1)+' · '+t.n+(t.n===1?' suerte · ':' suertes · ')+nf(t.ha,1)+' ha · Trinexapac '+nf(t.ts,0)+' L seca / '+nf(t.th,0)+' L húmeda · Fluazifop '+nf(t.fs,0)+' / '+nf(t.fh,0)+' L · Boro '+nf(t.b,0)+' kg',255*MM),6,y+rh/2,20,700,'#0b3d18'); y+=rh; return; }
+    if(j%2){ x.fillStyle='#f4f6f4'; x.fillRect(0,y,259*MM,rh); }
+    RC.forEach(function(c,i){ var s=c[3](f.o), w=c[1]*k-12; x.font=(c[4]?700:400)+' 20px Roboto,Arial,sans-serif'; txt(x,corta(x,s,w),c[2]==='r'?cx[i]+c[1]*k-6:cx[i]+6,y+rh/2,20,c[4]?700:400,'#111813',c[2]==='r'?'right':'left'); });
+    x.fillStyle='#d5dbd7'; x.fillRect(0,y+rh-1,259*MM,1); y+=rh; }); }
+function totalesMes(x,orden,grupos,t){ var y=24*MM, cols=[['Mes de aplicación',40],['Suertes',18],['ha',22],['Trinex. seca (L)',28],['Trinex. húmeda (L)',30],['Fluaz. seca (L)',27],['Fluaz. húmeda (L)',29],['Boro (kg)',22]], k=MM, cx=[], acc=0;
+  txt(x,'Totales por mes de aplicación',0,y+3*MM,32,700,'#0b3d18'); y+=8*MM; cols.forEach(function(c){ cx.push(acc); acc+=c[1]*k; });
+  x.fillStyle='#0b3d18'; x.fillRect(0,y,acc,6*MM); cols.forEach(function(c,i){ txt(x,c[0],i?cx[i]+c[1]*k-6:cx[i]+6,y+3*MM,20,700,'#fff',i?'right':'left'); }); y+=6*MM;
+  var filas=orden.map(function(m){ var tt=totales(grupos[m]); return [mesTxt(m==='sin'?'':m,1),tt]; }); filas.push(['Total',t]);
+  var mx=Math.max.apply(null,filas.slice(0,-1).map(function(f){return f[1].ha;}).concat([1]));
+  filas.forEach(function(f,j){ var tt=f[1], last=j===filas.length-1, v=[f[0],nf(tt.n),nf(tt.ha,1),nf(tt.ts,0),nf(tt.th,0),nf(tt.fs,0),nf(tt.fh,0),nf(tt.b,1)];
+    if(last){ x.fillStyle='#e3f4e6'; x.fillRect(0,y,acc,6*MM); } else if(j%2){ x.fillStyle='#f4f6f4'; x.fillRect(0,y,acc,6*MM); }
+    v.forEach(function(s,i){ txt(x,s,i?cx[i]+cols[i][1]*k-6:cx[i]+6,y+3*MM,22,last?700:400,'#111813',i?'right':'left'); });
+    if(!last){ var bx=acc+8*MM, bw=(259*MM-bx-28*MM)*tt.ha/mx; x.fillStyle='#1f9a3a'; x.fillRect(bx,y+1*MM,Math.max(2,bw),4*MM); txt(x,nf(tt.ha,1)+' ha',bx+bw+8,y+3*MM,20,400,'#45514a'); }
+    y+=6*MM; }); }
+function pie(x,t){ x.font='400 19px Roboto,Arial,sans-serif'; txt(x,corta(x,'Dosis (L/ha) = TCH × cc/Ton ÷ 1000 · Litros = dosis × área · S = época seca, H = época húmeda · Fecha madurante = fecha cosecha estimada − semanas · Sin dosis: '+t.sinD+' suertes · Generado con la app Madurantes',259*MM),0,192*MM,19,400,'#45514a'); }
+function cvJpeg(cv){ return new Promise(function(ok,ko){ cv.toBlob(function(b){ if(!b)return ko(new Error('imagen vacía')); b.arrayBuffer().then(function(buf){ ok({d:new Uint8Array(buf),w:cv.width,h:cv.height}); },ko); },'image/jpeg',0.9); }); }
+function pdfTxt(s){ var h='FEFF'; for(var i=0;i<s.length;i++)h+=('000'+s.charCodeAt(i).toString(16).toUpperCase()).slice(-4); return '<'+h+'>'; }
+function pdfArmar(imgs,titulo){ /* carta horizontal, una imagen por página */
+  var enc=new TextEncoder(), parts=[], off=0, xref=[], n=imgs.length, W=792, H=612;
+  function put(x){ var b=typeof x==='string'?enc.encode(x):x; parts.push(b); off+=b.length; }
+  function obj(k,fn){ xref[k]=off; put(k+' 0 obj\n'); fn(); put('\nendobj\n'); }
+  put('%PDF-1.4\n%âãÏÓ\n');
+  obj(1,function(){put('<< /Type /Catalog /Pages 2 0 R >>');});
+  var kids=[]; for(var i=0;i<n;i++)kids.push((4+i*3)+' 0 R');
+  obj(2,function(){put('<< /Type /Pages /Count '+n+' /Kids ['+kids.join(' ')+'] >>');});
+  obj(3,function(){put('<< /Title '+pdfTxt(titulo)+' /Producer (Madurantes CAVI) >>');});
+  imgs.forEach(function(im,i){ var pg=4+i*3, c=pg+1, x=pg+2, cs='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q';
+    obj(pg,function(){put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 '+x+' 0 R >> >> /Contents '+c+' 0 R >>');});
+    obj(c,function(){put('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');});
+    obj(x,function(){put('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.d.length+' >>\nstream\n');put(im.d);put('\nendstream');}); });
+  var tot=3+n*3, xo=off, s='xref\n0 '+(tot+1)+'\n0000000000 65535 f \n';
+  for(var k=1;k<=tot;k++)s+=('000000000'+xref[k]).slice(-10)+' 00000 n \n';
+  put(s+'trailer\n<< /Size '+(tot+1)+' /Root 1 0 R /Info 3 0 R >>\nstartxref\n'+xo+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'}); }
+function bajar(blob,nombre){ var url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },8000); }
+function nombreBase(p){ return p+'_ZonaNorte_'+R.cfg.anio+'_'+hoyISO(); }
+function vistaPrevia(fmt){
+  if(!lista().length){ toast('No hay suertes para el reporte con estos filtros.'); return; }
+  var pags=paginas(), v=velo('',true);
+  v.querySelector('.hoja').classList.add('prev');
+  v.querySelector('.hoja').innerHTML=cab('Vista previa del reporte',pags.length+' páginas · hoja carta horizontal')+pags.map(function(c,i){ return '<img alt="Página '+(i+1)+'" src="'+c.toDataURL('image/jpeg',0.7)+'">'; }).join('')+
+    '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;background:var(--superficie);padding:8px 0"><button class="btn" data-cerrar>Volver</button><button class="btn'+(fmt==='png'?' pri':'')+'" data-f="png">'+I('img')+' Descargar imagen'+(pags.length>1?' ('+pags.length+')':'')+'</button><button class="btn'+(fmt==='pdf'?' pri':'')+'" data-f="pdf">'+I('pdf')+' Descargar PDF</button></div>';
+  v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-f]'); if(!b)return;
+    if(b.getAttribute('data-f')==='pdf'){ Promise.all(pags.map(cvJpeg)).then(function(im){ bajar(pdfArmar(im,'Programación de madurante '+R.cfg.anio),nombreBase('Madurante')+'.pdf'); toast('PDF descargado'); }); }
+    else { var i=0; (function sig(){ if(i>=pags.length){ toast(pags.length>1?pags.length+' imágenes descargadas':'Imagen descargada'); return; } var k=i++; pags[k].toBlob(function(bl){ bajar(bl,nombreBase('Madurante')+(pags.length>1?'_p'+(k+1):'')+'.png'); setTimeout(sig,400); },'image/png'); })(); } }); }
+
+/* ---------------- Excel (OSA + columnas de madurante) ---------------- */
+var CRC=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zip(files){ var enc=new TextEncoder(), parts=[], cen=[], off=0, d=new Date();
+  var dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF, dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  files.forEach(function(f){ var nm=enc.encode(f[0]), data=enc.encode(f[1]), crc=crc32(data), h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,data);
+    var c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm); off+=30+nm.length+data.length; });
+  var cs=cen.reduce(function(s,x){return s+x.length;},0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cen,[new Uint8Array(e.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); }
+function xe(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,''); }
+function cref(c,r){ var s='',n=c+1; while(n){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26; } return s+(r+1); }
+/* hoja: {nombre, anchos:[], filas:[[{v,s}|valor]], fijar:fila, filtro:bool} · estilos: 0 normal, 1 encabezado, 2 fecha, 3 0.00, 4 encabezado nuevo (verde), 5 0.0, 6 0 */
+function hojaXml(h){ var nc=0, x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  h.filas.forEach(function(f){ nc=Math.max(nc,f.length); });
+  if(h.fijar)x+='<sheetViews><sheetView workbookViewId="0"><pane ySplit="'+h.fijar+'" topLeftCell="A'+(h.fijar+1)+'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+  if(h.anchos)x+='<cols>'+h.anchos.map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';}).join('')+'</cols>';
+  x+='<sheetData>'+h.filas.map(function(f,r){ return '<row r="'+(r+1)+'">'+f.map(function(c,i){ if(c==null||c==='')return ''; var v=c, s=0; if(typeof c==='object'){ v=c.v; s=c.s||0; } if(v==null||v==='')return s?'<c r="'+cref(i,r)+'" s="'+s+'"/>':'';
+      return typeof v==='number'&&isFinite(v)?'<c r="'+cref(i,r)+'"'+(s?' s="'+s+'"':'')+'><v>'+v+'</v></c>':'<c r="'+cref(i,r)+'" t="inlineStr"'+(s?' s="'+s+'"':'')+'><is><t xml:space="preserve">'+xe(v)+'</t></is></c>'; }).join('')+'</row>'; }).join('')+'</sheetData>';
+  if(h.filtro&&h.filas.length)x+='<autoFilter ref="A1:'+cref(nc-1,h.filas.length-1)+'"/>';
+  return x+'</worksheet>'; }
+function libro(hojas){
+  var st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="0.0"/></numFmts>'+
+    '<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts>'+
+    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1DB"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F4E6"/></patternFill></fill></fills>'+
+    '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8"><xf/>'+
+    '<xf fontId="1" fillId="2" applyFont="1" applyFill="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="2" applyNumberFormat="1"/>'+
+    '<xf fontId="1" fillId="3" applyFont="1" applyFill="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/><xf numFmtId="1" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/></cellXfs></styleSheet>';
+  var f=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+hojas.map(function(h,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';}).join('')+'</Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+hojas.map(function(h,i){return '<sheet name="'+xe(h.nombre)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';}).join('')+'</sheets>'+
+      (hojas[0].filtro?'<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\''+xe(hojas[0].nombre)+'\'!$A$1:$'+cref(hojas[0].filas[0].length-1,0).replace(/\d+$/,'')+'$'+hojas[0].filas.length+'</definedName></definedNames>':'')+'</workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+hojas.map(function(h,i){return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>';}).join('')+'<Relationship Id="rId'+(hojas.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',st]];
+  hojas.forEach(function(h,i){ f.push(['xl/worksheets/sheet'+(i+1)+'.xml',hojaXml(h)]); });
+  return zip(f); }
+var NUEVAS=[['Edad actual (meses)',7,function(o){return o.edad;}],['TCH presupuestado',6,function(o){return o.tch;}],['Renovación',0,function(o){return o.excluida?'X':'';}],
+  ['Trinexapac seca (L/ha)',3,function(o){return o.ts;}],['Trinexapac húmeda (L/ha)',3,function(o){return o.th;}],['Fluazifop seca (L/ha)',3,function(o){return o.fs;}],['Fluazifop húmeda (L/ha)',3,function(o){return o.fh;}],
+  ['Boro (g/ha)',6,function(o){return o.excluida?null:o.b;}],['Mes cosecha final',0,function(o){return o.mesFinal;}],['Fecha cosecha estimada',2,function(o){return o.fEst==null?null:Math.floor(o.fEst);}],
+  ['Edad cosecha pond. (meses)',7,function(o){return o.edadPond;}],['Año',0,function(o){return o.anio;}],['Fecha madurante',5,function(o){return o.fMad==null||o.excluida?null:Math.floor(o.fMad);}],['Estado madurante',0,function(o){return EST[o.estado];}]];
+function descargarExcel(){
+  if(!E||!E.osa){ toast('No hay OSA cargado.'); return; }
+  var cols=E.osa.cols, filas=R.filas.filter(function(o){return o.norte;}), cab=cols.map(function(c){return {v:c,s:1};}).concat(NUEVAS.map(function(n){return {v:n[0],s:4};}));
+  var esFecha=cols.map(function(c){ return /fecha|^f\.|ultimo riego|ultima lluvia/i.test(norm(c))&&!/yyyy/.test(c); });
+  var datos=[cab].concat(filas.map(function(o){ return o.fila.map(function(v,i){ return (esFecha[i]&&typeof v==='number'&&v>20000)?{v:v,s:2}:v; }).concat(NUEVAS.map(function(n){ var v=n[2](o); return v==null?null:{v:typeof v==='number'?Math.round(v*1000)/1000:v,s:n[1]}; })); }));
+  var c=R.cfg, me=quien();
+  var par=[[{v:'Parámetros usados',s:1},{v:'',s:1}],['Plantillas (0 cortes): cosecha a (meses)',c.plantilla],['Socas (1 o más cortes): cosecha a (meses)',c.soca],['Madurante: semanas antes de la cosecha',c.semanas],['Días por semana (365/12/4, como el Excel)',Math.round(M.MES/4*1000)/1000],['Año a madurar',c.anio],
+    ['OSA',(E.osa.nombre||'')+(E.osa.fecha?' · '+fdn(E.osa.fecha):'')],['Generado',ahora()+(me?' · '+me:'')],[],
+    ['Dosis (L/ha) = TCH presupuestado × cc/Ton ÷ 1000. Boro en g/ha fijo por variedad. TCH: el digitado en Madurantes o, si no hay, el PPTO 2027 del Inventario.'],
+    ['Fecha cosecha estimada = última cosecha (OSA o la registrada en el Inventario) + meses de plantilla o soca. Fecha madurante = fecha estimada − semanas.']];
+  var dos=[[{v:'Variedad',s:1},{v:'Trinexapac seca (cc/Ton)',s:1},{v:'Trinexapac húmeda (cc/Ton)',s:1},{v:'Fluazifop seca (cc/Ton)',s:1},{v:'Fluazifop húmeda (cc/Ton)',s:1},{v:'Boro (g/ha)',s:1}]].concat(c.dosis.map(function(x){ return [x.v,x.ts==null?'ND':x.ts,x.th==null?'ND':x.th,x.fs==null?'ND':x.fs,x.fh==null?'ND':x.fh,x.b==null?'ND':x.b]; }));
+  var b=libro([{nombre:'OSA Madurante',filas:datos,fijar:1,filtro:true,anchos:cols.map(function(c){return Math.max(9,Math.min(22,String(c).length+2));}).concat(NUEVAS.map(function(){return 14;}))},
+    {nombre:'Parámetros',filas:par,anchos:[48,40]},{nombre:'Dosis por variedad',filas:dos,anchos:[16,14,14,14,14,12]}]);
+  bajar(b,nombreBase('Madurantes')+'.xlsx'); toast('Excel descargado'); }
+
+/* ---------------- Conexión con acceso.js y nube.js ---------------- */
+NB.conectar({
+  estado:function(){ pintarRed(); },
+  cambio:function(){ if(!document.querySelector('.velo')){ recalcular(); render(); } else { recalcular(); } },
+  aviso:function(m){ toast(m); },
+  sesionVencida:function(){ if(window.CLAPP&&window.CLAPP.sesionVencida)window.CLAPP.sesionVencida(); }
+});
+window.MAD={
+  open:function(){ ABIERTO=true; app.hidden=false; recalcular(); render(); NB.sincronizar(); },
+  refrescar:function(){ recalcular(); render(); },
+  ocultar:function(){ ABIERTO=false; app.hidden=true; }
+};
+})();
