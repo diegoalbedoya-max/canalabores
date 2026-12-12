@@ -114,7 +114,7 @@ function render(){
     '<button class="ib solo-desk" data-a="descargar" aria-label="Descargar">'+I('bajar')+'<span class="solo-c">Descargar</span></button>'+
     '<button class="ib" data-a="mas" aria-label="Más opciones">'+I('mas')+'</button></header>';
   /* Parámetros */
-  function step(k,paso,et){ var dif=c[k]!==c0[k]; return '<span class="step'+(dif?' dif':'')+'"><button data-p="'+k+'" data-d="-'+paso+'" aria-label="Menos">−</button><input id="p-'+k+'" data-pi="'+k+'" inputmode="decimal" value="'+nf(c[k],k==='semanas'?0:1).replace(',0','')+'" aria-label="'+et+'"><button data-p="'+k+'" data-d="'+paso+'" aria-label="Más">+</button></span>'; }
+  function step(k,paso,et){ var dif=c[k]!==c0[k]; return '<input class="casilla'+(dif?' dif':'')+'" id="p-'+k+'" data-pi="'+k+'" inputmode="decimal" enterkeyhint="done" value="'+nf(c[k],k==='semanas'?0:1).replace(',0','')+'" aria-label="'+et+'">'; }
   var y=new Date().getFullYear(), anios=[y-1,y,y+1,y+2]; if(anios.indexOf(c.anio)<0)anios.push(c.anio);
   var cambiado=['plantilla','soca','semanas','anio'].some(function(k){return c[k]!==c0[k];});
   h+='<div class="par'+(U.parAbierto?' abierto':'')+'"><button class="par-res" data-a="par">'+I('engr')+'<span style="flex:1">Planta '+nf(c.plantilla,1).replace(',0','')+' m · Soca '+nf(c.soca,1).replace(',0','')+' m · '+c.semanas+' sem · '+c.anio+'</span>'+I('abajo')+'</button><div class="par-in">'+
@@ -123,7 +123,6 @@ function render(){
     '<span class="par-g">Madurante: '+step('semanas',1,'Semanas antes de la cosecha')+' semanas antes</span>'+
     '<span class="par-g"><label for="p-anio">Año a madurar</label><select id="p-anio" data-pi="anio">'+anios.sort().map(function(a){return '<option'+(a===c.anio?' selected':'')+'>'+a+'</option>';}).join('')+'</select></span>'+
     (cambiado?'<button class="lnk" data-a="restablecer">Restablecer</button>':'')+
-    '<span class="par-nota">'+(ed?'Se guardan para todos.':'Estos valores solo cambian su vista.')+' Semana = 7,6 días (como el Excel).</span>'+
     '<button class="btn" data-a="par" style="display:none" id="listo">Listo</button></div></div>';
   h+='<main>';
   if(!ed)h+='<div class="banda con">'+I('ojo')+'<span>Modo consulta: puede ver, filtrar y descargar. Los cambios los hace el jefe de zona.</span></div>';
@@ -201,7 +200,7 @@ app.addEventListener('input',function(ev){ var t=ev.target;
   if(t.id==='f-q'){ U.q=t.value; clearTimeout(tq); tq=setTimeout(function(){ filtrar(); guardarU(); render(); },250); } });
 app.addEventListener('change',function(ev){ var t=ev.target;
   if(t.id==='f-hda'){ U.hda=t.value; } else if(t.id==='f-mes'){ U.mes=t.value; } else if(t.id==='f-ren'){ U.ocultarRen=t.checked; }
-  else if(t.getAttribute('data-pi')){ var k=t.getAttribute('data-pi'), v=M.num(t.value); if(!isNaN(v))ponerPar(k,v); else render(); return; }
+  else if(t.getAttribute('data-pi')){ var k=t.getAttribute('data-pi'), v=M.num(t.value); var lim={plantilla:[6,24],soca:[6,24],semanas:[1,20]}[k]; if(lim&&(isNaN(v)||v<lim[0]||v>lim[1])){ toast('Escriba un número entre '+lim[0]+' y '+lim[1]+'.'); render(); return; } if(!isNaN(v))ponerPar(k,v); else render(); return; }
   else if(t.getAttribute('data-tch')){ guardarTch(t.getAttribute('data-tch'),t.value); return; }
   else if(t.getAttribute('data-ren')){ guardarRen(t.getAttribute('data-ren'),t.checked); return; }
   else return;
