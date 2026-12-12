@@ -35,6 +35,7 @@ function I(n,c){ var P={
 /* ---------------- Estado ---------------- */
 var E=null, R={cfg:M.config(null),filas:[]}, VIS=[], ABIERTO=false, cfgTimer=null, ultimaCarga=null;
 var U=Object.assign({zona:'norte',planta:'',verFluaz:false,verBoro:false,q:'',hda:'',mes:'',est:'todos',ocultarRen:true,orden:'fMad',desc:false,parAbierto:false,parLocal:null,sel:null},leer(KU,{}));
+if(U.est==='sindosis'||U.est==='urgvenc')U.est='todos';
 U.sel=null; U.parAbierto=false;
 function guardarU(){ escribir(KU,{zona:U.zona,verFluaz:U.verFluaz,verBoro:U.verBoro,q:U.q,hda:U.hda,planta:U.planta,mes:U.mes,est:U.est,ocultarRen:U.ocultarRen,orden:U.orden,desc:U.desc,parLocal:U.parLocal}); }
 /* Parámetros: los del jefe se guardan en la base (predeterminados de todos); los demás solo cambian su vista */
@@ -58,7 +59,7 @@ function filtrar(){
     if(U.planta&&(o.planta||'(sin planta)')!==U.planta)return false;
     if(U.planta&&(o.planta||'(sin planta)')!==U.planta)return false;
     if(U.mes&&mesKey(o)!==U.mes)return false;
-    if(U.est!=='todos'){ var g=grupoEst(o); if(U.est==='urgvenc'){ if(g!=='urgente'&&g!=='vencido')return false; } else if(U.est==='sindosis'){ if(o.excluida||(o.ts!=null||o.th!=null))return false; } else if(g!==U.est)return false; }
+    if(U.est!=='todos'){ var g=grupoEst(o); if(U.est==='urgvenc'){ if(g!=='urgente'&&g!=='vencido')return false; } else if(U.est==='sindosis'){ if(!sinDosis(o))return false; } else if(g!==U.est)return false; }
     if(q&&String(o.lote).toUpperCase().indexOf(q)<0&&String(o.suerte||'').toUpperCase().indexOf(q)<0&&String(o.variedad||'').toUpperCase().indexOf(q)<0)return false;
     return true; });
   var c=COLS.filter(function(x){return x.k===U.orden;})[0]||COLS[0], s=U.desc?-1:1;
@@ -239,8 +240,8 @@ app.addEventListener('click',function(ev){
   else if(a==='inventario'){ location.href='../'; }
   else if(a==='par'){ U.parAbierto=!U.parAbierto; render(); }
   else if(a==='restablecer'){ ['plantilla','soca','semanas','anio'].forEach(function(k){ ponerPar(k,M.CONFIG0[k],true); }); recalcular(); render(); }
-  else if(a==='urgentes'){ U.est=U.est==='urgvenc'?'todos':'urgvenc'; filtrar(); guardarU(); render(); if(U.est==='urgvenc')irATabla(); }
-  else if(a==='versindosis'){ U.est=U.est==='sindosis'?'todos':'sindosis'; filtrar(); guardarU(); render(); if(U.est==='sindosis')irATabla(); }
+  else if(a==='urgentes'){ U.est=U.est==='urgvenc'?'todos':'urgvenc'; if(U.est==='urgvenc'){ U.q='';U.hda='';U.planta='';U.mes=''; } filtrar(); guardarU(); render(); if(U.est==='urgvenc')irATabla(); }
+  else if(a==='versindosis'){ U.est=U.est==='sindosis'?'todos':'sindosis'; if(U.est==='sindosis'){ U.q='';U.hda='';U.planta='';U.mes=''; } filtrar(); guardarU(); render(); if(U.est==='sindosis')irATabla(); }
   else if(a==='quitar'){ U.q='';U.hda='';U.planta='';U.mes='';U.est='todos'; filtrar(); guardarU(); render(); }
   else if(a==='verren'){ U.ocultarRen=false; filtrar(); guardarU(); render(); }
   else if(a==='descargar'){ menuDescargar(t); }
@@ -625,3 +626,5 @@ function irATabla(){ var c=document.querySelector('.cuenta'); if(!c)return; var 
 /* La barra superior puede ocupar una o dos líneas: los parámetros quedan pegados justo debajo */
 function ajustarTop(){ var t=document.querySelector('.top'); if(t)document.documentElement.style.setProperty('--top-h',t.offsetHeight+'px'); }
 window.addEventListener('resize',ajustarTop);
+/* 12-dic-2026: «sin dosis» es exactamente lo que cuenta el aviso (sin TCH presupuestado o variedad sin tabla) */
+function sinDosis(o){ return !o.excluida&&(o.tch==null||!o.dosis); }
