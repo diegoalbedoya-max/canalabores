@@ -53,6 +53,20 @@ window.INV_LOGIN = true; /* el inventario abre solo después de entrar con usuar
 document.getElementById('cargando').remove();
 /* Funciona sin internet cuando se instala desde un servidor propio (https). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) {
-  navigator.serviceWorker.register('sw.js').catch(function(){});
+  /* 12-dic-2026: al publicar una versión nueva, el celular la toma solo (antes había que cerrar y abrir dos veces).
+     Si la versión nueva llega en los primeros 20 s, recarga de una; si llega después, recarga al volver a la app
+     (y nunca con una casilla de texto en uso, para no perder lo que se está escribiendo). */
+  var tieneSW=!!navigator.serviceWorker.controller, t0=Date.now(), pendiente=false, recargando=false;
+  function recargar(){ if(recargando)return; recargando=true; location.reload(); }
+  function escribiendo(){ var a=document.activeElement; return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!tieneSW){ tieneSW=true; return; } /* primera instalación: no hace falta recargar */
+    if(Date.now()-t0<20000&&!escribiendo())recargar(); else pendiente=true; });
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState!=='visible')return;
+      if(pendiente&&!escribiendo()){ recargar(); return; }
+      reg.update().catch(function(){}); });
+  }).catch(function(){});
 }
 </script>
