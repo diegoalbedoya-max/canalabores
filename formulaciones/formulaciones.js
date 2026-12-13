@@ -432,7 +432,17 @@ function tratHTML(){ var d=ED.d, c=calc('siembra',d), t=d.trat, esCat=t&&CFG.tra
   return h; }
 
 function irPaso(p){ var t=ED.tipo; if(!t)return; ED.paso=Math.max(0,Math.min(pasosDe(t).length-1,p)); renderEd(); edEl.scrollTop=0; }
-function guardarEd(){ var f=faltantes(); if(f.length){ toast(f[0]); return; }
+/* Productos escritos a mano que no están en el catálogo: al guardar se ofrece agregarlos a la lista (13-dic-2026) */
+function productosNuevos(){ var d=ED.d, t=ED.tipo, vistos={}, l=(d.productos||[]).concat(d.etapa==='ambas'?(d.productos2||[]):[]);
+  return l.filter(function(p){ var n=String(p.n||'').trim(), k=M.norm(n); if(!n||vistos[k]||M.producto(CFG,n))return false; vistos[k]=1; return true; })
+    .map(function(p){ return t==='abono'?{n:String(p.n).trim(),t:'a',g:(p.g||[0,0,0,0]).slice()}:{n:String(p.n).trim(),t:'h',u:p.u||'L'}; }); }
+function agregarCat(nv){ var cfg=M.config(E&&E.config); cfg.productos=cfg.productos.concat(nv); NB.guardarConfig(cfg); recalcular();
+  toast(nv.length===1?'«'+nv[0].n+'» quedó en la lista de productos':nv.length+' productos quedaron en la lista'); }
+function guardarEd(listo){ var f=faltantes(); if(f.length){ toast(f[0]); return; }
+  if(!listo&&ED.tipo!=='siembra'&&puede()){ var nv=productosNuevos(); if(nv.length){ var nom=nv.map(function(x){ return x.n; });
+    preguntar(nv.length===1?'¿Agregar «'+nom[0]+'» a la lista de productos?':'¿Agregar '+y_(nom)+' a la lista de productos?',
+      'No está'+(nv.length>1?'n':'')+' en la lista desplegable. Si lo'+(nv.length>1?'s':'')+' agrega, aparece'+(nv.length>1?'n':'')+' en las próximas fórmulas'+(ED.tipo==='abono'?' con el grado que puso':' con la unidad que usó')+'.',
+      'Sí, agregar','No, solo en esta fórmula',function(){ agregarCat(nv); guardarEd(true); },function(){ guardarEd(true); }); return; } }
   if(ED.tipo==='herbicida'&&ED.d.etapa==='ambas'){ var ids=[], ds=dividirAmbas(ED.d), nom=nombreDe({tipo:'herbicida',d:ds[0]}), fec=ds[0].fecha;
     ds.forEach(function(x){ x.productos=x.productos.filter(function(p){ return String(p.n||'').trim(); }); var id=M.nuevoId()+x.etapa; x.t=new Date().toISOString(); x.u=quien(); NB.guardarRegistro(id,'herbicida',clon(x)); ids.push(id); });
     escribir(KB,null); recalcular(); cerrarEd();
