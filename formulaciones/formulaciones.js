@@ -49,7 +49,7 @@ function toast(m,accion,fn){ if(tst)tst.remove(); tst=document.createElement('di
   if(accion)t.querySelector('button').onclick=function(){ t.remove(); fn(); }; setTimeout(function(){ if(t.parentNode)t.remove(); },accion?6500:3500); }
 /* Con una hoja abierta, el fondo queda quieto (en iPhone el dedo movía la lista de atrás) */
 var FONDO_Y=null;
-function fijarFondo(){ var hay=!!document.querySelector('.velo'), b=document.body;
+function fijarFondo(){ var hay=!!document.querySelector('.velo')||!!(edEl&&!edEl.hidden), b=document.body; /* también con el editor abierto (iPhone, 13-dic-2026) */
   if(hay&&FONDO_Y===null){ FONDO_Y=window.scrollY||0; b.style.position='fixed'; b.style.top=(-FONDO_Y)+'px'; b.style.left='0'; b.style.right='0'; b.style.overflow='hidden'; }
   else if(!hay&&FONDO_Y!==null){ var y=FONDO_Y; FONDO_Y=null; b.style.position=b.style.top=b.style.left=b.style.right=b.style.overflow=''; window.scrollTo(0,y); } }
 new MutationObserver(fijarFondo).observe(document.body,{childList:true});
@@ -246,8 +246,8 @@ function abrirEditor(o){ o=o||{};
     ED={tipo:c.tipo,d:d,paso:1,copia:{nombre:nombreDe(c),fecha:c.d.fecha}}; }
   else ED={tipo:o.tipo||null,d:o.tipo?dVacio(o.tipo):null,paso:0};
   if(!edEl){ edEl=document.createElement('div'); edEl.className='ed'; document.body.appendChild(edEl); enlazarEd(); }
-  edEl.hidden=false; document.body.style.overflow='hidden'; renderEd(); }
-function cerrarEd(){ if(edEl){ edEl.hidden=true; edEl.innerHTML=''; } document.body.style.overflow=''; ED=null; render(); }
+  edEl.hidden=false; fijarFondo(); renderEd(); }
+function cerrarEd(){ if(edEl){ edEl.hidden=true; edEl.innerHTML=''; } fijarFondo(); ED=null; render(); }
 function guardarBorrador(){ if(ED&&ED.d&&!ED.id)escribir(KB,ED); }
 function salirEd(){ if(!ED||!ED.d||(ED.paso===0&&!ED.d.nombre)){ escribir(KB,null); cerrarEd(); return; }
   preguntar('¿Salir sin guardar?',ED.id?'Los cambios de esta fórmula se pierden.':'El borrador queda en este equipo para continuarlo después.','Salir sin guardar','Seguir editando',function(){ if(ED.id)escribir(KB,null); else guardarBorrador(); cerrarEd(); }); }

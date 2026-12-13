@@ -268,3 +268,7 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .et-tog{display:grid;gap:8px;background:var(--herb-claro);border:1px solid var(--herb);border-radius:12px;padding:10px}
 .seg-et{display:flex;width:100%}
 .seg-et button{flex:1;min-height:44px;font-weight:700}
+
+/* Editor en iPhone: el fondo no se mueve y la barra de abajo se esconde mientras se escribe (13-dic-2026) */
+.ed{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (hover:none) and (max-width:767px){.ed:has(input.in:focus) .ed-acc{display:none}}
