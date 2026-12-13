@@ -113,7 +113,7 @@ function render(){
   var plantas={}; b.forEach(function(o){ plantas[o.planta||'(sin planta)']=1; });
   var meses={}; b.forEach(function(o){ if(!o.excluida&&o.fMad!=null){ var k=mesKey(o); meses[k]=(meses[k]||0)+o.area; } });
   var mk=Object.keys(meses).sort();
-  var cuentas={vencido:0,urgente:0,proximo:0,programado:0}; b.forEach(function(o){ var g=grupoEst(o); if(g in cuentas)cuentas[g]++; });
+  var cuentas={vencido:0,urgente:0,proximo:0,programado:0,aplicada:0}; b.forEach(function(o){ var g=grupoEst(o); if(g in cuentas)cuentas[g]++; });
   var tb=totales(b), ren=b.filter(function(o){return o.excluida;}).length, renM=b.filter(function(o){return o.renov&&!o.renovOSA;}).length;
   var venc=b.filter(function(o){return o.estado==='vencido';}).length, sem=b.filter(function(o){return o.estado==='semana';}).length, dos=b.filter(function(o){return o.estado==='urgente';}).length;
   var filtrado=U.q||U.hda||U.planta||U.mes||U.est!=='todos';
@@ -564,9 +564,9 @@ function pls0(){ var s={}; listaBase().forEach(function(o){ s[plantaDe(o)]=1; })
 function lista(){ return listaBase().filter(function(o){return !PLX[plantaDe(o)]&&enPeriodo(o);}).slice().sort(function(a,b){ return (a.fMad==null)-(b.fMad==null)||(a.fMad-b.fMad)||a.i-b.i; }); }
 function filtrosTxt(){ var f=[]; if(U.hda)f.push('Hacienda '+((R.filas.filter(function(o){return o.hda===U.hda;})[0]||{}).hdaCorta||U.hda)); if(U.planta)f.push('Planta '+U.planta); if(U.mes)f.push('Mes '+mesTxt(U.mes)); if(U.est!=='todos')f.push('Estado '+({urgvenc:'vencido y urgente',sindosis:'sin dosis'}[U.est]||U.est)); if(U.q)f.push('Búsqueda «'+U.q+'»'); return f.length?f.join('; '):'ninguno'; }
 var RC=[['Hacienda',22,'l',function(o){return o.hdaCorta;}],['Lote',12,'l',function(o){return String(o.lote);}],['Suerte',16,'l',function(o){return String(o.suerte||'');}],['Área',11,'r',function(o){return nf(o.area,2);}],
-  ['Variedad',21,'l',function(o){return String(o.variedad||'');}],['Cortes',10,'r',function(o){return o.cortes+(o.plantilla?' P':' S');}],['F. cosecha',18,'r',function(o){return fdn(o.fEst);}],['Edad cos.',12,'r',function(o){return nf(o.edadPond,1);}],
+  ['Variedad',21,'l',function(o){return String(o.variedad||'');}],['Cortes',10,'r',function(o){return o.cortes+(o.plantilla?' P':' S');}],['Edad actual',17,'r',function(o){return o.edad==null||o.renovOSA?'—':nf(o.edad,1)+' m';}],['F. cosecha',18,'r',function(o){return fdn(o.fEst);}],['Edad cos.',14,'r',function(o){return nf(o.edadPond,1);}],
   ['TCH',10,'r',function(o){return nf(o.tch,0);}],['Trinex. S',13,'r',function(o){return nf(o.ts,1);}],['Trinex. H',13,'r',function(o){return nf(o.th,1);}],['Fluaz. S',12,'r',function(o){return nf(o.fs,1);}],['Fluaz. H',12,'r',function(o){return nf(o.fh,1);}],
-  ['Boro g/ha',13,'r',function(o){return o.b==null?'—':nf(o.b,0);}],['F. madurante',19,'r',function(o){return fdn(o.fMad);},1],['Semana',14,'l',function(o){return semTxt(o.fMad);}],['Estado',25,'l',function(o){return estTxt(o);}]];
+  ['Boro g/ha',13,'r',function(o){return o.b==null?'—':nf(o.b,0);}],['F. madurante',19,'r',function(o){return fdn(o.fMad);},1],['Semana',14,'l',function(o){return semTxt(o.fMad);}],['Planta',15,'l',function(o){return plantaDe(o).replace(/^Ing\.\s*/,'');}],['Estado',25,'l',function(o){return estTxt(o);}]];
 /* ==== Reporte (12-dic-2026, él: «más bonito, como el informe por técnico de Riegos») (estilo «informe por técnico» de Riegos) ==== */
 var RV={green:'#1F5C3A',lime:'#B9E58A',ink:'#17201B',mute:'#56625B',line:'#E1E6E2',soft:'#E8F1EA',red:'#B3261E',
   font:'"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
@@ -587,21 +587,27 @@ function rvBanda(t,g){ g.fillStyle=RV.green; g.fillRect(0,0,PW,104); t.F(30,700)
   if(NB.prueba){ t.F(22,800); var w=t.W('DATOS DE PRUEBA')+36; t.RR(PW/2-w/2,34,w,40,20,'#fff'); t.T('DATOS DE PRUEBA',PW/2,62,RV.red,'center'); } }
 function rvPie(t,g,ip,np){ var fy=PH-RVFOOT; t.HL(RVL,fy,RVW); t.F(21,600); t.T('Estado',RVL,fy+42,RV.mute); var x=RVL+t.W('Estado')+18;
   [['vencido','Vencido'],['semana','Esta semana'],['urgente','Próx. 2 semanas'],['proximo','Próximo'],['programado','Programado'],['aplicada','Aplicada']].forEach(function(e){ var c=RV.est[e[0]]; t.RR(x,fy+24,24,24,6,c[0]); t.F(21,400); t.T(e[1],x+32,fy+42,RV.mute); x+=32+t.W(e[1])+28; });
+  x+=10; t.F(21,600); t.T('Edad actual',x,fy+42,RV.mute); x+=t.W('Edad actual')+18; [['#B3261E','pasó edad cosecha'],['#E0A800','≤ 1 mes'],[RV.green,'falta más']].forEach(function(e){ t.RR(x,fy+24,24,24,6,e[0]); t.F(21,400); t.T(e[1],x+32,fy+42,RV.mute); x+=32+t.W(e[1])+28; });
   t.F(19,400); t.T('Dosis (L/ha) = TCH × cc/Ton ÷ 1000 · Litros = dosis × área · S = temporada seca, H = temporada húmeda · Fecha madurante = cosecha estimada − '+R.cfg.semanas+' semanas',RVL,fy+82,RV.mute,'left',1600);
   t.F(21,700); t.T('Página '+(ip+1)+' de '+np,RVR,fy+42,RV.ink,'right'); t.F(19,400); t.T('Generado '+ahora(),RVR,fy+82,RV.mute,'right'); }
 function rvCols(){ var RC=RCU||rcUsar(), tot=RC.reduce(function(s,c){return s+c[1];},0), k=(RVW-24)/tot, acc=RVL+24, out=[];
   RC.forEach(function(c){ out.push({c:c,x:acc,w:c[1]*k}); acc+=c[1]*k; }); return out; }
 function rvCab(t,g,y,C){ t.RR(RVL,y,RVW,52,12,RV.soft); t.F(20,700);
-  C.forEach(function(k){ var r=k.c[2]==='r'; t.T(k.c[0],r?k.x+k.w-10:k.x+10,y+34,RV.green,r?'right':'left',k.w-16); }); return y+60; }
+  C.forEach(function(k){ var r=k.c[2]==='r', n=k.c[0], xx=r?k.x+k.w-10:k.x+10, al=r?'right':'left', mw=k.w-16; t.F(20,700);
+    if(t.W(n)>mw&&n.indexOf(' ')>0){ var p=n.lastIndexOf(' '); t.F(18,700); t.T(n.slice(0,p),xx,y+23,RV.green,al,mw); t.T(n.slice(p+1),xx,y+44,RV.green,al,mw); }
+    else { var sz=20; while(sz>16&&t.W(n)>mw){ sz--; t.F(sz,700); } t.T(n,xx,y+34,RV.green,al,mw); } }); return y+60; }
 function rvSec(t,g,y,b){ t.RR(RVL,y+8,RVW,58,14,RV.green); t.F(30,800); t.T(b.t,RVL+26,y+48,'#fff'); t.F(23,700); t.T(b.sub,RVR-26,y+48,RV.lime,'right'); }
+/* Edad actual (13-dic-2026, él): rojo = ya pasó la edad de cosecha, amarillo = le falta 1 mes o menos, verde = falta más */
+function rvEdadC(o){ if(o.edad==null||o.renovOSA)return [RV.line,RV.mute]; var f=o.mesesCos-o.edad; return f<=0?['#FCE8E6','#B3261E']:(f<=1?['#FDF0C4','#6B4A00']:[RV.soft,RV.green]); }
 function rvFila(t,g,y,o,C){ var c=RV.est[rvKey(o)]; t.RR(RVL,y+8,8,34,4,c[0]);
   C.forEach(function(k){ var n=k.c[0], s=k.c[3](o), r=k.c[2]==='r';
-    if(n==='Estado'){ t.F(19,700); var w=Math.min(k.w-12,t.W(s)+28); t.RR(k.x+6,y+8,w,34,17,c[0]); t.T(s,k.x+6+w/2,y+32,c[1],'center',w-16); return; }
-    if(n==='F. madurante'){ t.F(23,800); t.RR(k.x+4,y+6,k.w-8,38,9,RV.soft); t.T(s,k.x+k.w/2,y+33,RV.green,'center',k.w-16); return; }
+    if(n==='Estado'){ var ez2=19; t.F(ez2,700); while(ez2>15&&t.W(s)+28>k.w-12){ ez2--; t.F(ez2,700); } var w=Math.min(k.w-12,t.W(s)+28); t.RR(k.x+6,y+8,w,34,17,c[0]); t.T(s,k.x+6+w/2,y+32,c[1],'center',w-16); return; }
+    if(n==='Edad actual'){ var ec=rvEdadC(o); var ez=22; t.F(ez,800); while(ez>17&&t.W(s)>k.w-22){ ez--; t.F(ez,800); } t.RR(k.x+6,y+6,k.w-12,38,9,ec[0]); t.T(s,k.x+k.w/2,y+33,ec[1],'center',k.w-18); return; }
+    if(n==='F. madurante'){ var fm=23; t.F(fm,800); while(fm>17&&t.W(s)>k.w-18){ fm--; t.F(fm,800); } t.RR(k.x+4,y+6,k.w-8,38,9,RV.soft); t.T(s,k.x+k.w/2,y+33,RV.green,'center',k.w-16); return; }
     if(n==='Semana'){ var sp=s.split(' · '); t.F(21,800); t.T(sp[0],k.x+10,y+25,RV.ink,'left',k.w-14); if(sp[1]){ t.F(17,400); t.T(sp[1],k.x+10,y+45,RV.mute,'left',k.w-14); } return; }
     if(n==='Lote'){ t.F(24,800); t.T(s,k.x+10,y+33,RV.ink,'left',k.w-16); return; }
     if(/^(Trinex|Fluaz|Boro)/.test(n)){ t.F(23,700); t.T(s||'—',k.x+k.w-10,y+33,s&&s!=='—'?RV.ink:RV.mute,'right',k.w-16); return; }
-    t.F(22,400); t.T(s,r?k.x+k.w-10:k.x+10,y+33,n==='Hacienda'||n==='Variedad'?RV.mute:RV.ink,r?'right':'left',k.w-16); });
+    var fz=22; t.F(fz,400); while(fz>17&&t.W(s)>k.w-16){ fz--; t.F(fz,400); } t.T(s,r?k.x+k.w-10:k.x+10,y+33,n==='Hacienda'||n==='Variedad'?RV.mute:RV.ink,r?'right':'left',k.w-16); });
   t.HL(RVL+24,y+48,RVW-24); }
 function rvResumen(t,g,y,l,tt){ var cfg=R.cfg;
   t.F(28,700); t.T('Madurantes · '+zonaTxt(),RVL,y+56,RV.green); t.F(76,800); t.T('Cosecha '+cfg.anio,RVL,y+136,RV.ink);
