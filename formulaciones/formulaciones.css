@@ -263,3 +263,8 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .cmp .seg,.cmp .grado{width:100%}
 .pr .pn{align-self:end}.pr>.ibt{align-self:end}
 .grado{white-space:nowrap}
+
+/* Etapa del herbicida (13-dic-2026) */
+.et-tog{display:grid;gap:8px;background:var(--herb-claro);border:1px solid var(--herb);border-radius:12px;padding:10px}
+.seg-et{display:flex;width:100%}
+.seg-et button{flex:1;min-height:44px;font-weight:700}
