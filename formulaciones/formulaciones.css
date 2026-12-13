@@ -272,3 +272,12 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 /* Editor en iPhone: el fondo no se mueve y la barra de abajo se esconde mientras se escribe (13-dic-2026) */
 .ed{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media (hover:none) and (max-width:767px){.ed:has(input.in:focus) .ed-acc{display:none}}
+
+/* Fórmula ajustada (13-dic-2026) */
+.ajuste{background:#fdecea;border:2px solid var(--error,#b3261e);border-radius:12px;padding:10px 14px;color:var(--tinta)}
+.ajuste>b{color:var(--error,#b3261e);font-size:17px}
+.ajuste ul,.aj-l{margin:4px 0 0;padding-left:20px}
+.ajuste details{margin-top:6px}.ajuste details p{margin:4px 0}
+.ajus{color:var(--error,#b3261e);font-weight:800}
+.cambios{display:grid;gap:10px}.cb{border:1px solid var(--linea);border-radius:12px;padding:10px 14px;display:grid;gap:6px}
+.cb-f{display:grid;grid-template-columns:56px auto 1fr;gap:8px;align-items:center}.cb-f>:last-child{text-align:right}.cb-in{display:flex;gap:6px;align-items:center;white-space:nowrap}.cb-in input.in{width:92px;flex:0 0 92px;min-height:44px}
