@@ -622,7 +622,7 @@ function suertesTxt(rs){ var por={}, orden=[]; rs.forEach(function(r){ suertesDe
 function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Herbicida',abono:'🧪 Abono',siembra:'🌱 Paquetes para siembra'};
   L.push('*Formulaciones Zona Norte*'+(tec&&tec!==SINTEC?' · para '+tec:'')+' · '+hoy);
   var tipos=['herbicida','abono','siembra'].filter(function(t){ return rs.some(function(r){ return r.tipo===t; }); });
-  L.push('Este mensaje tiene '+y_(tipos.map(function(t){ return t==='siembra'?'paquetes para siembra':t==='abono'?'fórmulas de abono':'fórmulas de herbicida'; }))+':');
+  L.push('Este mensaje contiene fórmulas de:');
   tipos.forEach(function(t){ var de=rs.filter(function(r){ return r.tipo===t; });
     L.push(TT[t]+' · suertes '+suertesTxt(de)+' · formulada'+(de.length>1?'s':'')+' '+y_(de.map(function(r){ return fdc(r.d.fecha); }).filter(function(x,i,a){ return a.indexOf(x)===i; }))); });
   rs.filter(function(r){ return r.tipo==='abono'&&r.d.apl2; }).forEach(function(r){ var c=calc('abono',r.d), ps=c.productos.filter(function(p){ return p.b2!=null&&p.tot2; });
