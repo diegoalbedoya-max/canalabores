@@ -556,6 +556,8 @@ function enPeriodo(o){ if(PER!=='corto')return true; return o.estado==='vencido'
 function perTxt(){ var k=perMeses(); return PER==='corto'?'Atrasadas + '+mesTxt(k[0],1)+' y '+mesTxt(k[1],1):'Todo el año'; }
 function rcUsar(){ return RC.filter(function(c){ return (PROD.tri||!/^Trinex/.test(c[0]))&&(PROD.flu||!/^Fluaz/.test(c[0]))&&(PROD.boro||!/^Boro/.test(c[0])); }); }
 function prodTxt(t,largo){ var p=[]; if(PROD.tri)p.push(largo?'Trinexapac '+nf(t.ts,0)+' L seca / '+nf(t.th,0)+' L húmeda':'Trinex. '+nf(t.ts,0)+' L S · '+nf(t.th,0)+' L H'); if(PROD.flu)p.push(largo?'Fluazifop '+nf(t.fs,0)+' / '+nf(t.fh,0)+' L':'Fluaz. '+nf(t.fs,0)+' L S · '+nf(t.fh,0)+' L H'); if(PROD.boro)p.push('Boro '+nf(t.b,0)+' kg'); return p; }
+/* 12-dic-2026 (él): semana ISO de la fecha de madurante con el mes y el año (los del jueves de esa semana, como en el calendario de gráficos) */
+function semTxt(s){ if(s==null)return '—'; var w=semIso(s), j=s-((M.fechaDe(s).getUTCDay()+6)%7)+3; return 'Sem '+w[0]+' · '+MESES[M.fechaDe(j).getUTCMonth()]+' '+w[1]; }
 function plantaDe(o){ return o.planta||'(sin planta)'; }
 function listaBase(){ return VIS.filter(function(o){return !o.excluida;}); }
 function pls0(){ var s={}; listaBase().forEach(function(o){ s[plantaDe(o)]=1; }); return s; }
@@ -564,7 +566,7 @@ function filtrosTxt(){ var f=[]; if(U.hda)f.push('Hacienda '+((R.filas.filter(fu
 var RC=[['Hacienda',22,'l',function(o){return o.hdaCorta;}],['Lote',12,'l',function(o){return String(o.lote);}],['Suerte',16,'l',function(o){return String(o.suerte||'');}],['Área',11,'r',function(o){return nf(o.area,2);}],
   ['Variedad',21,'l',function(o){return String(o.variedad||'');}],['Cortes',10,'r',function(o){return o.cortes+(o.plantilla?' P':' S');}],['F. cosecha',18,'r',function(o){return fdn(o.fEst);}],['Edad cos.',12,'r',function(o){return nf(o.edadPond,1);}],
   ['TCH',10,'r',function(o){return nf(o.tch,0);}],['Trinex. S',13,'r',function(o){return nf(o.ts,1);}],['Trinex. H',13,'r',function(o){return nf(o.th,1);}],['Fluaz. S',12,'r',function(o){return nf(o.fs,1);}],['Fluaz. H',12,'r',function(o){return nf(o.fh,1);}],
-  ['Boro g/ha',13,'r',function(o){return o.b==null?'—':nf(o.b,0);}],['F. madurante',19,'r',function(o){return fdn(o.fMad);},1],['Estado',25,'l',function(o){return estTxt(o);}]];
+  ['Boro g/ha',13,'r',function(o){return o.b==null?'—':nf(o.b,0);}],['F. madurante',19,'r',function(o){return fdn(o.fMad);},1],['Semana',14,'l',function(o){return semTxt(o.fMad);}],['Estado',25,'l',function(o){return estTxt(o);}]];
 /* ==== Reporte (12-dic-2026, él: «más bonito, como el informe por técnico de Riegos») (estilo «informe por técnico» de Riegos) ==== */
 var RV={green:'#1F5C3A',lime:'#B9E58A',ink:'#17201B',mute:'#56625B',line:'#E1E6E2',soft:'#E8F1EA',red:'#B3261E',
   font:'"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
@@ -596,6 +598,7 @@ function rvFila(t,g,y,o,C){ var c=RV.est[rvKey(o)]; t.RR(RVL,y+8,8,34,4,c[0]);
   C.forEach(function(k){ var n=k.c[0], s=k.c[3](o), r=k.c[2]==='r';
     if(n==='Estado'){ t.F(19,700); var w=Math.min(k.w-12,t.W(s)+28); t.RR(k.x+6,y+8,w,34,17,c[0]); t.T(s,k.x+6+w/2,y+32,c[1],'center',w-16); return; }
     if(n==='F. madurante'){ t.F(23,800); t.RR(k.x+4,y+6,k.w-8,38,9,RV.soft); t.T(s,k.x+k.w/2,y+33,RV.green,'center',k.w-16); return; }
+    if(n==='Semana'){ var sp=s.split(' · '); t.F(21,800); t.T(sp[0],k.x+10,y+25,RV.ink,'left',k.w-14); if(sp[1]){ t.F(17,400); t.T(sp[1],k.x+10,y+45,RV.mute,'left',k.w-14); } return; }
     if(n==='Lote'){ t.F(24,800); t.T(s,k.x+10,y+33,RV.ink,'left',k.w-16); return; }
     if(/^(Trinex|Fluaz|Boro)/.test(n)){ t.F(23,700); t.T(s||'—',k.x+k.w-10,y+33,s&&s!=='—'?RV.ink:RV.mute,'right',k.w-16); return; }
     t.F(22,400); t.T(s,r?k.x+k.w-10:k.x+10,y+33,n==='Hacienda'||n==='Variedad'?RV.mute:RV.ink,r?'right':'left',k.w-16); });
