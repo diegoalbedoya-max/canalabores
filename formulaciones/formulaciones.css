@@ -114,7 +114,7 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 
 /* Hojas (detalle, catálogo, vista previa) */
 .velo{position:fixed;inset:0;background:rgb(0 0 0/.35);z-index:60;display:flex;justify-content:flex-end}
-.hoja{background:#fff;width:min(560px,100%);height:100%;overflow:auto;padding:16px 18px 32px;display:grid;gap:14px;align-content:start}
+.hoja{background:#fff;width:min(560px,100%);height:100%;overflow:auto;padding:16px 18px 32px;display:grid;grid-auto-rows:max-content;gap:14px;align-content:start}
 .hoja.ancha{width:min(980px,100%)}
 .hoja.centro{margin:auto;height:auto;max-height:92%;border-radius:20px;width:min(460px,94%)}
 .velo.c{justify-content:center;align-items:center}
