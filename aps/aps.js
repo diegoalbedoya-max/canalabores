@@ -830,8 +830,8 @@ var css=
 '.bars{display:grid;grid-template-columns:minmax(130px,220px) minmax(0,1fr) auto;gap:8px 12px;align-items:center}'+
 '.bars .lb{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bars .tr{display:flex;height:26px;gap:2px;background:var(--surface-2);border-radius:6px;overflow:hidden}'+
 '.bars .tr i{height:100%;display:block}.bars .tw2{display:grid;gap:4px;min-width:0}'+
-'.bars .sub{border-top:2px solid var(--ink-2);padding-top:8px;margin-bottom:6px}.bars .lb.sub{font-weight:700;color:var(--ink)}.bars .lb.sub small{font-weight:400;color:var(--ink-3);font-size:12px}.bars .v.sub{font-size:16px}.bars .tw2.sub .tr{height:30px}'+
-'@media (max-width:900px){.bars{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.bars .lb{grid-column:1/-1;margin-top:8px;font-weight:700}.bars .lb.sub{margin-top:12px;margin-bottom:0}.bars .tw2.sub,.bars .v.sub{border-top:0;padding-top:0}}'+
+'.bars .bsep{grid-column:1/-1;border-top:2px solid var(--ink-2);margin:4px 0 0}.bars .sub{margin-bottom:6px}.bars .lb.sub{font-weight:700;color:var(--ink)}.bars .lb.sub small{font-weight:400;color:var(--ink-3);font-size:12px}.bars .v.sub{font-size:16px}.bars .tw2.sub .tr{height:30px}'+
+'@media (max-width:900px){.bars{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.bars .lb{grid-column:1/-1;margin-top:8px;font-weight:700}.bars .lb.sub{margin-top:12px;margin-bottom:0}.bars .bsep{margin-top:10px}}'+
 '.bars .zz{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--ink-2)}.bars .zz span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.bars .zz i{width:10px;height:10px;border-radius:2px;display:inline-block}.bars .zz b{color:var(--ink);font-variant-numeric:tabular-nums}'+
 '.bars .v{font:700 14px var(--f-body);font-variant-numeric:tabular-nums;text-align:right;min-width:70px}.bars .v small{font-weight:400;color:var(--ink-3);font-size:12px}'+
 '.ley{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}.ley span{display:inline-flex;align-items:center;gap:6px}.ley i{width:14px;height:14px;border-radius:3px;display:inline-block}'+
@@ -941,7 +941,7 @@ function vResumen(list){
       return vis; })().map(function(f){ var a=f[1], dos=a.Norte>0&&a.Sur>0, cls=f[2]?' '+f[2]:'';
       function seg(z,v,col){ return v?'<i style="width:'+(v/mx*100)+'%;background:'+col+'" title="'+z+' '+nf(v,2)+' ha"></i>':''; }
       /* Con las dos zonas, el área de cada una va escrita debajo de su barra, con el color de la zona; con una sola zona basta el total de la derecha */
-      return '<div class="lb'+cls+'" title="'+esc(f[0])+'">'+esc(f[0])+(f[2]?' <small>'+a.n+' suertes</small>':'')+(a.nota?'<small class="nt">'+esc(a.nota)+'</small>':'')+'</div><div class="tw2'+cls+'"><div class="tr">'+seg('Norte',a.Norte,'#17324D')+seg('Sur',a.Sur,'#C98A1B')+'</div>'+
+      return (f[2]==='sub'?'<div class="bsep" aria-hidden="true"></div>':'')+'<div class="lb'+cls+'" title="'+esc(f[0])+'">'+esc(f[0])+(f[2]?' <small>'+a.n+' suertes</small>':'')+(a.nota?'<small class="nt">'+esc(a.nota)+'</small>':'')+'</div><div class="tw2'+cls+'"><div class="tr">'+seg('Norte',a.Norte,'#17324D')+seg('Sur',a.Sur,'#C98A1B')+'</div>'+
         (dos?'<div class="zz"><span><i style="background:#17324D"></i>Norte <b>'+nf(a.Norte,2)+'</b></span><span><i style="background:#C98A1B"></i>Sur <b>'+nf(a.Sur,2)+'</b></span></div>':'')+
         '</div><div class="v'+cls+'">'+(dos?'<small>Total</small> ':'')+nf(a.t,2)+' ha</div>'; }).join('')+'</div></section>';
   var top=ep.slice(0,5);
