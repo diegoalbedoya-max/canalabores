@@ -121,7 +121,7 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .hoja header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .hoja h2{margin:0;font-size:22px;color:var(--verde-oscuro)}
 .hoja .x{min-width:48px;min-height:48px;border:0;background:var(--superficie);border-radius:12px;cursor:pointer}
-.hoja .acc{position:sticky;bottom:-32px;background:#fff;padding:10px 0;border-top:1px solid var(--linea);display:flex;gap:8px;flex-wrap:wrap}
+.hoja .acc{position:sticky;bottom:0;margin-bottom:-32px;z-index:2;background:#fff;padding:10px 0 calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 12px -8px rgb(0 0 0/.18);border-top:1px solid var(--linea);display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:767px){.velo:not(.c){align-items:flex-end}.hoja:not(.centro){height:auto;max-height:94%;border-radius:20px 20px 0 0;width:100%}}
 .prev img{width:100%;border:1px solid var(--linea);border-radius:8px;box-shadow:0 2px 8px rgb(0 0 0/.12)}
 .menu{position:fixed;z-index:70;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgb(0 0 0/.25);padding:6px;width:min(320px,94vw);display:grid}
