@@ -198,7 +198,10 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .grado{font-weight:700;border:1px dashed var(--borde);border-radius:10px;min-height:44px;background:#fff;cursor:pointer;padding:0 8px}
 @media (max-width:767px){
   .pr,.pra{grid-template-columns:1fr 1fr 44px}
-  .pr .pn{grid-column:1/3}.pr .tot{grid-column:1/-1;text-align:left}
+  .pr .pn{grid-column:1/3;grid-row:1}.pr>[data-e="pquitar"]{grid-column:3;grid-row:1}.pr .tot{grid-column:1/-1;text-align:left}
+  /* Celular: la dosis no queda apretada al lado del producto (13-dic-2026) */
+  .pr .seg{grid-column:2/4}
+  .pra .grado{grid-column:1/-1;min-height:44px}.pra [data-pb2],.pra .pn~span:empty{grid-column:2/4}
 }
 .apl{border-radius:14px;overflow:hidden;border:1px solid var(--linea);background:#fff}
 .apl>h3{margin:0;background:var(--abono-claro);color:var(--abono);padding:10px 14px;font-size:17px}
