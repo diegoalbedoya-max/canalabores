@@ -64,7 +64,7 @@ function menu(ancla,html,fn){ var m=document.createElement('div'); m.className='
 var E=null, CFG=M.config(null), SU=[], SUK={}, TR={}, ABIERTO=false, SEL=null;
 var U=Object.assign({tab:'todas',q:'',orden:'recientes',tec:''},leer(KU,{}));
 function guardarU(){ escribir(KU,{tab:U.tab,q:U.q,orden:U.orden,tec:U.tec}); }
-function recalcular(){ E=NB.estado(); CFG=M.config(E&&E.config); SU=M.suertes(E); TR=M.mapaRiegos(E&&E.tecRiegos&&E.tecRiegos.base,E&&E.tecRiegos&&E.tecRiegos.app); SUK={}; SU.forEach(function(s){ SUK[s.k]=s; }); }
+function recalcular(){ E=NB.estado(); CFG=M.config(E&&E.config); SU=M.suertes(E); TR=M.mapaRiegos(E&&E.tecRiegos&&E.tecRiegos.base,E&&E.tecRiegos&&E.tecRiegos.app,E&&E.tecRiegos&&E.tecRiegos.hdas); SUK={}; SU.forEach(function(s){ SUK[s.k]=s; }); }
 function registros(){ var o=E&&E.reg||{}; return Object.keys(o).map(function(id){ var r=o[id]; return {id:id,tipo:r.tipo,d:r.datos||{},pend:!!r.pend,por:r.por,act:r.act}; }).filter(function(r){ return TIPOS[r.tipo]; }); }
 function regDe(id){ var r=E&&E.reg&&E.reg[id]; return r?{id:id,tipo:r.tipo,d:r.datos||{},pend:!!r.pend,por:r.por,act:r.act}:null; }
 function calc(tipo,d){ return tipo==='herbicida'?M.calcHerbicida(d):tipo==='abono'?M.calcAbono(d,CFG):M.calcSiembra(d,CFG); }

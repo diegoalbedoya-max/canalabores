@@ -74,7 +74,7 @@ function bajar(){
     todas('/rest/v1/correcciones?select=k,campo,datos'),
     opcional(todas('/rest/v1/formulaciones_registros?select=id,tipo,datos,borrado,por,actualizado')),
     opcional(api('GET','/rest/v1/formulaciones_config?select=datos,por,actualizado&id=eq.1')),
-    api('GET','/rest/v1/riegos_general?select=clave,tec:datos->tecnicos,app:datos->tecApp').catch(function(){ return null; })
+    api('GET','/rest/v1/riegos_general?select=clave,tec:datos->tecnicos,app:datos->tecApp,cols:datos->base->cols,filas:datos->base->rows').catch(function(){ return null; })
   ]).then(function(x){
     var c=x[0]&&x[0][0];
     R.edits={}; x[1].forEach(function(r){ (R.edits[r.k]=R.edits[r.k]||{})[r.campo]=r.datos; });
@@ -82,7 +82,11 @@ function bajar(){
     R.reg={}; if(Array.isArray(x[2]))x[2].forEach(function(r){ if(r.borrado)return; R.reg[r.id]={id:r.id,tipo:r.tipo,datos:r.datos||{},por:r.por,act:r.actualizado}; });
     R.config=Array.isArray(x[3])&&x[3][0]?x[3][0].datos:null;
     /* Técnico por suerte desde Riegos (base = Excel, estado = cambios en la app). Sin respuesta: se queda lo último bajado */
-    if(Array.isArray(x[4])){ var tb=null, ta=null; x[4].forEach(function(r){ if(r.clave==='base')tb=r.tec; if(r.clave==='estado')ta=r.app; }); R.tecRiegos={base:tb||{},app:ta||{}}; }
+    if(Array.isArray(x[4])){ var tb=null, ta=null, hd={}; x[4].forEach(function(r){ if(r.clave==='base'){ tb=r.tec;
+        /* Código de hacienda de Riegos → nombre (Riegos tiene sus propios códigos) */
+        var cs=r.cols||[], ic=-1, ih=cs.indexOf('Hacienda'); cs.forEach(function(c,i){ if(/^C.digo.*hacienda/i.test(c))ic=i; });
+        if(ic>=0&&ih>=0)(r.filas||[]).forEach(function(f){ var c=f&&f[ic]; if(c==null||!f[ih])return; c=String(c).trim(); if(/^\d+$/.test(c))c=('000'+parseInt(c,10)).slice(-3); hd[c]=f[ih]; }); }
+      if(r.clave==='estado')ta=r.app; }); R.tecRiegos={base:tb||{},app:ta||{},hdas:hd}; }
     else R.tecRiegos=E&&E.tecRiegos||null;
     /* Sin las tablas en la base: lo digitado se conserva en el equipo */
     if(R.sinTabla&&E&&E.reg)R.reg=E.reg;

@@ -36,12 +36,13 @@ function serialDeISO(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); if(!m
 function isoDe(s){ var d=fechaDe(s); return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+('0'+d.getUTCDate()).slice(-2); }
 function nlote(l){ var s=String(l==null?'':l).trim(); return /^\d+$/.test(s)?String(parseInt(s,10)):s.toUpperCase(); }
 function keyOf(h,l){ return h+'|'+nlote(l); }
-/* Clave de técnico, igual a la de Riegos: código de hacienda de 3 dígitos | lote (p. ej. «001  El Cairo (Base 1)» + 104 → 001|104).
-   Las suertes escritas a mano (sin código) usan «nombre de hacienda|lote». */
-function claveTec(hda,lote){ var h=String(hda==null?"":hda).trim(), m=/^(\d+)/.exec(h), l=nlote(lote); if(m)return ("000"+parseInt(m[1],10)).slice(-3)+"|"+l; return norm(h)+"|"+l; }
+/* Clave de técnico: nombre de la hacienda | lote (p. ej. «033  Media Luna (Base 3)» + 310 → media luna|310).
+   Por nombre y no por código: Riegos usa otros códigos de hacienda (Media Luna 003 en Riegos, 033 en el OSA). */
+function nomHda(h){ return norm(String(h==null?"":h).replace(/^\s*\d+\s*/,"").replace(/\s*\(.*\)\s*$/,"")); }
+function claveTec(hda,lote){ var n=nomHda(hda), l=nlote(lote); if(n)return n+"|"+l; var m=/^\s*(\d+)/.exec(String(hda==null?"":hda)); return (m?("000"+parseInt(m[1],10)).slice(-3):"")+"|"+l; }
 function claveTecK(k){ var i=String(k||"").lastIndexOf("|"); return i<0?"":claveTec(k.slice(0,i),k.slice(i+1)); }
 /* Mapa de Riegos (técnicos del Excel + cambios hechos en la app de Riegos) con claves normalizadas */
-function mapaRiegos(base,app){ var o={}; [base||{},app||{}].forEach(function(m){ Object.keys(m).forEach(function(k){ var i=k.indexOf("|"); if(i<0||!m[k])return; o[claveTec(k.slice(0,i),k.slice(i+1))]=String(m[k]).trim(); }); }); return o; }
+function mapaRiegos(base,app,hdas){ var o={}; hdas=hdas||{}; [base||{},app||{}].forEach(function(m){ Object.keys(m).forEach(function(k){ var i=k.indexOf("|"); if(i<0||!m[k])return; var c=k.slice(0,i).trim(), cod=/^\d+$/.test(c)?("000"+parseInt(c,10)).slice(-3):c; o[claveTec(hdas[cod]||c,k.slice(i+1))]=String(m[k]).trim(); }); }); return o; }
 function norm(s){ return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
 
 function config(c){ c=c||{}; var o={}; Object.keys(CONFIG0).forEach(function(k){ o[k]=c[k]!=null&&c[k]!==''?c[k]:CONFIG0[k]; });
