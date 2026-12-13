@@ -1,7 +1,7 @@
 /* Formulaciones CAVI · conexión con la base de datos (Supabase «canalabores», la misma del Inventario, APS, Riegos, Permisos y Madurantes).
    Adaptado de madurantes-app/nube.js (apps independientes: no se comparten archivos).
    - Usuarios y contraseñas: los del Inventario. Usa LA MISMA sesión del menú de inicio (llave canalabores-nube-sesion).
-   - Lee (sin cambiar nada): OSA vigente (osa_cargas/osa_filas) y las correcciones del Inventario.
+   - Lee (sin cambiar nada): OSA vigente (osa_cargas/osa_filas), las correcciones del Inventario y el técnico de cada suerte de Riegos (riegos_general).
    - Escribe solo en formulaciones_registros y formulaciones_config (supabase/formulaciones-esquema.sql).
    - En el equipo: copia en localStorage para abrir sin señal; lo digitado sin señal queda en cola y sube al volver. */
 (function(){
@@ -73,13 +73,17 @@ function bajar(){
     api('GET','/rest/v1/osa_cargas?actual=eq.true&select=id,nombre,fecha,cargado,hoja,cols&limit=1'),
     todas('/rest/v1/correcciones?select=k,campo,datos'),
     opcional(todas('/rest/v1/formulaciones_registros?select=id,tipo,datos,borrado,por,actualizado')),
-    opcional(api('GET','/rest/v1/formulaciones_config?select=datos,por,actualizado&id=eq.1'))
+    opcional(api('GET','/rest/v1/formulaciones_config?select=datos,por,actualizado&id=eq.1')),
+    api('GET','/rest/v1/riegos_general?select=clave,tec:datos->tecnicos,app:datos->tecApp').catch(function(){ return null; })
   ]).then(function(x){
     var c=x[0]&&x[0][0];
     R.edits={}; x[1].forEach(function(r){ (R.edits[r.k]=R.edits[r.k]||{})[r.campo]=r.datos; });
     R.sinTabla=!!(x[2]&&x[2]._sinTabla)||!!(x[3]&&x[3]._sinTabla);
     R.reg={}; if(Array.isArray(x[2]))x[2].forEach(function(r){ if(r.borrado)return; R.reg[r.id]={id:r.id,tipo:r.tipo,datos:r.datos||{},por:r.por,act:r.actualizado}; });
     R.config=Array.isArray(x[3])&&x[3][0]?x[3][0].datos:null;
+    /* Técnico por suerte desde Riegos (base = Excel, estado = cambios en la app). Sin respuesta: se queda lo último bajado */
+    if(Array.isArray(x[4])){ var tb=null, ta=null; x[4].forEach(function(r){ if(r.clave==='base')tb=r.tec; if(r.clave==='estado')ta=r.app; }); R.tecRiegos={base:tb||{},app:ta||{}}; }
+    else R.tecRiegos=E&&E.tecRiegos||null;
     /* Sin las tablas en la base: lo digitado se conserva en el equipo */
     if(R.sinTabla&&E&&E.reg)R.reg=E.reg;
     if(R.sinTabla&&E&&E.config)R.config=E.config;

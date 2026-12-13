@@ -221,3 +221,19 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .det .nom{font-size:24px;font-weight:800;margin:0}
 .det .firma{color:var(--tinta-2);font-size:15px;border-top:1px solid var(--linea);padding-top:8px}
 @media print{.top,.barra-inf{display:none}}
+
+/* Técnicos (13-dic-2026) */
+.tec-rc{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--tinta)}
+.tec-rc span{flex:1;min-width:0}
+.tec-rc .lnk{min-height:36px}
+.sin-tec{color:#8a5a00;background:#fdf0d0;border-radius:8px;padding:1px 8px;font-weight:700;white-space:nowrap}
+.campo{display:grid;gap:4px}.campo>span{font-size:14px;font-weight:700;color:var(--tinta-2)}
+.campo input[type=date]{min-height:44px;border:1.5px solid var(--borde);border-radius:12px;padding:0 10px;background:#fff;font-weight:700}
+.rt-l{display:grid;gap:8px}
+.rt-f{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--linea);border-left:6px solid var(--t,#1f5c3a);border-radius:12px;cursor:pointer;background:#fff}
+.rt-f input{width:24px;height:24px;flex:none;margin-top:2px}
+.rt-f b{display:block;font-size:16px}.rt-f small{display:block;color:var(--tinta-2);font-size:14px}
+.msj{border:1.5px solid var(--verde);background:var(--verde-claro);border-radius:14px;padding:12px;display:grid;gap:8px}
+.msj-t{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.msj pre{margin:0;white-space:pre-wrap;font:inherit;font-size:15px;background:#fff;border-radius:10px;padding:10px;max-height:220px;overflow:auto}
+.msj .btn{justify-self:start}

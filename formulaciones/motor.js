@@ -23,7 +23,7 @@ var PRODUCTOS0=[
 ];
 var ACOND0=[{agua:200,dosis:350},{agua:30,dosis:51},{agua:40,dosis:68}];
 var TRAT0=[{n:'Vitavax',cant:100,u:'g',paq:600}];
-var CONFIG0={productos:PRODUCTOS0,acond:ACOND0,trat:TRAT0,bulto:50,volunt:3};
+var CONFIG0={productos:PRODUCTOS0,acond:ACOND0,trat:TRAT0,bulto:50,volunt:3,tecnicos:{}};
 var UNIDADES=['L','kg','g','cc'];
 var METODOS=[{k:'manual',t:'Manual',agua:200},{k:'dron',t:'Dron',agua:30},{k:'dron',t:'Dron',agua:40}];
 
@@ -36,12 +36,19 @@ function serialDeISO(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); if(!m
 function isoDe(s){ var d=fechaDe(s); return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+('0'+d.getUTCDate()).slice(-2); }
 function nlote(l){ var s=String(l==null?'':l).trim(); return /^\d+$/.test(s)?String(parseInt(s,10)):s.toUpperCase(); }
 function keyOf(h,l){ return h+'|'+nlote(l); }
+/* Clave de técnico, igual a la de Riegos: código de hacienda de 3 dígitos | lote (p. ej. «001  El Cairo (Base 1)» + 104 → 001|104).
+   Las suertes escritas a mano (sin código) usan «nombre de hacienda|lote». */
+function claveTec(hda,lote){ var h=String(hda==null?"":hda).trim(), m=/^(\d+)/.exec(h), l=nlote(lote); if(m)return ("000"+parseInt(m[1],10)).slice(-3)+"|"+l; return norm(h)+"|"+l; }
+function claveTecK(k){ var i=String(k||"").lastIndexOf("|"); return i<0?"":claveTec(k.slice(0,i),k.slice(i+1)); }
+/* Mapa de Riegos (técnicos del Excel + cambios hechos en la app de Riegos) con claves normalizadas */
+function mapaRiegos(base,app){ var o={}; [base||{},app||{}].forEach(function(m){ Object.keys(m).forEach(function(k){ var i=k.indexOf("|"); if(i<0||!m[k])return; o[claveTec(k.slice(0,i),k.slice(i+1))]=String(m[k]).trim(); }); }); return o; }
 function norm(s){ return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
 
 function config(c){ c=c||{}; var o={}; Object.keys(CONFIG0).forEach(function(k){ o[k]=c[k]!=null&&c[k]!==''?c[k]:CONFIG0[k]; });
   if(!Array.isArray(o.productos)||!o.productos.length)o.productos=PRODUCTOS0;
   if(!Array.isArray(o.acond)||!o.acond.length)o.acond=ACOND0;
   if(!Array.isArray(o.trat)||!o.trat.length)o.trat=TRAT0;
+  if(!o.tecnicos||typeof o.tecnicos!=="object"||Array.isArray(o.tecnicos))o.tecnicos={};
   o.bulto=num(o.bulto)>0?num(o.bulto):50; o.volunt=num(o.volunt)>=0?num(o.volunt):3; return o; }
 function producto(cfg,nombre){ var n=norm(nombre); for(var i=0;i<cfg.productos.length;i++)if(norm(cfg.productos[i].n)===n)return cfg.productos[i]; return null; }
 /* Acondicionador sugerido para un volumen de agua (tabla fija; si el volumen no está, proporcional a 1,7 cc por litro) */
@@ -123,5 +130,5 @@ function nuevoId(){ return Date.now().toString(36)+Math.random().toString(36).sl
 
 window.MOTOR={CONFIG0:CONFIG0,PRODUCTOS0:PRODUCTOS0,ACOND0:ACOND0,TRAT0:TRAT0,UNIDADES:UNIDADES,METODOS:METODOS,
   config:config,producto:producto,acondPara:acondPara,suertes:suertes,calcHerbicida:calcHerbicida,calcAbono:calcAbono,calcSiembra:calcSiembra,
-  paqHa:paqHa,areaDe:areaDe,mayor:mayor,num:num,red:red,norm:norm,nlote:nlote,keyOf:keyOf,hoySerial:hoySerial,fechaDe:fechaDe,serialDeISO:serialDeISO,isoDe:isoDe,nuevoId:nuevoId};
+  paqHa:paqHa,areaDe:areaDe,mayor:mayor,num:num,red:red,norm:norm,nlote:nlote,keyOf:keyOf,claveTec:claveTec,claveTecK:claveTecK,mapaRiegos:mapaRiegos,hoySerial:hoySerial,fechaDe:fechaDe,serialDeISO:serialDeISO,isoDe:isoDe,nuevoId:nuevoId};
 })();
