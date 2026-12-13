@@ -158,7 +158,7 @@ function tarjeta(r){ var c=calc(r.tipo,r.d), ed=puede(), sel=SEL&&SEL.indexOf(r.
     '<div class="que">'+esc(queTxt(r,c))+'</div>'+
     '<div class="tec-rc">'+I('persona','s')+'<span>'+(r.parcial?'Solo '+esc(r.tec)+' · '+r.parcial.n+' de '+r.parcial.de+' suertes':tecHTML(r))+'</span>'+(ed&&!SEL&&tecsDe(r).indexOf(SINTEC)>=0?'<button class="lnk" data-asig="'+esc(r.id)+'">Poner técnico</button>':'')+'</div>'+
     '<div class="pie-rc"><span class="quien">'+(r.d.origen==='excel'?'Tomada del Excel 2026':'Formuló: '+esc(r.d.formulo||r.por||'—'))+'</span>'+
-    (SEL?'':'<button class="ibt" data-ver2="'+esc(r.id)+'" aria-label="Ver">'+I('ojo')+'</button>'+(ed?'<button class="ibt" data-copiar="'+esc(r.id)+'" aria-label="Copiar" title="Copiar como nueva">'+I('copiar')+'</button><button class="ibt" data-opc="'+esc(r.id)+'" aria-label="Más">'+I('mas')+'</button>':'<button class="ibt" data-img="'+esc(r.id)+'" aria-label="Descargar imagen">'+I('bajar')+'</button>'))+'</div></article>'; }
+    (SEL?'':'<button class="ibt" data-ver2="'+esc(r.id)+'" aria-label="Ver">'+I('ojo')+'</button>'+(ed?'<button class="ibt" data-copiar="'+esc(r.id)+'" aria-label="Repetir fórmula" title="Repetir fórmula: crea una nueva igual a esta, con fecha de hoy">'+I('copiar')+'</button><button class="ibt" data-opc="'+esc(r.id)+'" aria-label="Más">'+I('mas')+'</button>':'<button class="ibt" data-img="'+esc(r.id)+'" aria-label="Descargar imagen">'+I('bajar')+'</button>'))+'</div></article>'; }
 function pintarRed(){ var b=document.getElementById('red'); if(!b)return; var e=NB.estadoRed&&NB.estadoRed(), n=NB.pendientes();
   if(e==='sin señal'){ b.className='red aviso'; b.textContent=n?'Sin señal · '+n:'Sin señal'; }
   else if(e==='sincronizando'){ b.className='red'; b.textContent='Subiendo…'; }
@@ -207,10 +207,10 @@ function detHTML(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], h='';
   h+='<div class="firma">'+(d.origen==='excel'?'Tomada del Excel de formulaciones 2026 · área del OSA vigente':'Formuló: <b>'+esc(d.formulo||r.por||'—')+'</b>'+(d.t?' · guardada el '+esc(fechaHora(d.t)):''))+'</div></div>';
   return h; }
 function detalle(id){ var r=regDe(id); if(!r)return; var ed=puede();
-  var v=velo(cab(esc(TIPOS[r.tipo].t),'')+detHTML(r)+'<div class="acc"><button class="btn pri" data-d="img">'+I('img')+' Descargar imagen</button><button class="btn" data-d="pdf">'+I('pdf')+' PDF</button>'+
-    (ed?'<button class="btn" data-d="copiar">'+I('copiar')+' Copiar</button><button class="btn" data-d="tec">'+I('persona')+' Técnico</button><button class="btn" data-d="editar">'+I('lapiz')+' Editar</button><button class="btn mal" data-d="borrar">'+I('borrar')+' Borrar</button>':'')+'</div>','ancha');
+  var v=velo(cab(esc(TIPOS[r.tipo].t),'')+detHTML(r)+'<div class="acc acc-det"><button class="btn pri ancho" data-d="enviar">'+I('compartir')+' Compartir o descargar</button>'+
+    (ed?'<button class="btn" data-d="tec">'+I('persona')+' Técnico</button><button class="btn" data-d="copiar" title="Crea una fórmula nueva igual a esta, con fecha de hoy, para cambiar lo que haga falta">'+I('copiar')+' Repetir fórmula</button><button class="btn" data-d="editar">'+I('lapiz')+' Editar</button><button class="btn mal" data-d="borrar">'+I('borrar')+' Borrar</button>':'')+'</div>','ancha');
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-d]'); if(!b)return; var a=b.getAttribute('data-d');
-    if(a==='img'||a==='pdf'){ vistaPrevia([id],a); return; }
+    if(a==='enviar'){ menuEnviar([id]); return; }
     v.remove(); if(a==='tec'){ asignarTec(id); return; } if(a==='copiar')abrirEditor({copiaDe:id}); if(a==='editar')abrirEditor({id:id}); if(a==='borrar')borrar(id); }); }
 function borrar(id){ var r=regDe(id); if(!r)return;
   preguntar('¿Borrar la '+nombreDe(r)+'?','Formulada el '+fdc(r.d.fecha)+'. Se quita del historial.','Borrar','Cancelar',function(){
@@ -241,7 +241,7 @@ function renderEd(){
   var t=ED.tipo, d=ED.d, P=pasosDe(t||'herbicida'), h='';
   h+='<div class="ed-top"><button class="hb" data-e="salir">'+I('atras')+' <span class="solo-c">Salir</span></button><h1>'+(ED.id?'Editar':'Nueva')+(t?' · '+TIPOS[t].t.toLowerCase():' formulación')+'</h1></div>';
   if(d)h+='<div class="ed-fecha">'+I('cal')+'<span class="tx">Fecha de formulación: <b>'+esc(fdl(d.fecha))+'</b></span><label class="sr" for="e-fecha">Cambiar fecha</label><input type="date" id="e-fecha" value="'+esc(d.fecha||'')+'" max="'+hoyISO()+'"></div>';
-  if(ED.copia)h+='<div class="banda" style="background:var(--herb-claro);border-color:var(--herb);margin:10px auto 0;max-width:1192px">'+I('copiar')+'<span>Copia de «'+esc(ED.copia.nombre)+'» (formulada el '+esc(fdc(ED.copia.fecha))+'). La nueva queda con fecha de hoy, '+esc(fdc(hoyISO()))+'.</span></div>';
+  if(ED.copia)h+='<div class="banda" style="background:var(--herb-claro);border-color:var(--herb);margin:10px auto 0;max-width:1192px">'+I('copiar')+'<span>Repetición de «'+esc(ED.copia.nombre)+'» (formulada el '+esc(fdc(ED.copia.fecha))+'). La nueva queda con fecha de hoy, '+esc(fdc(hoyISO()))+'.</span></div>';
   h+='<nav class="pasos" aria-label="Pasos">'+P.map(function(n,i){ return '<button data-paso="'+i+'"'+(i===ED.paso?' aria-current="step"':'')+(i<ED.paso?' class="hecho"':'')+(t||i===0?'':' disabled')+'><i>'+(i+1)+'</i><span>'+n+'</span></button>'; }).join('')+'</nav>';
   h+='<div class="ed-cuerpo'+(t?' tipo-'+t:'')+'"><section class="paso">'+pasoHTML()+'</section>'+(t&&d?'<aside class="resumen card">'+resumenHTML()+'</aside>':'')+'</div>';
   var ult=ED.paso===P.length-1;
@@ -630,6 +630,18 @@ function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Her
     L.push(''); L.push('⚠️ *SEGUNDA FRACCIÓN DE ABONO · '+suertesTxt([r])+'*: esta parte NO se aplica ahora. Tome nota para la próxima aplicación (2da Manual): '+ps.map(function(p){ return p.n+' '+nf(p.tot2,0)+' bultos'; }).join(', ')+'.'); });
   return L.join('\n'); }
 function aRegistros(l){ return l.map(function(x){ return typeof x==='string'?regDe(x):x; }).filter(Boolean); }
+/* Botón único «Compartir o descargar»: enviar por WhatsApp (celular) o descargar, imagen o PDF */
+function puedeCompartir(){ try{ return !!(navigator.canShare&&window.File&&navigator.canShare({files:[new File([new Blob(['x'])],'a.png',{type:'image/png'})]})); }catch(e){ return false; } }
+function menuEnviar(ids,opt){ opt=opt||{}; var sh=puedeCompartir();
+  function op(a,ic,t,sub){ return '<button class="op-env" data-m="'+a+'">'+I(ic)+'<span><b>'+t+'</b><small>'+sub+'</small></span></button>'; }
+  var v=velo(cab('Compartir o descargar','El mensaje para WhatsApp va listo para buscar las suertes')+'<div class="ops-env">'+
+    (sh?op('share-img','compartir','Enviar imagen','Abre WhatsApp u otra app con la imagen y el mensaje')+op('share-pdf','compartir','Enviar PDF','Abre WhatsApp u otra app con el PDF y el mensaje'):'')+
+    op('png','img','Descargar imagen','Queda guardada en el equipo')+op('pdf','pdf','Descargar PDF','Hoja carta, para imprimir o guardar')+
+    op('ver','ojo','Ver antes y copiar el mensaje','Vista previa con el texto para WhatsApp')+'</div>','centro');
+  v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-m]'); if(!b)return; var m=b.getAttribute('data-m'); v.remove();
+    var o=Object.assign({},opt);
+    if(m==='share-img'){ o.auto='share'; vistaPrevia(ids,'img',o); } else if(m==='share-pdf'){ o.auto='share'; vistaPrevia(ids,'pdf',o); }
+    else if(m==='png'){ o.auto='png'; vistaPrevia(ids,'img',o); } else if(m==='pdf'){ o.auto='pdf'; vistaPrevia(ids,'pdf',o); } else vistaPrevia(ids,'img',o); }); }
 function vistaPrevia(ids,fmt,opt){ opt=opt||{}; var rs=aRegistros(ids); if(!rs.length){ toast('Elija al menos una fórmula.'); return; }
   var pdf=fmt==='pdf', imgs=[]; rs.forEach(function(r){ var p=paginar(r,pdf?1398:0); p.forEach(function(cv,k){ imgs.push({cv:cv,r:r,k:k,n:p.length}); }); });
   var tec=opt.tec||(rs.every(function(r){ return r.tec&&r.tec===rs[0].tec; })?rs[0].tec:''), msj=mensajeDe(rs,tec);
@@ -641,14 +653,15 @@ function vistaPrevia(ids,fmt,opt){ opt=opt||{}; var rs=aRegistros(ids); if(!rs.l
     '<div class="acc"><button class="btn" data-cerrar>Volver</button>'+(comparte?'<button class="btn" data-f="share">'+I('compartir')+' Compartir'+(pdf?' PDF':' imagen')+'</button>':'')+
     (pdf?'<button class="btn pri" data-f="pdf">'+I('pdf')+' Descargar PDF</button>':'<button class="btn pri" data-f="png">'+I('img')+(imgs.length>1?' Descargar imágenes ('+imgs.length+')':' Descargar imagen')+'</button>')+'</div>','ancha');
   function pdfBlob(){ return Promise.all(imgs.map(function(x){ return cvJpeg(x.cv); })).then(function(im){ return pdfArmar(im,tec?'Formulaciones · '+tec:titulo); }); }
+  if(opt.auto)setTimeout(function(){ var b=v.querySelector('[data-f="'+opt.auto+'"]'); if(b)b.click(); },60);
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-f]'); if(!b)return; var f=b.getAttribute('data-f');
     if(f==='copiar'){ (navigator.clipboard?navigator.clipboard.writeText(msj):Promise.reject()).then(function(){ toast('Mensaje copiado: péguelo en WhatsApp'); },function(){ toast('No se pudo copiar; selecciónelo y cópielo a mano.'); }); return; }
-    if(f==='pdf'){ pdfBlob().then(function(bl){ bajar(bl,base+'.pdf'); toast('PDF descargado'); }); return; }
+    if(f==='pdf'){ pdfBlob().then(function(bl){ bajar(bl,base+'.pdf'); toast('PDF descargado'); if(opt.auto)v.remove(); }); return; }
     if(f==='share'){ var pf=pdf?pdfBlob().then(function(bl){ return [new File([bl],base+'.pdf',{type:'application/pdf'})]; }):
         Promise.all(imgs.map(function(x){ return new Promise(function(ok){ x.cv.toBlob(function(bl){ ok(new File([bl],nombreImg(x.r,x.k,x.n),{type:'image/png'})); },'image/png'); }); }));
       pf.then(function(files){ if(navigator.clipboard)navigator.clipboard.writeText(msj).catch(function(){});
-        navigator.share({files:files,text:msj,title:titulo}).catch(function(){}); }); return; }
-    var i=0; (function sig(){ if(i>=imgs.length){ toast(imgs.length>1?imgs.length+' imágenes descargadas':'Imagen descargada'); return; } var x=imgs[i++]; x.cv.toBlob(function(bl){ bajar(bl,nombreImg(x.r,x.k,x.n)); setTimeout(sig,400); },'image/png'); })(); }); }
+        navigator.share({files:files,text:msj,title:titulo}).then(function(){ if(opt.auto)v.remove(); },function(e){ if(e&&e.name!=='AbortError')toast('Toque «Compartir» para enviar.'); }); }); return; }
+    var i=0; (function sig(){ if(i>=imgs.length){ toast(imgs.length>1?imgs.length+' imágenes descargadas':'Imagen descargada'); if(opt.auto)v.remove(); return; } var x=imgs[i++]; x.cv.toBlob(function(bl){ bajar(bl,nombreImg(x.r,x.k,x.n)); setTimeout(sig,400); },'image/png'); })(); }); }
 
 /* ---------------- Técnicos: filtro, poner a mano y reporte por técnico ---------------- */
 function selTecHTML(){ var l=listaTecnicos(), hay=registros().some(function(r){ return tecsDe(r).indexOf(SINTEC)>=0; });

@@ -237,3 +237,14 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .msj-t{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .msj pre{margin:0;white-space:pre-wrap;font:inherit;font-size:15px;background:#fff;border-radius:10px;padding:10px;max-height:220px;overflow:auto}
 .msj .btn{justify-self:start}
+
+/* Botón único Compartir o descargar (13-dic-2026) */
+.hoja .acc-det .btn{flex:1 1 auto;justify-content:center}
+.hoja .acc-det .btn.ancho{flex:1 1 100%}
+@media (max-width:640px){.hoja .acc-det .btn:not(.ancho){flex:1 1 calc(50% - 8px);white-space:nowrap;padding-left:8px;padding-right:8px;gap:6px}}
+.ops-env{display:grid;gap:8px}
+.op-env{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:14px 16px;border:1.5px solid var(--linea);border-radius:14px;background:#fff;font:inherit;color:inherit;cursor:pointer;min-height:64px}
+.op-env:hover,.op-env:focus-visible{border-color:var(--herb);background:var(--herb-claro)}
+.op-env svg{width:26px;height:26px;flex:none}
+.op-env span{display:grid;gap:2px}
+.op-env small{color:#5b6360;font-size:.86rem}
