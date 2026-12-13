@@ -248,3 +248,8 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .op-env svg{width:26px;height:26px;flex:none}
 .op-env span{display:grid;gap:2px}
 .op-env small{color:#5b6360;font-size:.86rem}
+
+/* Hoja abierta: el desplazamiento no pasa al fondo (iPhone, 13-dic-2026) */
+.velo{overscroll-behavior:contain;touch-action:none}
+.hoja{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.hoja .tw{touch-action:pan-x pan-y;overscroll-behavior-x:contain}

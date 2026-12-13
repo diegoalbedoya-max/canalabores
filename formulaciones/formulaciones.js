@@ -47,6 +47,12 @@ var tst=null;
 function toast(m,accion,fn){ if(tst)tst.remove(); tst=document.createElement('div'); tst.className='toast'; tst.setAttribute('role','status');
   tst.innerHTML='<span>'+esc(m)+'</span>'+(accion?'<button>'+esc(accion)+'</button>':''); document.body.appendChild(tst); var t=tst;
   if(accion)t.querySelector('button').onclick=function(){ t.remove(); fn(); }; setTimeout(function(){ if(t.parentNode)t.remove(); },accion?6500:3500); }
+/* Con una hoja abierta, el fondo queda quieto (en iPhone el dedo movía la lista de atrás) */
+var FONDO_Y=null;
+function fijarFondo(){ var hay=!!document.querySelector('.velo'), b=document.body;
+  if(hay&&FONDO_Y===null){ FONDO_Y=window.scrollY||0; b.style.position='fixed'; b.style.top=(-FONDO_Y)+'px'; b.style.left='0'; b.style.right='0'; b.style.overflow='hidden'; }
+  else if(!hay&&FONDO_Y!==null){ var y=FONDO_Y; FONDO_Y=null; b.style.position=b.style.top=b.style.left=b.style.right=b.style.overflow=''; window.scrollTo(0,y); } }
+new MutationObserver(fijarFondo).observe(document.body,{childList:true});
 function velo(html,clase,alCerrar){ var v=document.createElement('div'); v.className='velo'+(clase==='centro'?' c':'');
   v.innerHTML='<div class="hoja'+(clase?' '+clase:'')+'" role="dialog">'+html+'</div>'; document.body.appendChild(v);
   v.addEventListener('click',function(ev){ if(ev.target===v||ev.target.closest('[data-cerrar]')){ v.remove(); if(alCerrar)alCerrar(); } }); return v; }
