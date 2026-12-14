@@ -77,7 +77,12 @@ function menu(ancla,html,fn){ var m=document.createElement('div'); m.className='
 var E=null, CFG=M.config(null), SU=[], SUK={}, TR={}, ABIERTO=false, SEL=null;
 var U=Object.assign({tab:'todas',q:'',orden:'recientes',tec:''},leer(KU,{}));
 function guardarU(){ escribir(KU,{tab:U.tab,q:U.q,orden:U.orden,tec:U.tec}); }
-function recalcular(){ E=NB.estado(); CFG=M.config(E&&E.config); SU=M.suertes(E); TR=M.mapaRiegos(E&&E.tecRiegos&&E.tecRiegos.base,E&&E.tecRiegos&&E.tecRiegos.app,E&&E.tecRiegos&&E.tecRiegos.hdas); SUK={}; SU.forEach(function(s){ SUK[s.k]=s; }); }
+function recalcular(){ E=NB.estado(); CFG=M.config(E&&E.config); SU=M.suertes(E); TR=M.mapaRiegos(E&&E.tecRiegos&&E.tecRiegos.base,E&&E.tecRiegos&&E.tecRiegos.app,E&&E.tecRiegos&&E.tecRiegos.hdas); SUK={}; SU.forEach(function(s){ SUK[s.k]=s; }); SECT=tecPorSector(); }
+/* Lotes que no están en Riegos (p. ej. siembras nuevas como La Floresta 284B o 286): se toma el técnico del mismo sector del OSA, si en Riegos ese sector tiene un solo técnico (14-dic-2026) */
+var SECT={};
+function tecPorSector(){ var o={}, r={}; SU.forEach(function(s){ var t=TR[M.claveTecK(s.k)]; if(!t||!s.sector)return; var c=M.norm(s.hdaCorta+'|'+s.sector); (o[c]=o[c]||{})[t]=1; });
+  Object.keys(o).forEach(function(c){ var l=Object.keys(o[c]); if(l.length===1)r[c]=l[0]; }); return r; }
+function secDe(s){ var o=s&&s.k&&SUK[s.k]; return o&&o.sector?M.norm(o.hdaCorta+'|'+o.sector):''; }
 function registros(){ var o=E&&E.reg||{}; return Object.keys(o).map(function(id){ var r=o[id]; return {id:id,tipo:r.tipo,d:r.datos||{},pend:!!r.pend,por:r.por,act:r.act}; }).filter(function(r){ return TIPOS[r.tipo]; }); }
 function regDe(id){ var r=E&&E.reg&&E.reg[id]; return r?{id:id,tipo:r.tipo,d:r.datos||{},pend:!!r.pend,por:r.por,act:r.act}:null; }
 function calc(tipo,d){ return tipo==='herbicida'?M.calcHerbicida(d):tipo==='abono'?M.calcAbono(d,CFG):M.calcSiembra(d,CFG); }
@@ -166,7 +171,7 @@ function gradoTxt(g){ g=g||[0,0,0,0]; var s=g.slice(0,3).map(function(x){ return
 /* ---------------- Técnico de cada suerte (de Riegos; o puesto a mano aquí) ---------------- */
 var SINTEC='Sin técnico';
 function claveS(s){ return s.k&&String(s.k).indexOf('|')>=0?M.claveTecK(s.k):M.claveTec(s.hda||s.hdaCorta,s.lote); }
-function tecS(s){ var k=claveS(s), m=CFG.tecnicos[k]; if(m)return {t:m,src:'manual',k:k}; return TR[k]?{t:TR[k],src:'riegos',k:k}:{t:'',src:'',k:k}; }
+function tecS(s){ var k=claveS(s), m=CFG.tecnicos[k]; if(m)return {t:m,src:'manual',k:k}; if(TR[k])return {t:TR[k],src:'riegos',k:k}; var sc=secDe(s); return sc&&SECT[sc]?{t:SECT[sc],src:'sector',k:k,sec:SUK[s.k].sector}:{t:'',src:'',k:k}; }
 function tecsDe(r){ var o=[]; suertesDe(r.tipo,r.d).forEach(function(s){ var t=tecS(s).t||SINTEC; if(o.indexOf(t)<0)o.push(t); }); return o.sort(function(a,b){ return a===SINTEC?1:b===SINTEC?-1:a.localeCompare(b,'es'); }); }
 function listaTecnicos(){ var o={}; Object.keys(TR).forEach(function(k){ o[TR[k]]=1; }); Object.keys(CFG.tecnicos).forEach(function(k){ o[CFG.tecnicos[k]]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,'es'); }); }
 /* La fórmula solo con las suertes de un técnico; los totales se recalculan con su área */
@@ -245,7 +250,7 @@ function pintarRed(){ var b=document.getElementById('red'); if(!b)return; var e=
 /* ---------------- Detalle (lo mismo que va en el reporte) ---------------- */
 function tablaSuertes(tipo,d){ var s=suertesDe(tipo,d); if(tipo==='siembra')return '';
   return '<div class="tw"><table class="t"><thead><tr><th scope="col">Hacienda</th><th scope="col">Lote</th><th scope="col">Suerte</th><th scope="col">Variedad</th><th scope="col">Técnico</th><th scope="col" class="r">Área (ha)</th></tr></thead><tbody>'+
-    s.map(function(x){ return '<tr><td>'+esc(x.hdaCorta||'—')+'</td><td><b>'+esc(x.lote)+'</b></td><td>'+esc(x.suerte||'')+'</td><td>'+esc(x.variedad||'')+(x.fuera?' <small class="ayuda">(no está en el OSA vigente)</small>':'')+'</td><td>'+(function(){ var t=tecS(x); return t.t?esc(t.t)+(t.src==='manual'?' <small class="ayuda">(a mano)</small>':''):'<span class="sin-tec">'+SINTEC+'</span>'; })()+'</td><td class="r">'+nf(x.area,2)+'</td></tr>'; }).join('')+
+    s.map(function(x){ return '<tr><td>'+esc(x.hdaCorta||'—')+'</td><td><b>'+esc(x.lote)+'</b></td><td>'+esc(x.suerte||'')+'</td><td>'+esc(x.variedad||'')+(x.fuera?' <small class="ayuda">(no está en el OSA vigente)</small>':'')+'</td><td>'+(function(){ var t=tecS(x); return t.t?esc(t.t)+(t.src==='manual'?' <small class="ayuda">(a mano)</small>':t.src==='sector'?' <small class="ayuda">(por sector)</small>':''):'<span class="sin-tec">'+SINTEC+'</span>'; })()+'</td><td class="r">'+nf(x.area,2)+'</td></tr>'; }).join('')+
     '<tr class="suma"><td colspan="5">Total · '+s.length+(s.length===1?' suerte':' suertes')+'</td><td class="r">'+nf(M.areaDe(s),2)+'</td></tr></tbody></table></div>'; }
 function detHTML(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], h='';
   h+='<div class="det tipo-'+r.tipo+'"><div class="fecha-f">'+I('cal')+'<div class="tx"><small>Fecha de formulación</small><b>'+esc(fdLarga(d.fecha))+'</b></div><span class="chip-t">'+I(r.tipo,'s')+esc(tipoTit(r).toUpperCase())+'</span></div>'+
@@ -807,7 +812,7 @@ function asignarTec(id){ var r=regDe(id); if(!r)return; var ed=puede(), l=listaT
   var v=velo(cab('Técnico de cada suerte',esc(nombreDe(r))+' · el técnico sale de Riegos; si no aparece, póngalo aquí')+
     '<div class="tw"><table class="t"><thead><tr><th>Suerte</th><th>Técnico</th><th>De dónde sale</th></tr></thead><tbody>'+filas.map(function(x,i){ var t=x.t;
       return '<tr><td><b>'+esc(x.s.lote)+'</b> '+esc(x.s.hdaCorta||'')+'</td><td>'+(ed?'<select class="sel" data-i="'+i+'"><option value="">— '+SINTEC+' —</option>'+l.map(function(n){ return '<option'+(t.t===n?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'<option value="__otro">Otro (escribir)…</option></select><input class="in" data-o="'+i+'" placeholder="Nombre del técnico" hidden>':esc(t.t||SINTEC))+'</td>'+
-        '<td class="ayuda">'+(t.src==='riegos'?'Riegos':t.src==='manual'?'Puesto a mano aquí':'No está en Riegos')+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+        '<td class="ayuda">'+(t.src==='riegos'?'Riegos':t.src==='sector'?'Sector '+esc(t.sec)+' (no está en Riegos)':t.src==='manual'?'Puesto a mano aquí':'No está en Riegos')+'</td></tr>'; }).join('')+'</tbody></table></div>'+
     '<p class="ayuda" style="margin:0">Lo que se pone aquí solo cambia Formulaciones (no toca la app de Riegos) y vale para todas las fórmulas de esa suerte.</p>'+
     (ed?'<div class="acc"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-g>'+I('ok')+' Guardar</button></div>':''),'ancha');
   v.addEventListener('change',function(ev){ var e=ev.target; if(e.hasAttribute('data-i')){ var o=v.querySelector('[data-o="'+e.getAttribute('data-i')+'"]'); o.hidden=e.value!=='__otro'; if(!o.hidden)o.focus(); } });
