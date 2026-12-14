@@ -673,7 +673,7 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
   add(156,function(t,g,y){ var w=(CW-2*20)/3; cif.forEach(function(x,i){ var X=ML+i*(w+20); t.RR(X,y+14,w,128,18,RV.soft); t.F(48,800); t.T(x[0],X+w/2,y+80,RV.green,'center',w-20); t.F(22,400); t.T(x[1],X+w/2,y+118,RV.mute,'center',w-20); }); });
   /* Suertes */
   if(r.tipo!=='siembra'){ sec('Suertes',c.suertes.length+' · '+nf(c.area,2)+' ha');
-    c.suertes.forEach(function(s){ add(56,function(t,g,y){ t.RR(ML,y+10,8,36,4,T.col); fila([{s:s.hdaCorta||'—',x:ML+20,ww:300},{s:'Lote '+s.lote+(s.suerte?' · '+s.suerte:''),x:ML+320,ww:300,w:700},{s:s.variedad||'',x:ML+620,ww:220,sz:22,col:RV.mute},{s:nf(s.area,2)+' ha',x:ML+840,ww:144,r:true,w:700}],y+38,t); t.HL(ML+20,y+54,CW-20); }); }); }
+    c.suertes.forEach(function(s){ add(56,function(t,g,y){ t.RR(ML,y+10,8,36,4,T.col); fila([{s:sectorS(s)||'—',x:ML+20,ww:300},{s:'Lote '+s.lote+(s.suerte?' · '+s.suerte:''),x:ML+320,ww:300,w:700},{s:s.variedad||'',x:ML+620,ww:220,sz:22,col:RV.mute},{s:nf(s.area,2)+' ha',x:ML+840,ww:144,r:true,w:700}],y+38,t); t.HL(ML+20,y+54,CW-20); }); }); }
   /* Productos */
   var cabP=function(cols){ add(60,function(t,g,y){ t.RR(ML,y+6,CW,48,12,RV.soft); cols.forEach(function(k){ t.F(21,700); t.T(k.s,k.r?k.x+k.ww-8:k.x+8,y+38,RV.green,k.r?'right':'left',k.ww-14); }); },true); };
   if(r.tipo==='herbicida'){ sec('Productos · total a sacar',nf(c.area,2)+' ha');
@@ -693,11 +693,14 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
     add(40,function(t,g,y){ t.F(20,400); t.T('Nutriente = bultos × '+nf(CFG.bulto,0)+' kg × grado ÷ 100 · N nitrógeno, P₂O₅ fósforo, K₂O potasio, S azufre',ML,y+28,RV.mute,'left',CW); });
   }
   if(r.tipo==='siembra'){ sec('Paquetes de semilla',nf(c.tot.total,0)+' paquetes');
-    c.filas.forEach(function(f){ MED.F(22,400); add(132,function(t,g,y){ t.RR(ML,y+12,8,108,4,T.col); t.RR(MR-270,y+12,270,80,14,RV.soft);
-      t.F(30,800); t.T(fincaDe(f)+' · Lote '+f.suerte+(f.tablon?' · '+f.tablon:''),ML+22,y+48,RV.ink,'left',640);
-      t.F(22,400); t.T(nf(f.area,2)+' ha'+(f.variedad?' · '+f.variedad:'')+(f.origen?' · semilla de '+f.origen:''),ML+22,y+84,RV.mute,'left',680);
-      t.T('Surco '+nf(f.surco,2)+' m · bandereo '+nf(f.bandereo,0)+' m · '+nf(f.paqHa,1)+' paquetes/ha',ML+22,y+114,RV.mute,'left',680);
-      t.F(34,800); t.T(nf(f.total,0),MR-20,y+56,RV.green,'right'); t.F(19,400); t.T(nf(f.paqSuerte,0)+' + '+nf(f.volunt,0)+' volunt.',MR-20,y+82,RV.mute,'right'); t.HL(ML+20,y+128,CW-20); }); });
+    /* Por lote: paquetes del lote + voluntarios = total, los tres en verde y del mismo tamaño. Voluntarios = total − lote para que la suma cuadre con el redondeo (14-dic-2026) */
+    c.filas.forEach(function(f){ MED.F(22,400); add(132,function(t,g,y){ var X0=MR-480, vo=f.total!=null&&f.paqSuerte!=null?f.total-f.paqSuerte:f.volunt;
+      t.RR(ML,y+12,8,108,4,T.col); t.RR(X0,y+12,480,96,14,RV.soft);
+      t.F(30,800); t.T(sectorS({k:f.k,hdaCorta:fincaDe(f)})+' · Lote '+f.suerte+(f.tablon?' · '+f.tablon:''),ML+22,y+48,RV.ink,'left',X0-ML-40);
+      t.F(22,400); t.T(nf(f.area,2)+' ha'+(f.variedad?' · '+f.variedad:'')+(f.origen?' · semilla de '+f.origen:''),ML+22,y+84,RV.mute,'left',X0-ML-40);
+      t.T('Surco '+nf(f.surco,2)+' m · bandereo '+nf(f.bandereo,0)+' m · '+nf(f.paqHa,1)+' paq/ha',ML+22,y+114,RV.mute,'left',X0-ML-40);
+      [[nf(f.paqSuerte,0),'lote',X0+88],[nf(vo,0),'voluntarios',X0+248],[nf(f.total,0),'total',X0+400]].forEach(function(q){ t.F(34,800); t.T(q[0],q[2],y+62,RV.green,'center',140); t.F(18,700); t.T(q[1],q[2],y+92,RV.mute,'center',140); });
+      t.F(30,700); t.T('+',X0+170,y+60,RV.green,'center'); t.T('=',X0+326,y+60,RV.green,'center'); t.HL(ML+20,y+128,CW-20); }); });
     add(70,function(t,g,y){ t.RR(ML,y+8,CW,56,12,RV.green); t.F(28,800); t.T('Total · '+nf(c.tot.area,2)+' ha',ML+24,y+46,'#fff'); t.T(nf(c.tot.total,0)+' paquetes',MR-24,y+46,'#fff','right'); });
     sec('Tratamiento de semilla',c.trat&&!c.trat.falta?c.trat.n:'');
     add(c.trat&&!c.trat.falta?200:70,function(t,g,y){ if(!(c.trat&&!c.trat.falta)){ t.F(28,700); t.T('Sin tratamiento de semilla',ML+10,y+46,RV.mute); return; }
@@ -709,7 +712,7 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
   if(r.tipo!=='siembra'&&c.suertes.length>1){ sec('Por suerte','total a sacar');
     c.suertes.forEach(function(s,i){ var partes=c.productos.map(function(p){ var x=p.por[i]; if(r.tipo==='herbicida')return p.n+' '+(x==null?'—':nf(x,1)+' '+p.u); return x?p.n+' '+(x.t1!=null?nf(x.t1,0):'')+(x.t2!=null?' + '+nf(x.t2,0):'')+' bultos':p.n+' —'; });
       MED.F(22,400); var ls=MED.wrap(partes.join(' · '),CW-40);
-      add(52+ls.length*30,function(t,g,y){ t.F(26,800); t.T('Lote '+s.lote+' · '+(s.hdaCorta||'')+' · '+nf(s.area,2)+' ha',ML+10,y+38,RV.ink,'left',CW-20); t.F(22,400); ls.forEach(function(l,k){ t.T(l,ML+30,y+70+k*30,RV.mute); }); t.HL(ML+10,y+52+ls.length*30-2,CW-10); }); });
+      add(52+ls.length*30,function(t,g,y){ t.F(26,800); t.T('Lote '+s.lote+' · '+sectorS(s)+' · '+nf(s.area,2)+' ha',ML+10,y+38,RV.ink,'left',CW-20); t.F(22,400); ls.forEach(function(l,k){ t.T(l,ML+30,y+70+k*30,RV.mute); }); t.HL(ML+10,y+52+ls.length*30-2,CW-10); }); });
     add(40,function(t,g,y){ t.F(19,400); t.T('Los totales por suerte están redondeados; el total general se calcula con el área completa.',ML,y+28,RV.mute,'left',CW); }); }
   /* Observaciones y firma */
   if(d.nota){ MED.F(24,400); var nn=MED.wrap(d.nota,CW-20).slice(0,8); add(60+nn.length*32,function(t,g,y){ t.F(24,800); t.T('Observaciones',ML,y+38,RV.green); t.F(24,400); nn.forEach(function(l,k){ t.T(l,ML,y+72+k*32,RV.ink); }); }); }
@@ -753,7 +756,9 @@ function bajar(blob,nombre){ var url=URL.createObjectURL(blob), a=document.creat
 function slug(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'formula'; }
 function nombreImg(r,k,n){ return (r.tec?slug(r.tec)+'_':'')+TIPOS[r.tipo].t+'_'+slug(nombreDe(r))+'_'+(r.d.fecha||'sin-fecha')+(n>1?'_'+(k+1)+'de'+n:'')+'.png'; }
 /* Texto para WhatsApp: qué suertes van en el mensaje (para buscar en el chat) y aviso de la 2da fracción de abono */
-function suertesTxt(rs){ var por={}, orden=[]; rs.forEach(function(r){ suertesDe(r.tipo,r.d).forEach(function(s){ var h=s.hdaCorta||'(sin hacienda)'; if(!por[h]){ por[h]=[]; orden.push(h); } var l=String(s.lote)+(s.tablon?' '+s.tablon:''); if(por[h].indexOf(l)<0)por[h].push(l); }); });
+/* En el mensaje y en la imagen las suertes van por SECTOR del OSA (La Teja 284B), no por hacienda (14-dic-2026) */
+function sectorS(s){ var o=s&&s.k&&SUK[s.k]; return (o&&o.sector)||(s&&s.hdaCorta)||''; }
+function suertesTxt(rs){ var por={}, orden=[]; rs.forEach(function(r){ suertesDe(r.tipo,r.d).forEach(function(s){ var h=sectorS(s)||'(sin sector)'; if(!por[h]){ por[h]=[]; orden.push(h); } var l=String(s.lote)+(s.tablon?' '+s.tablon:''); if(por[h].indexOf(l)<0)por[h].push(l); }); });
   return orden.map(function(h){ return h+' '+y_(por[h]); }).join(' · '); }
 function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Herbicida',abono:'🧪 Abono',siembra:'🌱 Paquetes para siembra'};
   rs.forEach(function(r){ var ua=ultAjuste(r.d); if(!ua)return;
@@ -761,7 +766,7 @@ function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Her
   if(L.length)L.push('');
   L.push('*Formulaciones Zona Norte*'+(tec&&tec!==SINTEC?' · para '+tec:'')+' · '+hoy);
   var tipos=['herbicida','abono','siembra'].filter(function(t){ return rs.some(function(r){ return r.tipo===t; }); });
-  L.push('Este mensaje contiene fórmulas de:');
+  L.push(rs.every(function(r){ return r.tipo==='siembra'; })?'Este mensaje contiene paquetes para siembra y fungicida requerido:':'Este mensaje contiene fórmulas de:');
   tipos.forEach(function(t){ var de=rs.filter(function(r){ return r.tipo===t; });
     (t==='herbicida'?['pre','pos','']:['']).forEach(function(e){ var g=t==='herbicida'?de.filter(function(r){ return etapaDe(r)===e; }):de; if(!g.length)return;
       L.push(TT[t]+(e?' '+ETAPAS[e].toLowerCase():'')+' · suertes '+suertesTxt(g)+' · formulada'+(g.length>1?'s':'')+' '+y_(g.map(function(r){ return fdc(r.d.fecha); }).filter(function(x,i,a){ return a.indexOf(x)===i; }))); }); });
