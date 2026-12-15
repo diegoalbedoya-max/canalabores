@@ -194,7 +194,12 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .seg{display:inline-flex;border:1.5px solid var(--borde);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:#fff;min-height:44px;min-width:40px;padding:0 8px;font-weight:700;cursor:pointer;color:var(--tinta-2)}
 .seg button[aria-pressed="true"]{background:var(--verde-ink);color:#fff}
-.pra{grid-template-columns:minmax(150px,2fr) 128px 104px 104px minmax(100px,1fr) 44px}
+.pra{grid-template-columns:minmax(120px,1fr) 128px 104px 104px 44px}
+/* Abonos: el total va en su propia línea para que no se corte (14-dic-2026) */
+.pra .tot{grid-column:1/-1;grid-row:auto;text-align:right;color:var(--verde-ink);font-size:16px}
+.pra .tot .tl{font-weight:600;color:var(--tinta-2)}
+.pra .tot small{display:block}
+.pra>[data-e="pquitar"]{grid-column:5;grid-row:1}
 .grado{font-weight:700;border:1px dashed var(--borde);border-radius:10px;min-height:44px;background:#fff;cursor:pointer;padding:0 8px}
 @media (max-width:767px){
   .pr,.pra{grid-template-columns:1fr 1fr 44px}
