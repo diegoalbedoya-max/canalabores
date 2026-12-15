@@ -125,6 +125,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 .t td.fm{font-weight:700;color:var(--verde-oscuro)}
 .t tr.ren td{color:var(--atenuado);background:var(--atenuado-fondo)}
 .t tfoot td{position:sticky;bottom:0;background:var(--superficie);font-weight:700;border-top:1px solid var(--borde)}
+.t tfoot td{z-index:2}.t tfoot .fx{z-index:4;background:var(--superficie)}
 .tch{width:78px;min-height:36px;border:1.5px solid var(--linea);border-radius:8px;text-align:right;padding:0 6px;background:#fff;font-size:15px}
 .tch:hover{border-color:var(--borde)}.tch.app{border-color:var(--verde);background:var(--verde-claro)}
 .ck{width:22px;height:22px;accent-color:var(--verde-ink);cursor:pointer}
