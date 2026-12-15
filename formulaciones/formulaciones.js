@@ -192,6 +192,17 @@ function filtrados(){
   l.sort(function(a,b){ if(U.orden==='nombre')return nombreDe(a).localeCompare(nombreDe(b),'es',{numeric:true});
     var fa=a.d.fecha||'', fb=b.d.fecha||''; var c=fa<fb?-1:fa>fb?1:0; if(!c)c=String(a.d.t||'')<String(b.d.t||'')?-1:1; return U.orden==='antiguas'?c:-c; });
   return l; }
+/* Pinta el HTML nuevo sin sacar de la pantalla la casilla de búsqueda que se está escribiendo:
+   si se reemplaza, el celular reinicia el teclado (vuelve a letras) en cada número (15-dic-2026) */
+function pintar(cont,h){ var a=document.activeElement;
+  if(!(a&&a.id&&a.type==='search'&&cont.contains(a))){ cont.innerHTML=h; return; }
+  var tmp=cont.cloneNode(false); tmp.innerHTML=h; if(!tmp.querySelector('#'+a.id)){ cont.innerHTML=h; return; } parche(cont,tmp,a); }
+function parche(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.call(b.childNodes), id='#'+keep.id;
+  var ia=ac.findIndex(function(n){ return n===keep||(n.nodeType===1&&n.contains(keep)); }), ib=bc.findIndex(function(n){ return n.nodeType===1&&(n.id===keep.id||n.querySelector(id)); });
+  if(ia<0||ib<0){ a.innerHTML=b.innerHTML; return; }
+  var ancla=ac[ia]; ac.forEach(function(n,i){ if(i!==ia)n.remove(); });
+  bc.slice(0,ib).forEach(function(n){ a.insertBefore(n,ancla); }); bc.slice(ib+1).forEach(function(n){ a.appendChild(n); });
+  if(ancla!==keep)parche(ancla,bc[ib],keep); }
 function render(){
   if(!ABIERTO)return;
   var ed=puede(), who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', todos=registros().filter(function(r){ return !U.tec||tecsDe(r).indexOf(U.tec)>=0; }), l=filtrados(), cuentas={todas:todos.length,herbicida:0,abono:0,siembra:0};
@@ -210,7 +221,7 @@ function render(){
   if(SEL)h+='<div class="banda" style="margin:0 0 12px;background:var(--verde-claro);border-color:var(--verde)"><b style="flex:1">'+SEL.length+(SEL.length===1?' elegida':' elegidas')+' para el reporte · toque las tarjetas</b><button class="btn" data-a="selno">Cancelar</button><button class="btn" data-a="selpdf"'+(SEL.length?'':' disabled')+'>'+I('pdf')+' PDF</button><button class="btn pri" data-a="selimg"'+(SEL.length?'':' disabled')+'>'+I('img')+' Imagen</button></div>';
   h+='<div class="tabs" role="group" aria-label="Tipo">'+[['todas','Todas'],['herbicida','Herbicidas'],['abono','Abonos'],['siembra','Siembra']].map(function(t){
     return '<button class="'+(t[0]!=='todas'?'tipo-'+t[0]:'')+'" data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+(t[0]!=='todas'?I(t[0]):'')+t[1]+' <span>'+cuentas[t[0]]+'</span></button>'; }).join('')+'</div>';
-  h+='<div class="busca"><label class="campo-q">'+I('lupa')+'<input id="f-q" type="search" placeholder="Buscar por suerte, hacienda, fórmula o producto" value="'+esc(U.q)+'" aria-label="Buscar">'+(U.q?'<button data-a="qno" aria-label="Borrar búsqueda">'+I('cerrar','s')+'</button>':'')+'</label>'+
+  h+='<div class="busca"><label class="campo-q">'+I('lupa')+'<input id="f-q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar por suerte, hacienda, fórmula o producto" value="'+esc(U.q)+'" aria-label="Buscar">'+(U.q?'<button data-a="qno" aria-label="Borrar búsqueda">'+I('cerrar','s')+'</button>':'')+'</label>'+
     '<select class="sel" id="f-orden" aria-label="Ordenar"><option value="recientes"'+(U.orden==='recientes'?' selected':'')+'>Más recientes</option><option value="antiguas"'+(U.orden==='antiguas'?' selected':'')+'>Más antiguas</option><option value="nombre"'+(U.orden==='nombre'?' selected':'')+'>Por nombre</option></select>'+selTecHTML()+(U.tab==='todas'||U.tab==='herbicida'?'<select class="sel" id="f-etapa" aria-label="Pre o posemergencia"><option value="">Pre y posemergencia</option><option value="pre"'+(U.etapa==='pre'?' selected':'')+'>Solo preemergencia</option><option value="pos"'+(U.etapa==='pos'?' selected':'')+'>Solo posemergencia</option><option value="sin"'+(U.etapa==='sin'?' selected':'')+'>Herbicida sin indicar</option></select>':'')+'</div>';
   if(U.tec)h+='<div class="banda" style="margin:0 0 12px">'+I('persona')+'<span style="flex:1">Viendo solo las suertes de <b>'+esc(U.tec)+'</b>: las fórmulas con suertes de otros técnicos se muestran partidas, con los totales de su área.</span><button class="btn sec" data-a="portec">Reporte de '+esc(U.tec)+'</button><button class="lnk" data-a="tecno">Ver todos</button></div>';
   if(!E){ h+='<div class="vacio card"><b>Cargando formulaciones…</b><span>Si no hay señal, conéctese una vez a internet para bajar el OSA.</span></div>'; }
@@ -228,7 +239,7 @@ function render(){
   h+='</main>';
   h+='<nav class="barra-inf">'+(SEL?'<button data-a="selno">'+I('cerrar')+'Cancelar</button><button data-a="selpdf">'+I('pdf')+'PDF ('+SEL.length+')</button><button class="pri" data-a="selimg">'+I('img')+'Imagen ('+SEL.length+')</button>':
     (ed?'<button class="pri" data-a="nueva">'+I('mas2')+'Nueva</button>':'')+'<button data-a="buscar">'+I('lupa')+'Buscar</button><button data-a="portec">'+I('persona')+'Técnico</button><button data-a="descargar">'+I('bajar')+'Descargar</button>')+'</nav>';
-  app.innerHTML=h; pintarRed();
+  pintar(app,h); pintarRed();
 }
 function tarjeta(r){ var c=calc(r.tipo,r.d), ed=puede(), sel=SEL&&SEL.indexOf(r.id)>=0;
   return '<article class="rc tipo-'+r.tipo+(sel?' sel':'')+'" data-ver="'+esc(r.id)+'">'+
@@ -332,7 +343,7 @@ function renderEd(){
   var ult=ED.paso===P.length-1;
   h+='<div class="ed-acc">'+(ED.paso>0?'<button class="btn" data-e="atras">'+I('atras')+' Atrás</button>':'')+(ult?(puede()?'<button class="btn pri" data-e="guardar">'+I('ok')+' Guardar formulación</button>':''):(t?'<button class="btn pri" data-e="sig">Siguiente '+I('sig')+'</button>':''))+'</div>';
   h+='<datalist id="dl-prod">'+CFG.productos.filter(function(p){ return p.t===(t==='abono'?'a':'h')&&!p.inactivo; }).map(function(p){ return '<option value="'+esc(p.n)+'">'; }).join('')+'<option value="'+OTRO_P+'">'+'</datalist>';
-  var y=edEl.scrollTop; edEl.innerHTML=h; edEl.scrollTop=y; guardarBorrador(); }
+  var y=edEl.scrollTop; pintar(edEl,h); edEl.scrollTop=y; guardarBorrador(); }
 /* Al cambiar dosis, bultos o unidad: solo se actualizan totales y resumen, sin redibujar las casillas
    (redibujar todo cerraba el teclado y hacía saltar la pantalla en el celular) */
 function renderParcial(){ if(!edEl||!ED)return; var tmp=document.createElement('div'); tmp.innerHTML=pasoHTML();
@@ -389,7 +400,7 @@ function selectorHTML(){ var d=ED.d, t=ED.tipo, elegidas=t==='siembra'?selSiembr
   var h='<h2>¿A qué suertes va?</h2><div class="sel-s">';
   if(!SU.length)h+='<div class="banda" style="margin:0">'+I('alerta')+' Todavía no hay un OSA cargado en este equipo (se carga desde la app Inventario). Puede escribir las suertes a mano.</div>';
   else h+='<p class="ayuda" style="margin:0">OSA vigente'+(E.osa.fecha?' del '+esc(fdc(M.isoDe(E.osa.fecha))):'')+' · '+nf(SU.length,0)+' suertes de Zona Norte</p>'+
-    '<div class="fila-b"><label class="campo-q" style="flex:1 1 220px">'+I('lupa')+'<input id="s-q" type="search" placeholder="Buscar lote o suerte" value="'+esc(SQ.q)+'"></label>'+
+    '<div class="fila-b"><label class="campo-q" style="flex:1 1 220px">'+I('lupa')+'<input id="s-q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote o suerte" value="'+esc(SQ.q)+'"></label>'+
     '<select class="sel" id="s-hda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(x){ return '<option'+(SQ.hda===x?' selected':'')+'>'+esc(x)+'</option>'; }).join('')+'</select></div>'+
     (SQ.hda?'<button class="lnk" data-e="todashda">Marcar todas las de '+esc(SQ.hda)+' ('+l.length+')</button>':'')+
     '<div class="lst">'+(l.length?l.slice(0,300).map(function(s){ var on=!!ks[s.k]; return '<label class="s'+(on?' on':'')+'"><input type="checkbox" data-sk="'+esc(s.k)+'"'+(on?' checked':'')+'><span><b>Lote '+esc(s.lote)+(s.suerte?' · Suerte '+esc(s.suerte):'')+'</b><small>'+esc(s.hdaCorta)+' · '+nf(s.area,2)+' ha · '+esc(s.variedad||'')+'</small></span></label>'; }).join('')+(l.length>300?'<p class="ayuda" style="padding:8px">Hay '+l.length+' suertes: busque para ver menos.</p>':''):'<p class="ayuda" style="padding:12px">Ninguna suerte con «'+esc(SQ.q)+'».</p>')+'</div>';
@@ -579,7 +590,7 @@ function enlazarEd(){
     /* «Otro»: cierra la lista y deja la casilla vacía con el teclado para escribir el producto a mano */
     if(x.hasAttribute('data-pn')&&x.value===OTRO_P){ x.value=''; x.removeAttribute('list'); x.placeholder='Escriba el producto'; x.dataset.mano='1';
       x.addEventListener('blur',function vuelve(){ x.removeEventListener('blur',vuelve); setTimeout(function(){ if(!x.isConnected)return; x.setAttribute('list','dl-prod'); x.placeholder='Producto'; delete x.dataset.mano; },300); }); return; }
-    if(x.id==='s-q'){ SQ.q=x.value; clearTimeout(tq); tq=setTimeout(function(){ renderEd(); var n=edEl.querySelector('#s-q'); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },250); return; }
+    if(x.id==='s-q'){ SQ.q=x.value; clearTimeout(tq); tq=setTimeout(function(){ renderEd(); },250); return; }
     if(x.id==='e-nombre'){ ED.d.nombre=x.value; guardarBorrador(); } if(x.id==='e-formulo'){ ED.d.formulo=x.value; guardarBorrador(); } if(x.id==='e-nota'){ ED.d.nota=x.value; guardarBorrador(); } });
   edEl.addEventListener('keydown',function(ev){ if(ev.key==='Enter'&&ev.target.matches('input.in'))ev.target.blur(); });
 }
@@ -594,9 +605,9 @@ function catalogo(tab){ tab=tab||'h'; var ed=puede(), cfg=M.config(E&&E.config),
     if(tab==='a')h+='<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>N</th><th>P₂O₅</th><th>K₂O</th><th>S</th><th>Activo</th></tr></thead><tbody>'+l.map(function(p,i){ if(p.t!=='a')return '';
       return '<tr><td><input class="in" data-c="n" data-i="'+i+'" value="'+esc(p.n)+'"'+dis+'></td>'+[0,1,2,3].map(function(k){ return '<td><input class="in num" style="width:76px" inputmode="decimal" data-c="g'+k+'" data-i="'+i+'" value="'+esc(String((p.g||[])[k]||0).replace('.',','))+'"'+dis+'></td>'; }).join('')+'<td><input type="checkbox" data-c="act" data-i="'+i+'"'+(p.inactivo?'':' checked')+dis+'></td></tr>'; }).join('')+'</tbody></table></div><p class="ayuda">Bultos de '+nf(cfg.bulto,0)+' kg.</p>';
     if(tab==='t')h+='<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>Cantidad por bomba de 20 L</th><th>Unidad</th><th>Paquetes por bomba</th></tr></thead><tbody>'+tr.map(function(p,i){
-      return '<tr><td><input class="in" data-tc="n" data-i="'+i+'" value="'+esc(p.n)+'"'+dis+'></td><td><input class="in num" data-tc="cant" data-i="'+i+'" value="'+esc(String(p.cant).replace('.',','))+'"'+dis+'></td><td><select class="in" data-tc="u" data-i="'+i+'"'+dis+'>'+['g','kg','cc','L'].map(function(u){ return '<option'+(p.u===u?' selected':'')+'>'+u+'</option>'; }).join('')+'</select></td><td><input class="in num" data-tc="paq" data-i="'+i+'" value="'+esc(p.paq)+'"'+dis+'></td></tr>'; }).join('')+'</tbody></table></div>';
+      return '<tr><td><input class="in" data-tc="n" data-i="'+i+'" value="'+esc(p.n)+'"'+dis+'></td><td><input class="in num" inputmode="decimal" data-tc="cant" data-i="'+i+'" value="'+esc(String(p.cant).replace('.',','))+'"'+dis+'></td><td><select class="in" data-tc="u" data-i="'+i+'"'+dis+'>'+['g','kg','cc','L'].map(function(u){ return '<option'+(p.u===u?' selected':'')+'>'+u+'</option>'; }).join('')+'</select></td><td><input class="in num" inputmode="numeric" data-tc="paq" data-i="'+i+'" value="'+esc(p.paq)+'"'+dis+'></td></tr>'; }).join('')+'</tbody></table></div>';
     if(tab==='c')h+='<div class="tw"><table class="t"><thead><tr><th>Agua (L/ha)</th><th>Acondicionador (cc/ha)</th></tr></thead><tbody>'+ac.map(function(a,i){
-      return '<tr><td><input class="in num" data-ac="agua" data-i="'+i+'" value="'+esc(a.agua)+'"'+dis+'></td><td><input class="in num" data-ac="dosis" data-i="'+i+'" value="'+esc(a.dosis)+'"'+dis+'></td></tr>'; }).join('')+'</tbody></table></div><p class="ayuda">Otro volumen que no esté en la tabla: 1,7 cc por litro de agua (se puede cambiar en cada fórmula).</p>';
+      return '<tr><td><input class="in num" inputmode="decimal" data-ac="agua" data-i="'+i+'" value="'+esc(a.agua)+'"'+dis+'></td><td><input class="in num" inputmode="decimal" data-ac="dosis" data-i="'+i+'" value="'+esc(a.dosis)+'"'+dis+'></td></tr>'; }).join('')+'</tbody></table></div><p class="ayuda">Otro volumen que no esté en la tabla: 1,7 cc por litro de agua (se puede cambiar en cada fórmula).</p>';
     if(ed)h+='<div class="acc">'+(tab!=='c'||true?'<button class="btn" data-cc="mas">'+I('mas2')+' Agregar '+(tab==='c'?'volumen':'producto')+'</button>':'')+'<button class="btn pri" data-cc="guardar">Guardar catálogo</button></div>';
     v.querySelector('.hoja').innerHTML=h; };
   pintar();
@@ -866,7 +877,7 @@ function menuMas(b){ var ed=puede(); menu(b,
   function(m){ if(m==='nueva')abrirEditor({}); if(m==='portec')reportePorTec(); if(m==='cat')catalogo(); if(m==='calc')comoSeCalcula(); if(m==='hist')importarHistorial(); if(m==='sync')NB.sincronizar();
     if(m==='clave')window.CLAPP.cambiarClave(); if(m==='salir')window.CLAPP.salir(); }); }
 var tq2=null;
-app.addEventListener('input',function(ev){ if(ev.target.id==='f-q'){ U.q=ev.target.value; clearTimeout(tq2); tq2=setTimeout(function(){ guardarU(); render(); var n=document.getElementById('f-q'); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },250); } });
+app.addEventListener('input',function(ev){ if(ev.target.id==='f-q'){ U.q=ev.target.value; clearTimeout(tq2); tq2=setTimeout(function(){ guardarU(); render(); },250); } });
 app.addEventListener('change',function(ev){ if(ev.target.id==='f-orden'){ U.orden=ev.target.value; guardarU(); render(); } if(ev.target.id==='f-tec'){ U.tec=ev.target.value; SEL=SEL&&[]; guardarU(); render(); } if(ev.target.id==='f-etapa'){ U.etapa=ev.target.value; SEL=SEL&&[]; guardarU(); render(); } });
 app.addEventListener('click',function(ev){
   var t=ev.target.closest('button,[data-ver]'); if(!t||t.disabled)return; var a=t.getAttribute('data-a');
