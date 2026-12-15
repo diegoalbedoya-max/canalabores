@@ -957,6 +957,18 @@ function gerCallouts(){
   });
 }
 window.addEventListener('resize',function(){ clearTimeout(gerCallouts._t); gerCallouts._t=setTimeout(function(){ if(!root.hidden&&U.tab==='dash')gerCallouts(); },120); });
+/* Pinta sin sacar de la pantalla la casilla que se está escribiendo: si se reemplaza, el celular
+   reinicia el teclado (vuelve a letras) en cada número (15-dic-2026) */
+function pintaFocoR(cont,h){ var a=document.activeElement;
+  if(!(a&&a.id&&a.tagName==='INPUT'&&/^(search|text|tel|number|)$/.test(a.type)&&cont.contains(a))){ cont.innerHTML=h; return; }
+  var tmp=cont.cloneNode(false); tmp.innerHTML=h; if(!tmp.querySelector('#'+a.id.replace(/([^\w-])/g,'\\$1'))){ cont.innerHTML=h; return; } parcheFocoR(cont,tmp,a); }
+function parcheFocoR(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.call(b.childNodes);
+  var ia=-1, ib=-1, i; for(i=0;i<ac.length;i++){ if(ac[i]===keep||(ac[i].nodeType===1&&ac[i].contains(keep))){ ia=i; break; } }
+  for(i=0;i<bc.length;i++){ if(bc[i].nodeType===1&&(bc[i].id===keep.id||bc[i].querySelector('#'+keep.id.replace(/([^\w-])/g,'\\$1')))){ ib=i; break; } }
+  if(ia<0||ib<0){ a.innerHTML=b.innerHTML; return; }
+  var ancla=ac[ia]; ac.forEach(function(n,j){ if(j!==ia)a.removeChild(n); });
+  bc.slice(0,ib).forEach(function(n){ a.insertBefore(n,ancla); }); bc.slice(ib+1).forEach(function(n){ a.appendChild(n); });
+  if(ancla!==keep)parcheFocoR(ancla,bc[ib],keep); }
 function render(){
   if(root.hidden)return;
   build();
@@ -971,7 +983,7 @@ function render(){
     (window.CLAPP&&window.CLAPP.alMenu?'<button class="rie-btn" data-ia="inicio" title="Volver al menú de aplicaciones">⎋ <span>Salir</span></button>':'')+'</div>'+
     '<div class="rie-tabs" role="group" aria-label="Vista">'+[['prog','Programación'],['dash','Resumen y gráficos']].map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+
     (puede('ver_historial')?'<button data-ia="log" style="margin-left:auto">Historial</button>':'')+'</div>'+
-    '<div class="rie-bar">'+(U.tab==='prog'?'<div class="rie-search"><span aria-hidden="true">🔍</span><input id="rieQ" type="search" placeholder="Buscar suerte, hacienda, técnico, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>':'')+
+    '<div class="rie-bar">'+(U.tab==='prog'?'<div class="rie-search"><span aria-hidden="true">🔍</span><input id="rieQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar suerte, hacienda, técnico, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>':'')+
     (Object.keys(zs).length>1?'<div class="rie-seg" role="group" aria-label="Zona"><button data-zona="" aria-pressed="'+(U.zona==='')+'">Todas</button>'+Object.keys(zs).sort().map(function(z){return '<button data-zona="'+esc(z)+'" aria-pressed="'+(U.zona===String(z))+'">Zona '+esc(z)+'</button>';}).join('')+'</div>':'')+
     '<select id="rieHda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hd).sort().map(function(x){return '<option'+(U.hda===x?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'+
     '<select id="rieTec" aria-label="Técnico"><option value="">Todos los técnicos</option>'+Object.keys(tc).sort().map(function(x){return '<option'+(U.tec===x?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></div>';
@@ -980,9 +992,9 @@ function render(){
   else h+='<div class="rie-main">'+dashHTML()+'</div>';
   var sc=root.querySelector('.rie-main'), top=sc?sc.scrollTop:0, tw=root.querySelector('.rie-tw'), tl=tw?tw.scrollLeft:0, tt=tw?tw.scrollTop:0;
   var focusQ=document.activeElement&&document.activeElement.id==='rieQ', caret=focusQ?document.activeElement.selectionStart:0;
-  root.innerHTML=h+drawerHTML()+modalHTML()+(U.toast?'<div class="rie-toast" role="status">'+esc(U.toast)+'</div>':'');
+  pintaFocoR(root,h+drawerHTML()+modalHTML()+(U.toast?'<div class="rie-toast" role="status">'+esc(U.toast)+'</div>':''));
   sc=root.querySelector('.rie-main'); if(sc)sc.scrollTop=top; tw=root.querySelector('.rie-tw'); if(tw){tw.scrollLeft=tl;tw.scrollTop=tt;}
-  if(focusQ){var q=document.getElementById('rieQ'); if(q){q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}}
+  if(focusQ){var q=document.getElementById('rieQ'); if(q&&document.activeElement!==q){q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}}
   if(U.tab==='dash')gerCallouts();
 }
 function rowByKey(k){for(var i=0;i<ROWS.length;i++)if(ROWS[i].k===k)return ROWS[i];return null;}
