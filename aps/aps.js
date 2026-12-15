@@ -894,6 +894,18 @@ function render(){
   var c=U.cierre!=null?cierreDe(U.cierre):null; if(U.cierre!=null&&!c)U.cierre=null;
   conCierre(c,renderBase);
 }
+/* Pinta sin sacar de la pantalla la casilla que se está escribiendo: si se reemplaza, el celular
+   reinicia el teclado (vuelve a letras) en cada número (15-dic-2026) */
+function pintaFocoP(cont,h){ var a=document.activeElement;
+  if(!(a&&a.id&&a.tagName==='INPUT'&&/^(search|text|tel|number|)$/.test(a.type)&&cont.contains(a))){ cont.innerHTML=h; return; }
+  var tmp=cont.cloneNode(false); tmp.innerHTML=h; if(!tmp.querySelector('#'+a.id.replace(/([^\w-])/g,'\\$1'))){ cont.innerHTML=h; return; } parcheFocoP(cont,tmp,a); }
+function parcheFocoP(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.call(b.childNodes);
+  var ia=-1, ib=-1, i; for(i=0;i<ac.length;i++){ if(ac[i]===keep||(ac[i].nodeType===1&&ac[i].contains(keep))){ ia=i; break; } }
+  for(i=0;i<bc.length;i++){ if(bc[i].nodeType===1&&(bc[i].id===keep.id||bc[i].querySelector('#'+keep.id.replace(/([^\w-])/g,'\\$1')))){ ib=i; break; } }
+  if(ia<0||ib<0){ a.innerHTML=b.innerHTML; return; }
+  var ancla=ac[ia]; ac.forEach(function(n,j){ if(j!==ia)a.removeChild(n); });
+  bc.slice(0,ib).forEach(function(n){ a.insertBefore(n,ancla); }); bc.slice(ib+1).forEach(function(n){ a.appendChild(n); });
+  if(ancla!==keep)parcheFocoP(ancla,bc[ib],keep); }
 function renderBase(){
   var list=visibles(), who=''; try{who=window.CLAPP?window.CLAPP.etiqueta():''; var pw=who.split(' · '); if(pw.length===2&&pw[0]===pw[1])who=pw[0];}catch(e){}
   if(U.tab==='anios'&&!ST.cierres.length)U.tab='resumen';
@@ -905,10 +917,10 @@ function renderBase(){
     (VISTA?'<div class="aps-vista">📁 Está viendo el <b>cierre '+VISTA.anio+'</b>: la foto del informe al '+fdate(VISTA.ref)+'. Solo consulta; los días lucro quedan a esa fecha.<button class="aps-btn lt" data-a="salirCierre">Volver al año '+ST.anio+'</button></div>':'')+
     '<nav class="aps-tabs">'+[['resumen','Resumen'],['proceso','En proceso ('+enProceso(list).length+')'],['sembradas','Sembradas ('+sembradas(list).length+')']].concat(puede('ver_historial')?[['historial','Historial']]:[]).concat(ST.cierres.length?[['anios','Años anteriores']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav>';
   if(U.tab!=='resumen'&&U.tab!=='historial'&&U.tab!=='anios')h+='<div class="aps-bar"><div class="aps-seg" role="group" aria-label="Zona">'+[['','Todas'],['Norte','Norte'],['Sur','Sur']].map(function(z){return '<button data-z="'+z[0]+'" aria-pressed="'+(U.zona===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
-    '<label class="aps-search">🔍<input id="apsQ" type="search" placeholder="Buscar lote, sector, suerte o labor" value="'+esc(U.q)+'" aria-label="Buscar"></label></div>';
+    '<label class="aps-search">🔍<input id="apsQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote, sector, suerte o labor" value="'+esc(U.q)+'" aria-label="Buscar"></label></div>';
   h+='<div class="aps-main">'+(U.tab==='resumen'?vResumen(list):U.tab==='proceso'?vProceso(list):U.tab==='sembradas'?vSembradas(list):U.tab==='anios'?vAnios():vHistorial())+'</div>';
-  root.innerHTML=h;
-  var q=root.querySelector('#apsQ'); if(q&&U._focusQ){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); U._focusQ=false; }
+  pintaFocoP(root,h);
+  var q=root.querySelector('#apsQ'); if(q&&U._focusQ&&document.activeElement!==q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } U._focusQ=false;
   renderDrawer(); renderModal();
 }
 
