@@ -640,6 +640,7 @@ var css=
 '.inv-dh{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}'+
 '.inv-dh h2{margin:0;font-family:var(--f-head);font-size:24px;flex:1}.inv-dh h2 small{display:block;font:14px var(--f-body);color:var(--ink-3);margin-top:2px}'+
 '.inv-x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;font-size:22px}'+
+'.inv-velo{position:fixed;inset:0;z-index:69;background:rgba(18,28,22,.38)}.inv-dh{flex-wrap:wrap;padding-top:calc(12px + env(safe-area-inset-top,0px))}.inv-dtop{flex:1 1 100%;display:flex;gap:10px;align-items:center}.inv-back{flex:1;justify-content:flex-start;min-height:46px;font-size:16px;font-weight:800;color:var(--brand);border-color:var(--brand)}.inv-back2{width:100%;justify-content:center;min-height:48px;font-size:16px;font-weight:800;color:var(--brand);border-color:var(--brand)}'+
 '.inv-db{flex:1;overflow:auto;padding:14px 16px 24px;display:grid;gap:14px;align-content:start}'+
 '.inv-box{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px;background:var(--panel)}'+
 '.inv-box h3{margin:0;font-family:var(--f-head);font-size:19px;display:flex;align-items:center;gap:8px}'+
@@ -1222,6 +1223,8 @@ function render(){
   var fid=document.activeElement&&/^inv(Q|EdMin|EdMax)$/.test(document.activeElement.id)?document.activeElement.id:null, focusQ=!!fid, caret=focusQ?document.activeElement.selectionStart:0;
   root.classList.toggle('m-tabla',U.movil==='tabla'); root.classList.toggle('e-tarjetas',U.pc==='tarjetas'); root.classList.toggle('v-resumen',U.tab==='resumen'||U.tab==='cosechas');
   pintaFocoI(root,h+drawerHTML()+modalHTML()+(U.toast?'<div class="inv-toast" role="status">'+esc(U.toast)+'</div>':''));
+  /* Atrás del celular cierra la ficha de la suerte (él, 2026-12-15: «no hay un botón ni nada para regresar a la tabla») */
+  if(U.sel&&!render._hs){ try{history.pushState({invSel:1},'');render._hs=1;}catch(e){} } else if(!U.sel&&render._hs){ render._hs=0; if(history.state&&history.state.invSel){ render._skip=1; try{history.back();}catch(e){} } }
   sc=root.querySelector('.inv-main'); if(sc)sc.scrollTop=top; tw=root.querySelector('.inv-tw'); if(tw){tw.scrollLeft=tl;tw.scrollTop=tt;}
   if(focusQ&&document.activeElement!==document.getElementById(fid)){var q=document.getElementById(fid); q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}
 }
@@ -1411,8 +1414,9 @@ function drawerHTML(){
   var pc=puede('registrar_cosecha'), pp27=puede('editar_ppto'), pcor=puede('corregir_datos'), co=ST.cosechas[r.k]||{}, dis=pc?'':' disabled';
   var cortesOSA=osaVal(r.k,'Numero Cortes'), cortesTxt=(isNaN(num(cortesOSA))?'sin dato':cortesOSA)+' → '+cortesTrasCosecha(cortesOSA);
   var yaSumo=ST.edits[r.k]&&ST.edits[r.k]['Numero Cortes'];
-  var h='<aside class="inv-drawer" aria-label="Suerte '+esc(r.v['Suerte Ing.'])+'"><div class="inv-dh"><h2>Suerte '+esc(r.v['Suerte Ing.'])+' · lote '+esc(r.v['Lote'])+
-    '<small>'+esc(hdaCorta(r.v['Hda']))+' · '+esc(r.v['Sector']||'')+' · '+esc(r.v['Variedad'])+' · '+fmtCell('Area',r.v['Area'])+' ha · '+(r.norte?'Zona Norte':'Zona Sur')+'</small></h2><button class="inv-x" data-ia="cerrarSel" aria-label="Cerrar">✕</button></div><div class="inv-db">';
+  var vtx=U.tab==='resumen'?'← Volver al resumen':U.tab==='cosechas'?'← Volver a las cosechas':'← Volver a la tabla';
+  var h='<div class="inv-velo" data-ia="cerrarSel" aria-hidden="true"></div><aside class="inv-drawer" aria-label="Suerte '+esc(r.v['Suerte Ing.'])+'"><div class="inv-dh"><div class="inv-dtop"><button class="inv-btn lt inv-back" data-ia="cerrarSel">'+vtx+'</button><button class="inv-x" data-ia="cerrarSel" aria-label="Cerrar">✕</button></div><h2>Suerte '+esc(r.v['Suerte Ing.'])+' · lote '+esc(r.v['Lote'])+
+    '<small>'+esc(hdaCorta(r.v['Hda']))+' · '+esc(r.v['Sector']||'')+' · '+esc(r.v['Variedad'])+' · '+fmtCell('Area',r.v['Area'])+' ha · '+(r.norte?'Zona Norte':'Zona Sur')+'</small></h2></div><div class="inv-db">';
   /* Productividad histórica (primero: es lo que más se consulta) */
   var prodBox=prodHTML(r);
   /* Solo consulta: sin formularios, solo los datos */
@@ -1444,7 +1448,7 @@ function drawerHTML(){
   h+='<details class="inv-box"'+(!pc&&!pp27&&!pcor?' open':'')+'><summary style="font-weight:700;cursor:pointer">Ver los datos de esta suerte ('+llenas.length+' de '+COLS.length+' columnas con dato)</summary><dl class="inv-all">'+llenas.map(function(c){return '<dt>'+esc(c[0])+'</dt><dd>'+fmtCell(c[0],r.v[c[0]])+'</dd>';}).join('')+'</dl></details>';
   var lg=ST.log.filter(function(x){return x.k===r.k;}).slice(0,15);
   if(lg.length)h+='<section class="inv-box"><h3>Cambios en esta suerte</h3><div class="inv-log">'+lg.map(logLine).join('')+'</div></section>';
-  return h+'</div></aside>';
+  return h+'<button class="inv-btn lt inv-back2" data-ia="cerrarSel">'+vtx+'</button></div></aside>';
 }
 function cosechaLectura(r,co){
   var p27=r.v['PPTO 2027'];
@@ -1592,6 +1596,7 @@ root.addEventListener('input',function(ev){
 root.addEventListener('change',function(ev){ if(ev.target.id==='invHda'){U.hda=ev.target.value;render();} if(ev.target.id==='invOrden'){U.orden=ev.target.value;U.ordenToc=true;render();var tw0=root.querySelector('.inv-tw');if(tw0)tw0.scrollTop=0;} });
 root.addEventListener('keydown',function(ev){ if(ev.target.id==='invSemV'&&ev.key==='Enter'){ev.preventDefault();var sb=root.querySelector('[data-ia=semBuscar]');if(sb)sb.click();return;} var b=ev.target.closest&&ev.target.closest('[data-iy]'); if(b&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();b.click();} if(b&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){ev.preventDefault();var n=document.querySelectorAll('.prod-ch [data-iy]').length;U.indSel=Math.max(0,Math.min(n-1,(+b.getAttribute('data-iy'))+(ev.key==='ArrowLeft'?-1:1)));render();var nb=document.querySelector('.prod-ch [data-iy="'+U.indSel+'"]');if(nb)nb.focus();} });
 document.addEventListener('keydown',function(ev){ if(ev.key!=='Escape'||root.hidden)return; if(U.modal){U.modal=null;render();} else if(U.sel){U.sel=null;render();} else if(!SOLO) close(); });
+window.addEventListener('popstate',function(){ if(render._skip){render._skip=0;return;} if(render._hs){ render._hs=0; if(U.sel&&!root.hidden){U.sel=null;render();} } });
 filePdf.addEventListener('change',function(){
   var f=filePdf.files&&filePdf.files[0]; if(!f)return;
   U.modal={tipo:'leyendoPdf',nombre:f.name,pct:0,pags:0}; render();
