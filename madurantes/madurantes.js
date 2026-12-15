@@ -106,6 +106,18 @@ function insignia(o){ var d=o.fMad!=null?Math.round(o.fMad-R.hoy):null, t=estTxt
 function cuando(o){ if(o.fMad==null||o.excluida)return ''; if(o.fAplica!=null)return 'aplicada hace '+nf(o.semAplica,1)+' semanas'; var d=Math.round(o.fMad-R.hoy); return d<0?'hace '+(-d)+' días':d===0?'hoy':d===1?'mañana':'en '+d+' días'; }
 
 /* ---------------- Pintar ---------------- */
+/* Pinta sin sacar de la pantalla la casilla que se está escribiendo: si se reemplaza, el celular
+   reinicia el teclado (vuelve a letras) en cada número (15-dic-2026) */
+function pintaFocoM(cont,h){ var a=document.activeElement;
+  if(!(a&&a.id&&a.tagName==='INPUT'&&/^(search|text|tel|number|)$/.test(a.type)&&cont.contains(a))){ cont.innerHTML=h; return; }
+  var tmp=cont.cloneNode(false); tmp.innerHTML=h; if(!tmp.querySelector('#'+a.id.replace(/([^\w-])/g,'\\$1'))){ cont.innerHTML=h; return; } parcheFocoM(cont,tmp,a); }
+function parcheFocoM(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.call(b.childNodes);
+  var ia=-1, ib=-1, i; for(i=0;i<ac.length;i++){ if(ac[i]===keep||(ac[i].nodeType===1&&ac[i].contains(keep))){ ia=i; break; } }
+  for(i=0;i<bc.length;i++){ if(bc[i].nodeType===1&&(bc[i].id===keep.id||bc[i].querySelector('#'+keep.id.replace(/([^\w-])/g,'\\$1')))){ ib=i; break; } }
+  if(ia<0||ib<0){ a.innerHTML=b.innerHTML; return; }
+  var ancla=ac[ia]; ac.forEach(function(n,j){ if(j!==ia)a.removeChild(n); });
+  bc.slice(0,ib).forEach(function(n){ a.insertBefore(n,ancla); }); bc.slice(ib+1).forEach(function(n){ a.appendChild(n); });
+  if(ancla!==keep)parcheFocoM(ancla,bc[ib],keep); }
 function render(){
   if(!ABIERTO)return;
   var ed=puede(), c=R.cfg, c0=M.CONFIG0, me=window.CLAPP&&window.CLAPP.me&&window.CLAPP.me(), b=base(), t=totales(VIS);
@@ -160,7 +172,7 @@ function render(){
   /* Avisos de dosis */
   if(tb.sinD)h+='<div class="banda aviso">'+I('alerta')+'<span>'+tb.sinD+' suertes sin dosis: '+(tb.sinT?tb.sinT+' sin TCH presupuestado':'')+(tb.sinT&&tb.sinV?', ':'')+(tb.sinV?tb.sinV+' por variedad sin tabla':'')+'.</span><button class="lnk" data-a="versindosis">'+(U.est==='sindosis'?'Ver todas las suertes':'Ver estas suertes')+'</button>'+(ed&&tb.sinV?'<button class="lnk" data-a="dosis">Agregar variedades a la tabla de dosis</button>':'')+'</div>';
   /* Filtros */
-  h+='<section class="fil"><input type="search" id="f-q" placeholder="Buscar lote, suerte o variedad" value="'+esc(U.q)+'" aria-label="Buscar">'+
+  h+='<section class="fil"><input type="search" id="f-q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote, suerte o variedad" value="'+esc(U.q)+'" aria-label="Buscar">'+
     (Object.keys(zonasHay()).length>1?'<select id="f-zona" aria-label="Zona">'+[['norte','Zona Norte'],['sur','Zona Sur'],['todas','Todas las zonas']].map(function(x){return '<option value="'+x[0]+'"'+(U.zona===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>':'')+
     '<select id="f-hda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(k){return '<option value="'+esc(k)+'"'+(U.hda===k?' selected':'')+'>'+esc(hdas[k])+'</option>';}).join('')+'</select>'+
     /* 12-dic-2026 (él): filtro por planta de cosecha (columna «Planta Cosecha» del OSA) */
@@ -178,10 +190,10 @@ function render(){
   h+='</main><nav class="abajo"><button data-a="filtrarm">'+I('filtro')+'Filtrar</button>'+(ed?'<button data-a="excel">'+I('subir')+'Cargar Excel</button>':'')+'<button data-a="descargar">'+I('bajar')+'Descargar</button></nav>';
   var foco=document.activeElement&&document.activeElement.id, pos=foco&&document.activeElement.selectionStart;
   var tw=app.querySelector('.tw'), sx=tw?tw.scrollLeft:0, sy=tw?tw.scrollTop:0;
-  app.innerHTML=h; pintarRed();
+  pintaFocoM(app,h); pintarRed();
   ajustarTop();
   var tw2=app.querySelector('.tw'); if(tw2){ tw2.scrollLeft=sx; tw2.scrollTop=sy; }
-  if(foco){ var f=document.getElementById(foco); if(f){ f.focus(); try{ if(pos!=null)f.setSelectionRange(pos,pos); }catch(e){} } }
+  if(foco){ var f=document.getElementById(foco); if(f&&document.activeElement!==f){ f.focus(); try{ if(pos!=null)f.setSelectionRange(pos,pos); }catch(e){} } }
 }
 /* ===== Pestaña «Resumen y gráficos» (12-dic-2026, él eligió: ha por mes, próximas semanas, hacienda × mes, área por estado, plantilla vs soca, por variedad) ===== */
 var GE=[['vencido','Vencido','#B3261E'],['semana','Esta semana','#EE5A2B'],['urgente','Próx. 2 semanas','#F2A33A'],['proximo','Próximo','#F2D04B'],['programado','Programado','#B8C1BB'],['aplicada','Aplicada','#1F5C3A'],['atr','Aplicada · cosecha atrasada','#E8A29C'],['sin','Sin fecha','#DDE2DE']];
