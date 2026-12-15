@@ -1136,6 +1136,18 @@ function cosBloques(list){
     D.F.forEach(function(f){ B.push(histBloque(f)); }); }
   return {B:B,pie:'Generado el '+fdate(todaySerial())+' · OSA del '+D.osa+' · CañaLabores · Producciones Agrícolas CAVI'};
 }
+/* Pinta sin sacar de la pantalla la casilla que se está escribiendo: si se reemplaza, el celular
+   reinicia el teclado (vuelve a letras) en cada número (15-dic-2026) */
+function pintaFocoI(cont,h){ var a=document.activeElement;
+  if(!(a&&a.id&&a.tagName==='INPUT'&&/^(search|text|tel|number|)$/.test(a.type)&&cont.contains(a))){ cont.innerHTML=h; return; }
+  var tmp=cont.cloneNode(false); tmp.innerHTML=h; if(!tmp.querySelector('#'+a.id.replace(/([^\w-])/g,'\\$1'))){ cont.innerHTML=h; return; } parcheFocoI(cont,tmp,a); }
+function parcheFocoI(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.call(b.childNodes);
+  var ia=-1, ib=-1, i; for(i=0;i<ac.length;i++){ if(ac[i]===keep||(ac[i].nodeType===1&&ac[i].contains(keep))){ ia=i; break; } }
+  for(i=0;i<bc.length;i++){ if(bc[i].nodeType===1&&(bc[i].id===keep.id||bc[i].querySelector('#'+keep.id.replace(/([^\w-])/g,'\\$1')))){ ib=i; break; } }
+  if(ia<0||ib<0){ a.innerHTML=b.innerHTML; return; }
+  var ancla=ac[ia]; ac.forEach(function(n,j){ if(j!==ia)a.removeChild(n); });
+  bc.slice(0,ib).forEach(function(n){ a.insertBefore(n,ancla); }); bc.slice(ib+1).forEach(function(n){ a.appendChild(n); });
+  if(ancla!==keep)parcheFocoI(ancla,bc[ib],keep); }
 function render(){
   if(root.hidden)return;
   build();
@@ -1154,7 +1166,7 @@ function render(){
     (window.CLAPP&&window.CLAPP.menu?'<button class="inv-btn" data-ia="menu" title="Volver al menú de aplicaciones">⎋ <span class="lbl">Salir</span></button>':window.CLAPP&&window.CLAPP.salir?'<button class="inv-btn" data-ia="salir" title="Cambiar de usuario">⎋ <span class="lbl">Salir</span></button>':'')+
     (SOLO?'':'<button class="inv-btn" data-ia="cerrar" aria-label="Volver a la app">✕ <span class="lbl">Volver</span></button>'))+'</div>':'')+'</div></div>'+
     '<div class="inv-tabs" role="group" aria-label="Vista">'+[['lista','☰ Suertes'],['resumen','📊 Resumen y gráficos']].concat(verCosPrelim()?[['cosechas','🚜 Cosechas preliminares']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+((U.tab||'lista')===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>'+
-    '<div class="inv-bar"><div class="inv-search"><span aria-hidden="true">🔍</span><input id="invQ" type="search" placeholder="Buscar suerte, lote, sector, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>'+
+    '<div class="inv-bar"><div class="inv-search"><span aria-hidden="true">🔍</span><input id="invQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar suerte, lote, sector, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>'+
     '<button class="inv-btn lt inv-filbtn" data-ia="filtros" aria-expanded="'+!!U.filAb+'" title="Zona, hacienda, edad, orden, forma de ver y columnas">⚙ Filtros'+(nFil?' <b class="inv-nfil">'+nFil+'</b>':'')+' '+(U.filAb?'▴':'▾')+'</button>'+
     (function(){ var sh=puedeCompartirArchivos(); return '<div class="inv-dl" role="group" aria-label="Enviar la tabla">'+
       (U.tab==='cosechas'?'<button class="inv-btn pri wa" data-ia="compartirCos" data-fmt="png" title="Imagen de las cosechas preliminares, para enviar por WhatsApp">':U.tab==='resumen'?'<button class="inv-btn pri wa" data-ia="compartirResumen" data-fmt="png" title="Imagen del resumen y las gráficas, para enviar por WhatsApp">':'<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="png" title="Imagen de la tabla con los filtros puestos (para pocas suertes)">')+(sh?'📤 Enviar imagen':'🖼 Descargar imagen')+'</button>'+
@@ -1173,9 +1185,9 @@ function render(){
   var sc=root.querySelector('.inv-main'), top=sc?sc.scrollTop:0, tw=root.querySelector('.inv-tw'), tl=tw?tw.scrollLeft:0, tt=tw?tw.scrollTop:0;
   var fid=document.activeElement&&/^inv(Q|EdMin|EdMax)$/.test(document.activeElement.id)?document.activeElement.id:null, focusQ=!!fid, caret=focusQ?document.activeElement.selectionStart:0;
   root.classList.toggle('m-tabla',U.movil==='tabla'); root.classList.toggle('e-tarjetas',U.pc==='tarjetas'); root.classList.toggle('v-resumen',U.tab==='resumen'||U.tab==='cosechas');
-  root.innerHTML=h+drawerHTML()+modalHTML()+(U.toast?'<div class="inv-toast" role="status">'+esc(U.toast)+'</div>':'');
+  pintaFocoI(root,h+drawerHTML()+modalHTML()+(U.toast?'<div class="inv-toast" role="status">'+esc(U.toast)+'</div>':''));
   sc=root.querySelector('.inv-main'); if(sc)sc.scrollTop=top; tw=root.querySelector('.inv-tw'); if(tw){tw.scrollLeft=tl;tw.scrollTop=tt;}
-  if(focusQ){var q=document.getElementById(fid); q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}
+  if(focusQ&&document.activeElement!==document.getElementById(fid)){var q=document.getElementById(fid); q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}
 }
 function rowByKey(k){for(var i=0;i<ROWS.length;i++)if(ROWS[i].k===k)return ROWS[i];return null;}
 function osaVal(k,f){var o=null; osaRows().some(function(x){if(keyOf(x['Hda'],x['Lote'])===k){o=x;return true;}return false;}); return o?o[f]:null;}
