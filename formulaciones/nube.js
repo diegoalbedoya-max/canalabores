@@ -74,8 +74,11 @@ function bajar(){
     todas('/rest/v1/correcciones?select=k,campo,datos'),
     opcional(todas('/rest/v1/formulaciones_registros?select=id,tipo,datos,borrado,por,actualizado')),
     opcional(api('GET','/rest/v1/formulaciones_config?select=datos,por,actualizado&id=eq.1')),
-    api('GET','/rest/v1/riegos_general?select=clave,tec:datos->tecnicos,app:datos->tecApp,cols:datos->base->cols,filas:datos->base->rows').catch(function(){ return null; })
+    api('GET','/rest/v1/riegos_general?select=clave,tec:datos->tecnicos,app:datos->tecApp,cols:datos->base->cols,filas:datos->base->rows').catch(function(){ return null; }),
+    rpc('tecnicos_lotes_mapa').catch(function(){ return null; })
   ]).then(function(x){
+    /* Lista «Técnicos por lote» del Inventario (2026-12-16): manda sobre Riegos y lo puesto a mano. Sin respuesta: se queda lo último bajado */
+    R.tecLista=Array.isArray(x[5])?x[5]:(E&&E.tecLista||null);
     var c=x[0]&&x[0][0];
     R.edits={}; x[1].forEach(function(r){ (R.edits[r.k]=R.edits[r.k]||{})[r.campo]=r.datos; });
     R.sinTabla=!!(x[2]&&x[2]._sinTabla)||!!(x[3]&&x[3]._sinTabla);
