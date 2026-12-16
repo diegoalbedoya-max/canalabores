@@ -49,13 +49,21 @@ let salida = 0;
 try {
   /* ---------- 1. Cenicaña ---------- */
   const pc = await navegador.newPage();
-  pc.setDefaultTimeout(90000);
+  pc.setDefaultTimeout(120000);
+  // Cenicaña a veces tarda: hasta 3 intentos por paso, con pausa entre intentos
+  async function ir(url, que) {
+    for (let k = 1; k <= 3; k++) {
+      try { await pc.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 }); return; }
+      catch (e) { log(`${que}: Cenicaña no respondió (intento ${k} de 3).`); if (k === 3) throw new Error(`${que}: Cenicaña no respondió en 3 intentos (${e.message}).`); await new Promise(r => setTimeout(r, 30000)); }
+    }
+  }
   log('Entrando a Cenicaña…');
-  await pc.goto('https://www.cenicana.org/wp-login.php?redirect_to=' + encodeURIComponent(BH + 'src/index.php'), { waitUntil: 'domcontentloaded' });
+  await ir('https://www.cenicana.org/wp-login.php?redirect_to=' + encodeURIComponent(BH + 'src/index.php'), 'Página de entrada');
+  await pc.waitForSelector('#user_login', { timeout: 60000 });
   await pc.type('#user_login', CENICANA_USUARIO);
   await pc.type('#user_pass', CENICANA_CLAVE);
-  await Promise.all([pc.waitForNavigation({ waitUntil: 'domcontentloaded' }), pc.click('#wp-submit')]);
-  if (!pc.url().includes('/apps/BH/')) await pc.goto(BH + 'src/index.php', { waitUntil: 'domcontentloaded' });
+  await Promise.all([pc.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 120000 }).catch(() => log('La entrada tardó; sigo y reviso.')), pc.click('#wp-submit')]);
+  if (!pc.url().includes('/apps/BH/')) await ir(BH + 'src/index.php', 'Balance Hídrico');
   const dentro = await pc.evaluate(() => /Usuario:/.test(document.body.innerText) && !document.querySelector('#user_login'));
   if (!dentro) throw new Error('No se pudo entrar a Cenicaña: revise CENICANA_USUARIO y CENICANA_CLAVE.');
   log('Dentro de Cenicaña. Esperando el menú…');
