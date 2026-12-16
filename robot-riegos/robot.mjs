@@ -58,9 +58,41 @@ try {
   if (!pc.url().includes('/apps/BH/')) await pc.goto(BH + 'src/index.php', { waitUntil: 'domcontentloaded' });
   const dentro = await pc.evaluate(() => /Usuario:/.test(document.body.innerText) && !document.querySelector('#user_login'));
   if (!dentro) throw new Error('No se pudo entrar a Cenicaña: revise CENICANA_USUARIO y CENICANA_CLAVE.');
-  log('Dentro de Cenicaña. Abriendo Informes → Programación de riegos…');
-  // Igual que una persona: abrir el informe primero (la página deja lista la sesión del informe)
-  await pc.goto(BH + 'src/rep_programacion.php', { waitUntil: 'networkidle2' });
+  log('Dentro de Cenicaña. Esperando el menú…');
+  // En una sesión nueva Cenicaña pide «¡Seleccione la base de datos!» antes de mostrar el menú (Informes, etc.)
+  const verEstado = () => pc.evaluate(() => {
+    const sel = document.querySelector('#selectListBd');
+    const opciones = sel ? [...sel.options].filter(o => o.value !== '').map(o => ({ v: o.value, t: o.text.trim() })) : [];
+    return { menu: /INFORMES/i.test(document.body.innerText) && !!document.querySelector('a, li') && /Programaci.n de riegos|RIEGOS, C.LCULO/i.test(document.body.innerText), pideBase: /Seleccione la base de datos/i.test(document.body.innerText), opciones };
+  });
+  let est = await verEstado();
+  for (let i = 0; i < 20 && !est.menu && !(est.pideBase && est.opciones.length); i++) { await new Promise(r => setTimeout(r, 1000)); est = await verEstado(); }
+  if (!est.menu && est.pideBase) {
+    log('Cenicaña pide la base de datos. Opciones:', est.opciones.map(o => o.t).join(' | ') || '(ninguna)');
+    if (!est.opciones.length) throw new Error('Cenicaña pide seleccionar la base de datos pero la lista está vacía.');
+    const elegida = est.opciones.find(o => /producciones|cavi/i.test(o.t)) || est.opciones[0];
+    log('Seleccionando la base de datos:', elegida.t);
+    await Promise.all([
+      pc.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => null),
+      pc.select('#selectListBd', elegida.v)
+    ]);
+    // Si la lista no envía sola, enviar el formulario como lo haría el botón
+    est = await verEstado();
+    if (!est.menu) {
+      await Promise.all([
+        pc.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => null),
+        pc.evaluate(() => { const b = document.querySelector('#f_cambia_DB button, #f_cambia_DB input[type=submit], .ui-dialog-buttonpane button'); if (b) b.click(); else { const f = document.querySelector('#f_cambia_DB'); if (f) f.submit(); } })
+      ]);
+    }
+    for (let i = 0; i < 15 && !(est = await verEstado()).menu; i++) await new Promise(r => setTimeout(r, 1000));
+  }
+  if (!est.menu) {
+    const vista = await pc.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 300));
+    throw new Error('No apareció el menú de Cenicaña. La página dice: ' + vista);
+  }
+  log('Menú listo. Abriendo Informes → Programación de riegos…');
+  // Igual que el menú: carga el informe dentro de la página y luego pide los datos
+  await pc.evaluate(async (BH) => { await fetch(BH + 'src/rep_programacion.php', { credentials: 'include' }); }, BH);
   log('Pidiendo el Excel de Programación de riegos…');
 
   const res = await pc.evaluate(async (BH) => {
