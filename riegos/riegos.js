@@ -30,6 +30,10 @@ function estadoSuerte(estado,edad){
   return t+(e<2?' menor a 2 meses':e<=4?' entre 2 y 4 meses':e<=7?' entre 4 y 7 meses':e<=10?' entre 7 y 10 meses':' mayor a 10 meses');
 }
 function obsDe(d){d=Number(d); if(isNaN(d))return ''; return d<7?'Menos de una semana para riego':d<=15?'De una semana a 15 días para riego':'Más de 15 días para riego';}
+/* Registrar riegos en la app: APAGADO (él, 2026-12-15: «por ahora solo visualizamos la información que se digita directamente en Cenicaña»).
+   Con false la app muestra solo lo que dice el balance de Cenicaña: no ofrece «Marcar como regada» y no aplica riegos marcados antes
+   (si hubiera alguno, se conserva guardado y vuelve a contar si se pone true). */
+var REGISTRO_RIEGOS=false;
 function prioridadDe(v,regada){ if(regada)return 8; var d=Number(v.dias); if(isNaN(d)||d>=7)return 8; return PNUM[norm(v.esuerte)]||8; }
 
 /* ================= Utilidades ================= */
@@ -88,7 +92,7 @@ function build(){
     var t=ST.tecApp[k]||ST.tecnicos[k], tsrc=ST.tecApp[k]?'app':(ST.tecnicos[k]?'excel':'');
     v.tecSug=TECH_HDA[b.cod]||''; /* sin técnico: se escoge en el menú, no se asume */
     v.tecnico=t||''; if(ST.tecApp[k])mark.tecnico='ed';
-    var rg=ST.riegos[k]||null;
+    var rg=REGISTRO_RIEGOS?ST.riegos[k]||null:null;
     v.prio=prioridadDe(v,!!rg);
     v.prioSinRiego=prioridadDe(v,false);
     v.fechaEst=(typeof f0==='number'&&!isNaN(Number(v.dias)))?f0+Number(v.dias):'';
@@ -406,7 +410,7 @@ function buildXlsx(){
   /* ---------- Cambios (auditoría) ---------- */
   var crow=[['Suerte','Hacienda','Campo','Valor del Inicial','Valor en el Final','Quién','Cuándo']], om={};
   ROWS.forEach(function(r){om[r.k]=r;});
-  Object.keys(ST.riegos).forEach(function(k){var g=ST.riegos[k],r=om[k];if(!r||!enAlcance(r))return; crow.push([r.v.suerte,r.v.hda,'Riego registrado','Prioridad '+r.v.prioSinRiego,fdmy(g.fecha)+' → prioridad 8',g.u||'',(g.t||'').slice(0,10)]);});
+  if(REGISTRO_RIEGOS)Object.keys(ST.riegos).forEach(function(k){var g=ST.riegos[k],r=om[k];if(!r||!enAlcance(r))return; crow.push([r.v.suerte,r.v.hda,'Riego registrado','Prioridad '+r.v.prioSinRiego,fdmy(g.fecha)+' → prioridad 8',g.u||'',(g.t||'').slice(0,10)]);});
   Object.keys(ST.edits).forEach(function(k){var r=om[k];if(!r||!enAlcance(r))return;Object.keys(ST.edits[k]).forEach(function(f){var e=ST.edits[k][f]; if(r.mark[f]!=='ed')return; crow.push([r.v.suerte,r.v.hda,ENAME[f]||f,e.base,e.v,e.u||'',(e.t||'').slice(0,10)]);});});
   Object.keys(ST.tecApp).forEach(function(k){var r=om[k];if(!r||!enAlcance(r))return; crow.push([r.v.suerte,r.v.hda,'Técnico',ST.tecnicos[k]||'(sin técnico)',ST.tecApp[k],'','']);});
   Object.keys(ST.notas).forEach(function(k){var x=ST.notas[k],r=om[k];if(!r||!enAlcance(r))return; crow.push([r.v.suerte,r.v.hda,'Nota','',x.txt,x.u||'',(x.t||'').slice(0,10)]);});
@@ -598,7 +602,7 @@ function nvDibujar(t,D,pg,ip,np){
     y+=b.h; });
   /* pie */
   var fy=H-78; HL(fy); F(11.5,400); T('Prioridad',L,fy+30,NV.mute); var x=L+W('Prioridad')+8; for(var p=1;p<=7;p++){chip(p,x,fy+16,18);x+=24;} T('1 = más urgente',x+6,fy+30,NV.mute);
-  T(D.reg.length?'Regadas en la app: '+D.reg.length+'. Al regar, márquela en la app.':'Al regar una suerte, márquela en la app de riegos.',L,fy+58,NV.mute); F(11.5,700); T(np>1?'Página '+(ip+1)+' de '+np:tituloBh(t),R,fy+58,NV.mute,'right');
+  T(!REGISTRO_RIEGOS?'Datos del balance hídrico de Cenicaña.':D.reg.length?'Regadas en la app: '+D.reg.length+'. Al regar, márquela en la app.':'Al regar una suerte, márquela en la app de riegos.',L,fy+58,NV.mute); F(11.5,700); T(np>1?'Página '+(ip+1)+' de '+np:tituloBh(t),R,fy+58,NV.mute,'right');
   return cv;
 }
 function reportePaginas(t,fmt){ return fmt==='clasico'?[reporteCanvas(t)]:nvPaginas(t); }
@@ -806,7 +810,7 @@ function scopeList(){return ROWS.filter(function(r){return enAlcance(r)&&(!U.zon
 function kpis(){
   var b=scopeList(), urg=b.filter(function(r){return r.v.prio<=7;}), rep=b.filter(function(r){return r.v.prio<=REPORTAR;}), rg=b.filter(function(r){return r.rg;}), ed=b.filter(function(r){return r.ed||r.v.nota||r.mark.tecnico==='ed';}), as=b.filter(function(r){return r.tsrc==='asumido'||!r.v.tecnico;});
   function k(id,n,a,lbl,col){return '<button class="rie-kpi" data-solo="'+id+'" aria-pressed="'+(U.solo===id)+'"><b'+(col?' style="color:'+col+'"':'')+'>'+n+'</b><span>'+lbl+(a!=null?' · '+nf(a,1)+' ha':'')+'</span></button>';}
-  var h='<div class="rie-kpis">'+k('',b.length,sumA(b),'suertes')+k('urg',urg.length,sumA(urg),'con prioridad (menos de 7 días)','var(--bad)')+k('rep',rep.length,sumA(rep),'área a reportar (prioridad 1–'+REPORTAR+')')+k('rg',rg.length,sumA(rg),'riegos registrados','var(--water)')+
+  var h='<div class="rie-kpis">'+k('',b.length,sumA(b),'suertes')+k('urg',urg.length,sumA(urg),'con prioridad (menos de 7 días)','var(--bad)')+k('rep',rep.length,sumA(rep),'área a reportar (prioridad 1–'+REPORTAR+')')+(REGISTRO_RIEGOS?k('rg',rg.length,sumA(rg),'riegos registrados','var(--water)'):'')+
     (ed.length?k('ed',ed.length,null,'con cambios o notas','var(--warn)'):'')+(as.length?k('as',as.length,null,'técnico por confirmar','var(--bad)'):'')+'</div>';
   h+='<div class="rie-prios" role="group" aria-label="Filtrar por prioridad"><button class="rie-pc" data-prio="0" aria-pressed="'+(U.prio===0)+'">Todas</button>'+[1,2,3,4,5,6,7,8].map(function(p){var l=b.filter(function(r){return r.v.prio===p;}); if(!l.length&&U.prio!==p)return ''; return '<button class="rie-pc" data-prio="'+p+'" aria-pressed="'+(U.prio===p)+'" title="'+esc(p===8?'Sin prioridad':PDESC[p])+'">'+pbadge(p)+nf(sumA(l),1)+' ha</button>';}).join('')+'</div>';
   return h;
@@ -887,7 +891,7 @@ function gerHTML(b){
       ['Área a reportar (1–'+REPORTAR+')',nf(sumA(rep),1),'ha · '+rep.length+' suertes',''],
       ['Atrasadas',nf(sumA(late),1),'ha · '+late.length+' suertes','var(--bad)'],
       ['Regadas (app)',nf(sumA(reg),1),'ha · '+reg.length+' suertes','var(--water)']
-    ].map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b'+(k[3]?' style="color:'+k[3]+'"':'')+'>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
+    ].filter(function(k){return REGISTRO_RIEGOS||k[0]!=='Regadas (app)';}).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b'+(k[3]?' style="color:'+k[3]+'"':'')+'>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
   /* barras apiladas por técnico */
   var gMe=window.CLAPP&&window.CLAPP.me(), gWho=gMe?gMe.nombre:'', gK=(U.gtypeFor===gWho&&U.gtype)||(gMe&&gMe.rol==='cons'?'pie':'bar'), gP=U.gunit==='pct', gM=gK==='pie'?'pie':gP?'pct':'ha', gV=function(a,x){if(!gP)return nf(a,1); var q=x.tot?a/x.tot*100:0; return (q>0&&q<1?'<1':Math.round(q))+' %';},
     gT=function(a,x){return nf(a,2)+' ha · '+pct(a,x.tot)+' % del área de '+x.t;};
@@ -1006,7 +1010,7 @@ function drawerHTML(){
   h+='<div class="rie-st"><div><b class="'+(num(r.v.dias)<7?'neg':'')+'">'+esc(r.v.dias)+'</b><span>días para riego</span></div><div><b>'+(r.v.fechaEst!==''?fcorta(r.v.fechaEst):'—')+'</b><span>fecha estimada</span></div><div><b>'+esc(r.v.nriegos)+'</b><span>riegos recibidos</span></div></div>'+
     '<p style="margin:0;font-size:14px"><b>'+esc(r.v.esuerte)+'</b> · '+esc(r.v.obs)+(r.rg?' · <b style="color:var(--water)">riego registrado: prioridad '+r.v.prioSinRiego+' → 8</b>':'')+'</p>';
   /* Riego */
-  h+='<section class="rie-box"><h3>💧 Registrar riego</h3>'+
+  if(REGISTRO_RIEGOS)h+='<section class="rie-box"><h3>💧 Registrar riego</h3>'+
     '<div class="rie-f"><label for="rFe">Fecha en que se regó</label><input id="rFe" type="date" value="'+(rg?isoOf(rg.fecha):isoOf(todaySerial()))+'"'+(prg?'':' disabled')+'></div>'+
     '<div class="rie-f"><label for="rNo">Comentario del riego (opcional)</label><input id="rNo" value="'+esc(rg&&rg.nota||'')+'" placeholder="Ej. riego por gravedad, faltó un tablón"'+(prg?'':' disabled')+'></div>'+
     (prg?'<div class="rie-row"><button class="rie-btn lt pri" data-ia="guardarRiego" style="flex:1">✓ '+(rg?'Actualizar riego':'Marcar como regada')+'</button>'+(rg?'<button class="rie-btn lt bad" data-ia="borrarRiego">Quitar</button>':'')+'</div>':'')+
@@ -1123,7 +1127,7 @@ root.addEventListener('click',function(ev){
   if(a==='resetOk'){ if(!puede('cargar_inicial'))return; ST=blank();save();U.modal=null;U.sel=null;toast('Datos iniciales restaurados'); return;}
   if(a==='aplicar'){ if(!puede('cargar_inicial'))return; var fe=serialOfIso(val('mFe')); if(!fe){toast('Escriba la fecha del reporte');return;} U.modal.nuevo.fecha=fe; var asg=U.modal.asg||{}; var pl=planImport(U.modal.nuevo); applyImport(U.modal.nuevo,pl); var na=puede('cambiar_tecnico')?guardarAsignados(asg):0; if(na)save(); U.modal=null;U.sel=null; build(); var qf=sinTecnico().length; toast('Inicial cargado'+(na?' · '+na+(na===1?' técnico asignado':' técnicos asignados'):'')+(qf?' · '+qf+(qf===1?' suerte quedó sin técnico':' suertes quedaron sin técnico'):'. Ya puede descargar el Excel.'));return;}
   if(!r||!enAlcance(r))return;
-  if(a==='guardarRiego'){ if(!puede('registrar_riego'))return; var f=serialOfIso(val('rFe')); if(!f){toast('Elija la fecha del riego');return;}
+  if(a==='guardarRiego'){ if(!REGISTRO_RIEGOS||!puede('registrar_riego'))return; var f=serialOfIso(val('rFe')); if(!f){toast('Elija la fecha del riego');return;}
     if(f>todaySerial()){toast('La fecha del riego no puede ser futura');return;}
     var old=ST.riegos[r.k]; ST.riegos[r.k]={fecha:f,nota:val('rNo').trim(),t:new Date().toISOString(),u:usuario()};
     logAdd(r.k,'Riego',old?fdate(old.fecha):'',fdate(f)); save(); toast('Riego registrado: suerte '+r.v.suerte+' pasa a prioridad 8'); return; }
