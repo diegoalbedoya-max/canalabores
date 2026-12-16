@@ -73,7 +73,14 @@ function enAlcance(r){ try{ return !(window.CLAPP&&window.CLAPP.alcance)||!!wind
 function logAdd(k,campo,antes,despues){ST.log.unshift({k:k,campo:campo,antes:antes,despues:despues,u:usuario(),t:new Date().toISOString()}); if(ST.log.length>800)ST.log.length=800;}
 
 /* ================= Filas calculadas ================= */
-var ROWS=[], TECH_HDA={};
+var ROWS=[], TECH_HDA={}, CEN={};
+/* Lista «Técnicos por lote» del Inventario (2026-12-16, él: «conéctalas»): por nombre de hacienda + lote, porque Riegos usa otros códigos (Media Luna 003 / 033) */
+function cenNh(s){ return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^\s*\d+\s+/,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim(); }
+function cenNl(l){ l=String(l==null?'':l).trim().toUpperCase(); return /^\d+$/.test(l)?String(parseInt(l,10)):l; }
+function cenKey(hda,lote){ return cenNh(hda)+'|'+cenNl(lote); }
+function cargarCen(){ CEN={}; try{ var j=JSON.parse(localStorage.getItem('riegos-tecnicos-lista')||'null'), s=JSON.parse(localStorage.getItem('canalabores-nube-sesion')||'null');
+  if(j&&Array.isArray(j.l)&&(!s||!s.uid||j.uid===s.uid))j.l.forEach(function(x){ if(x&&x.tecnico)CEN[cenKey(x.hda,x.lote)]=String(x.tecnico).trim(); }); }catch(e){} }
+function tecCen(v){ return CEN[cenKey(v.hda,v.suerte)]||''; }
 function baseRows(){var c=ST.base.cols;return ST.base.rows.map(function(r){var o={};c.forEach(function(h,i){o[h]=r[i];});return o;});}
 /* Lee una fila del Inicial con encabezados originales → objeto con claves internas */
 function fromBase(o){var v={}; BASE.forEach(function(b){v[b[0]]=o[b[1]];}); v.hda=String(v.hda==null?'':v.hda).trim(); v.cod=codOf(v.cod); return v;}
@@ -83,15 +90,15 @@ function tecnicosPorHacienda(list){ /* técnico más frecuente de cada hacienda:
 }
 function build(){
   var hoy=todaySerial(), f0=ST.base.fecha;
-  var bs=baseRows().map(fromBase); TECH_HDA=tecnicosPorHacienda(bs);
+  cargarCen(); var bs=baseRows().map(fromBase); TECH_HDA=tecnicosPorHacienda(bs);
   ROWS=bs.map(function(b,idx){
     var k=keyOf(b.cod,b.suerte), ed=ST.edits[k]||{}, v=JSON.parse(JSON.stringify(b)), mark={};
     Object.keys(ed).forEach(function(f){ if(same(ed[f].base,b[f])){ v[f]=ed[f].v; mark[f]='ed'; } else mark[f]='old'; });
     if(mark.estado==='ed'||mark.edad==='ed') v.esuerte=estadoSuerte(v.estado,v.edad);
     if(mark.dias==='ed') v.obs=obsDe(v.dias);
-    var t=ST.tecApp[k]||ST.tecnicos[k], tsrc=ST.tecApp[k]?'app':(ST.tecnicos[k]?'excel':'');
+    var tc=tecCen(b), t=tc||ST.tecApp[k]||ST.tecnicos[k], tsrc=tc?'lista':ST.tecApp[k]?'app':(ST.tecnicos[k]?'excel':'');
     v.tecSug=TECH_HDA[b.cod]||''; /* sin técnico: se escoge en el menú, no se asume */
-    v.tecnico=t||''; if(ST.tecApp[k])mark.tecnico='ed';
+    v.tecnico=t||''; if(!tc&&ST.tecApp[k])mark.tecnico='ed';
     var rg=REGISTRO_RIEGOS?ST.riegos[k]||null:null;
     v.prio=prioridadDe(v,!!rg);
     v.prioSinRiego=prioridadDe(v,false);
@@ -198,7 +205,7 @@ function planImport(nuevo){
   var nmap={}; nuevo.rows.forEach(function(r){var o={};nuevo.cols.forEach(function(h,i){o[h]=r[i];});var v=fromBase(o);nmap[keyOf(v.cod,v.suerte)]=v;});
   var viejo={}; baseRows().forEach(function(o){var v=fromBase(o);viejo[keyOf(v.cod,v.suerte)]=v;});
   var p={nuevas:[],retiradas:[],absorbidos:[],siguen:[],vencidas:[],vigentes:0,sinTec:[],total:Object.keys(viejo).length};
-  Object.keys(nmap).forEach(function(k){ if(!viejo[k])p.nuevas.push(k); if(!ST.tecApp[k]&&!ST.tecnicos[k])p.sinTec.push(k); });
+  Object.keys(nmap).forEach(function(k){ if(!viejo[k])p.nuevas.push(k); if(!ST.tecApp[k]&&!ST.tecnicos[k]&&!tecCen(nmap[k]))p.sinTec.push(k); });
   p.sinTecInfo=p.sinTec.map(function(k){var v=nmap[k];return {k:k,hda:v.hda,cod:v.cod,suerte:v.suerte,area:v.area,sug:TECH_HDA[v.cod]||''};});
   Object.keys(viejo).forEach(function(k){ if(!nmap[k])p.retiradas.push(k); });
   Object.keys(ST.riegos).forEach(function(k){ var rg=ST.riegos[k];
@@ -404,7 +411,7 @@ function buildXlsx(){
   /* ---------- Técnicos ---------- */
   rows={}; rows[1]=['Código. de hacienda','Hacienda','Suerte','Técnico','Origen'].map(function(h,i){return cell(L(i)+'1',h,sHL);});
   ROWS.filter(enAlcance).slice().sort(function(a,b){return a.v.cod<b.v.cod?-1:a.v.cod>b.v.cod?1:String(a.v.suerte).localeCompare(String(b.v.suerte),'es',{numeric:true});}).forEach(function(r,j){var rn=2+j;
-    rows[rn]=[cell('A'+rn,r.v.cod,sTxtC),cell('B'+rn,r.v.hda,sTxt),cell('C'+rn,r.v.suerte,sTxt),cell('D'+rn,r.v.tecnico,sTxt),cell('E'+rn,{app:'Asignado en la app',excel:'Programación anterior',asumido:'Asumido por hacienda (revisar)','':'Sin técnico'}[r.tsrc],sTxt)];});
+    rows[rn]=[cell('A'+rn,r.v.cod,sTxtC),cell('B'+rn,r.v.hda,sTxt),cell('C'+rn,r.v.suerte,sTxt),cell('D'+rn,r.v.tecnico,sTxt),cell('E'+rn,{lista:'Lista de técnicos (Inventario)',app:'Asignado en la app',excel:'Programación anterior',asumido:'Asumido por hacienda (revisar)','':'Sin técnico'}[r.tsrc],sTxt)];});
   addSheet('Técnicos',sheetXml({rows:rows,cols:[[11],[16],[9],[20],[28]],freeze:1}));
 
   /* ---------- Cambios (auditoría) ---------- */
@@ -1017,7 +1024,9 @@ function drawerHTML(){
     '<div style="font-size:12.5px;color:var(--ink-3)">La suerte pasa a prioridad 8 (sin prioridad) y sale del área a reportar. Se conserva hasta que cargue un Inicial con fecha igual o posterior al riego.</div></section>';
   /* Técnico */
   var tl=tecnicos();
-  h+='<section class="rie-box"><h3>👤 Técnico responsable</h3><div class="rie-f"><label for="tSel">Técnico</label><select id="tSel"'+(pt?'':' disabled')+'>'+(r.v.tecnico?'':'<option value="" selected>— Escoger técnico —</option>')+tl.map(function(t){return '<option'+(t===r.v.tecnico?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'<option value="__otro">Otro (escribir nombre)…</option></select></div>'+
+  if(r.tsrc==='lista')h+='<section class="rie-box"><h3>👤 Técnico responsable</h3><div style="font-size:16px;font-weight:700;margin:2px 0 6px">'+esc(r.v.tecnico)+'</div>'+
+    '<div style="font-size:12.5px;color:var(--ink-3)">Sale de la lista de técnicos del Inventario (👷 Técnicos por lote). Para cambiarlo, hágalo allá: el cambio se ve en todas las apps.</div></section>';
+  else h+='<section class="rie-box"><h3>👤 Técnico responsable</h3><div class="rie-f"><label for="tSel">Técnico</label><select id="tSel"'+(pt?'':' disabled')+'>'+(r.v.tecnico?'':'<option value="" selected>— Escoger técnico —</option>')+tl.map(function(t){return '<option'+(t===r.v.tecnico?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'<option value="__otro">Otro (escribir nombre)…</option></select></div>'+
     '<div class="rie-f" id="tOtroW" hidden><label for="tOtro">Nombre del técnico</label><input id="tOtro" autocomplete="off"></div>'+
     '<div style="font-size:12.5px;color:var(--ink-3)">'+({app:'Asignado en la app.',excel:'Viene de la programación anterior.',asumido:'Asumido por hacienda.','':'⚠ No está en la base: escoja el técnico en la lista'+(r.v.tecSug?' (sugerido: '+esc(r.v.tecSug)+')':'')+'.'}[r.tsrc])+'</div>'+
     (pt?'<div class="rie-row"><button class="rie-btn lt pri" data-ia="guardarTec" style="flex:1">Guardar técnico</button>'+(ST.tecApp[r.k]?'<button class="rie-btn lt" data-ia="revertTec" title="Volver al técnico anterior">↺</button>':'')+'</div>':'')+'</section>';

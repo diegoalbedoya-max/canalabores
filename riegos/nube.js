@@ -55,7 +55,7 @@ function salir(){ var s=S; S=null; escribir(KS,null); escribir(KB,null);
   if(s&&s.access_token){ fetch(URL_+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:LLAVE,Authorization:'Bearer '+s.access_token}}).catch(function(){}); } }
 function usuariosLogin(){ return pedir('POST','/rest/v1/rpc/usuarios_login',{},{anon:true}).then(function(l){ escribir(KL,l||[]); return l||[]; }); }
 /* Quién es y qué puede hacer en Riegos */
-function miEstado(){ return Promise.all([rpc('mi_estado'),rpc('riegos_mi_permiso')]).then(function(x){ var e=x[0]||{}; e.riegos=x[1]||{}; return e; }); }
+function miEstado(){ return Promise.all([rpc('mi_estado'),rpc('riegos_mi_permiso'),rpc('tecnicos_lotes_mapa').catch(function(){ return null; })]).then(function(x){ var e=x[0]||{}; e.riegos=x[1]||{}; e.tecLista=Array.isArray(x[2])?x[2]:null; return e; }); }
 
 /* ---------------- Datos de Riegos: subir cambios y bajar lo del servidor ----------------
    Dos documentos en riegos_general: 'base' (el Inicial y los técnicos del Excel) y 'estado' (riegos registrados,

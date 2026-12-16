@@ -31,7 +31,9 @@ function alcanceDe(u,v,k){ if(!u)return false; if(u.todo||(A.riegos&&A.riegos.ed
   return (A.grupos||[]).some(function(g){ if((u.grupos||[]).indexOf(g.id)<0)return false;
     if((g.haciendas||[]).some(function(h){return nh(h)===hda;}))return true;
     return (g.suertes||[]).some(function(x){ var p=String(x).split('|'); return nh(p[0])===hda&&String(p[1]||'').trim().toUpperCase()===(ks[1]||''); }); }); }
-function aplicarEstado(e){ e=e||{}; A.yo=e.yo||null; A.uid=NB.sesionUid(); A.riegos=e.riegos||{}; A.grupos=e.grupos||[]; save(); }
+function aplicarEstado(e){ e=e||{}; A.yo=e.yo||null; A.uid=NB.sesionUid(); A.riegos=e.riegos||{}; A.grupos=e.grupos||[]; save();
+  /* Lista «Técnicos por lote» del Inventario (2026-12-16): manda sobre el técnico del Excel y el puesto en Riegos */
+  if(e.tecLista){ try{ localStorage.setItem('riegos-tecnicos-lista',JSON.stringify({uid:A.uid,l:e.tecLista})); }catch(x){} } }
 function cargarEstado(){ return NB.miEstado().then(aplicarEstado); }
 function reglas(c){ return [[c.length>=8,'Mínimo 8 caracteres'],[/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(c),'Al menos una letra'],[/\d/.test(c),'Al menos un número']]; }
 
