@@ -318,8 +318,13 @@ function cargarOSA(f){
       if(!s.ed.suerte&&String(o.suerte||'')!==String(s.suerte||'')){ logAdd(s,'Suerte Ing. (OSA nuevo)',s.suerte,o.suerte||''); s.suerte=o.suerte||''; cambios++; }
       if(!s.ed.sector&&o.sector&&o.sector!==s.sector){ logAdd(s,'Sector (OSA nuevo)',s.sector,o.sector); s.sector=o.sector; cambios++; }
       if(!s.ed.hda&&o.hda&&o.hda!==s.hda){ s.hda=o.hda; } });
+    var difVar=[], igualVar=0;
+    ST.suertes.forEach(function(s){ if(!s.varMan)return; var vo=variedadOSA(s.lote); if(!vo)return;
+      if(claveVar(normVar(vo))!==claveVar(normVar(s.varMan)))difVar.push({lote:s.lote,zona:s.zona,mano:s.varMan,osa:vo}); else igualVar++;
+      logAdd(s,'Variedad (OSA nuevo)',s.varMan+' (a mano)',vo); s.varManAnt=s.varMan; delete s.varMan; });
     save(); render();
-    toast('Maestro actualizado: '+rows.length+' lotes'+(cambios?' · '+cambios+' datos de suertes actualizados':''));
+    if(difVar.length){ U.modal={tipo:'difvar',l:difVar}; renderModal(); }
+    toast('Maestro actualizado: '+rows.length+' lotes'+(cambios?' · '+cambios+' datos de suertes actualizados':'')+(igualVar+difVar.length?' · '+(igualVar+difVar.length)+((igualVar+difVar.length)===1?' variedad escrita a mano reemplazada':' variedades escritas a mano reemplazadas')+' por la del OSA':''));
   }).catch(function(e){ console.error(e); toast('No se pudo leer el OSA: '+e.message); });
 }
 
@@ -802,7 +807,7 @@ var css=
 '.aps-box h2{margin:0;font-family:var(--f-head);font-size:21px}.aps-box h2 small{font:400 13px var(--f-body);color:var(--ink-3);margin-left:6px}'+
 '.aps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}'+
 '.aps-kpi{background:var(--surface);padding:12px 14px;display:grid;gap:2px}.aps-kpi span{font-size:13px;font-weight:700;color:var(--ink-2)}.aps-kpi b{font-family:var(--f-head);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}.aps-kpi small{font-size:12.5px;color:var(--ink-3)}'+
-'.aps-sinvar{color:var(--ink-3)}'+
+'.aps-sinvar{color:var(--ink-3)}.aps-varman{font-style:italic}.aps-varman span{color:var(--ink-3);font-style:normal}.aps-varosa{margin:2px 0 0;font-weight:600}.aps-varosa small{font-weight:400;color:var(--ink-3)}'+
 '.aps-vhd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}.aps-vhd h2{margin:0;flex:1 1 280px}.aps-vhd .aps-seg button{min-height:36px;font-size:13px;padding:0 12px}'+
 '.aps-torta{display:none;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:center;padding:6px 0 4px}.aps-torta .tg{width:min(100%,540px)}.aps-torta .tln{fill:none;stroke:var(--ink-3);stroke-width:1.3}.aps-torta .tfo{font:800 15px var(--f-body);fill:var(--ink);font-variant-numeric:tabular-nums}.aps-torta .tl{width:100%;max-width:640px}.aps-vgraf.torta .aps-torta{display:grid}.aps-vhd .aps-vun{display:none}.aps-vgraf.torta .aps-vun{display:inline-flex}.aps-vhd .aps-vun button{min-width:46px}.aps-torta .la{display:none}.aps-vgraf.enha .aps-torta .la{display:inline}.aps-vgraf.enha .aps-torta .lp{display:none}.aps-vgraf.torta .aps-var{display:none}'+
 '.aps-torta .tg svg{display:block;width:100%;height:auto}.aps-torta .tt{font:800 34px var(--f-head);fill:var(--ink);letter-spacing:-.02em}.aps-torta .ts{font:600 13px var(--f-body);fill:var(--ink-3)}.aps-torta .tp{font:800 14px var(--f-body);font-variant-numeric:tabular-nums}'+
@@ -976,8 +981,19 @@ function vProceso(list){
     '<p class="aps-note">Días lucro = días desde la fecha de corte. Verde: pocos días · rojo: muchos días (sembrarla primero). Toque una suerte para cambiar la labor o corregir datos.</p>';
 }
 /* Variedad: sale del OSA cargado (maestro). Si el lote no la trae, queda «—» y se llena sola al cargar un OSA más reciente. */
-function variedadDe(s){ var o=deMaestro(s.lote); var v=o&&o.variedad!=null?String(o.variedad).trim():''; return /^renovaci[oó]n$/i.test(v)?'':v; } /* «Renovacion» en el OSA = todavía sin variedad */
-function celdaVariedad(s){ var v=variedadDe(s); return v?'<td>'+esc(v)+'</td>':'<td class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Se llena al cargar un OSA más reciente.">—</td>'; }
+/* Variedad (16-dic-2026): la del OSA siempre gana. Si el OSA no la trae («Renovacion» o vacía), se usa la escrita a mano (s.varMan).
+   Cuando un OSA nuevo trae variedad, la escrita a mano pasa a s.varManAnt (queda guardada) y, si es distinta, la app avisa. */
+function variedadOSA(lote){ var o=deMaestro(lote); var v=o&&o.variedad!=null?String(o.variedad).trim():''; return /^renovaci[oó]n$/i.test(v)?'':v; } /* «Renovacion» en el OSA = todavía sin variedad */
+function variedadDe(s){ return variedadOSA(s.lote)||(s.varMan?String(s.varMan):''); }
+function esVarMano(s){ return !variedadOSA(s.lote)&&!!s.varMan; }
+function celdaVariedad(s){ var v=variedadDe(s); if(!v)return '<td class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Tóquelo para escribirla a mano, o se llena al cargar un OSA más reciente.">—</td>';
+  return esVarMano(s)?'<td class="aps-varman" title="Escrita a mano · se reemplaza con el próximo OSA">'+esc(v)+' <span aria-label="escrita a mano">✎</span></td>':'<td>'+esc(v)+'</td>'; }
+/* Escritura uniforme para que la torta no las separe: «cc16-3205» → «CC 16-3205»; «+» o «/» = mezcla («A/B») */
+function normVar(v){ v=String(v||'').trim().replace(/\s+/g,' ').toUpperCase(); if(!v)return '';
+  return v.split(/\s*[\/+]\s*/).map(function(p){ return p.replace(/^CC\s*(?=\d)/,'CC '); }).filter(Boolean).join('/'); }
+/* Lista de variedades conocidas (OSA + escritas a mano) para sugerir al escribir */
+function listaVariedades(){ var u={}; (ST.maestro.rows||[]).forEach(function(r){ var v=String(r[6]==null?'':r[6]).trim(); if(v&&!/^renovaci[oó]n$/i.test(v))u[v]=1; });
+  (ST.suertes||[]).forEach(function(s){ if(s.varMan)u[s.varMan]=1; }); return Object.keys(u).sort(); }
 /* Gráfico «Área sembrada por variedad» (al final de Sembradas). Las mezclas se agrupan sin importar el orden: «CC 16-3205/CC 05-430» = «CC 05-430 + CC 16-3205». */
 function claveVar(v){ if(!v)return ''; var p=v.split('/').map(function(x){return x.trim();}).filter(Boolean); p=p.filter(function(x,i){return p.indexOf(x)===i;}).sort(); return p.join(' + '); }
 /* Torta de variedades. Colores fijos por variedad (orden por área en TODAS las sembradas): al filtrar Norte/Sur no cambian de color.
@@ -1058,7 +1074,11 @@ function renderDrawer(){
   if(s.labor===SIEMBRA)h+='<div class="aps-av">🌱 '+(av?'Sembradas '+nf(av.ha,2)+' de '+nf(num(s.area),2)+' ha · '+av.pct+'%'+(asAntes(s)>0?' ('+nf(asAntes(s),2)+' ha de '+(ST.anio-1)+')':'')+'<span class="br"><i style="width:'+Math.min(100,av.pct)+'%"></i></span>':'Falta escribir el área sembrada')+'</div>';
   if(cl){ h+='<div class="aps-f"><label for="dLab">Labor actual</label><select id="dLab">'+opcionesLabor(s.labor)+'</select></div>';
     if(nx)h+='<button class="aps-btn lt pri big" data-d="avanzar">Pasar a: '+esc(nx)+' ▶</button>';
+    var vO=variedadOSA(s.lote);
     h+='<div class="aps-f" id="dFsW"'+(s.labor===SEMBRADA?'':' hidden')+'><label for="dFs">Fecha de siembra</label><input id="dFs" type="date" value="'+isoOf(typeof s.fs==='number'?s.fs:todaySerial())+'"></div>'+
+      '<div class="aps-f" id="dVaW"'+(s.labor===SEMBRADA?'':' hidden')+'>'+(vO?'<label>Variedad</label><p class="aps-varosa">'+esc(vO)+' <small>· del OSA</small></p>':
+        '<label for="dVa">Variedad <small>(el OSA no la trae)</small></label><input id="dVa" list="dVaL" autocomplete="off" autocapitalize="characters" placeholder="Ej. CC 16-3205" value="'+esc(s.varMan||'')+'">'+
+        '<datalist id="dVaL">'+listaVariedades().map(function(v){return '<option value="'+esc(v)+'">';}).join('')+'</datalist><small>Opcional. Si son dos, sepárelas con «/». Cuando llegue un OSA que la traiga, se usa la del OSA.</small>')+'</div>'+
       '<div class="aps-f" id="dAsW"'+(s.labor===SIEMBRA?'':' hidden')+'><label for="dAs">Área sembrada (ha)</label><input id="dAs" inputmode="decimal" placeholder="Ej. 8,5" value="'+esc(s.as==null?'':String(s.as).replace('.',','))+'"><small id="dAsP">'+pctTxt(s.as,s.area)+'</small></div>'; }
   else h+='<p><b>Labor actual:</b> '+labHTML(s.labor,s)+'</p>';
   if(cd){ h+='<div class="aps-g2"><div class="aps-f"><label for="dFc">Fecha de corte</label><input id="dFc" type="date" value="'+isoOf(s.fc)+'"></div><div class="aps-f"><label for="dAr">Área (ha)</label><input id="dAr" inputmode="decimal" value="'+esc(s.area==null?'':String(s.area).replace('.',','))+'"></div></div>'+
@@ -1086,7 +1106,8 @@ function guardarFicha(avanzar){
   if(g('dNo'))set('nota','Nota',g('dNo').value.trim());
   if(g('dLab')){ var lab=avanzar?LABORES[pasoLabor(s.labor)+1]:g('dLab').value;
     if(lab&&lab!==s.labor){ set('labor','Labor actual',lab); s.hist=s.hist||[]; s.hist.push({labor:lab,t:new Date().toISOString(),u:usuario()}); }
-    if(s.labor===SEMBRADA){ var fs=g('dFs')&&g('dFs').value?serialOfIso(g('dFs').value):todaySerial(); set('fs','Fecha de siembra',fs); } else if(s.fs!=null){ s.fs=null; }
+    if(s.labor===SEMBRADA){ var fs=g('dFs')&&g('dFs').value?serialOfIso(g('dFs').value):todaySerial(); set('fs','Fecha de siembra',fs);
+      if(g('dVa')){ var vm=normVar(g('dVa').value); if(vm!==(s.varMan||'')){ logAdd(s,'Variedad (a mano)',s.varMan||'',vm); if(vm)s.varMan=vm; else delete s.varMan; n++; } } } else if(s.fs!=null){ s.fs=null; }
     if(s.labor===SIEMBRA){ set('as','Área sembrada (ha)',r2(num(g('dAs')?g('dAs').value:s.as))); } else if(s.as!=null){ s.as=null; } }
   save(); toast(n?'Cambios guardados':'Sin cambios'); render();
 }
@@ -1101,6 +1122,7 @@ drawer.addEventListener('click',function(ev){ var t=ev.target.closest('[data-d]'
     guardarFicha(true); return; }
   if(a==='quitar'){ var s=suerteById(U.sel); U.modal={tipo:'confirm',msg:'¿Quitar el lote '+s.lote+' del Resumen APS? Se puede volver a ingresar después.',ok:'Sí, quitar',fn:function(){ logAdd(s,'Quitada del informe',s.labor,''); ST.suertes=ST.suertes.filter(function(x){return x.id!==s.id;}); U.sel=null; save(); toast('Lote '+s.lote+' quitado'); }}; renderModal(); } });
 drawer.addEventListener('change',function(ev){ if(ev.target.id==='dLab'){ var w=drawer.querySelector('#dFsW'); if(w)w.hidden=ev.target.value!==SEMBRADA;
+  var wv=drawer.querySelector('#dVaW'); if(wv)wv.hidden=ev.target.value!==SEMBRADA;
   var wa=drawer.querySelector('#dAsW'); if(wa){ wa.hidden=ev.target.value!==SIEMBRA; if(!wa.hidden){ var f=drawer.querySelector('#dAs'); if(f)f.focus(); } } } });
 drawer.addEventListener('input',function(ev){ if(ev.target.id==='dAs'||ev.target.id==='dAr'){ var s=suerteById(U.sel), p=drawer.querySelector('#dAsP'), f=drawer.querySelector('#dAs'), ar=drawer.querySelector('#dAr');
   if(s&&p&&f)p.textContent=pctTxt(f.value,ar?ar.value:s.area); } });
@@ -1137,6 +1159,10 @@ function renderModal(){
       '</div><div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cerrar</button></div></div>'; }
   else if(m.tipo==='imagen'){ h='<div class="aps-mc wide"><h2>Imagen para WhatsApp</h2><div class="aps-prev"><img alt="Vista previa del Resumen APS" src="'+m.url+'"></div><div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cerrar</button><button class="aps-btn lt" data-n="bajarImg">⬇ Imagen</button><button class="aps-btn lt" data-n="bajarPdf">📄 PDF</button><button class="aps-btn lt pri" data-n="compartir" style="flex:1">'+(puedeCompartir()?'📤 Compartir':'📋 Copiar para WhatsApp')+'</button></div></div>'; }
   else if(m.tipo==='cierre'){ h=htmlConfirmaCierre(); }
+  else if(m.tipo==='difvar'){ h='<div class="aps-mc"><h2>Variedad distinta en el OSA nuevo</h2><p>Estas suertes tenían una variedad escrita a mano y el OSA nuevo trae otra. Desde ahora la app usa la del OSA; revise cuál es la correcta.</p>'+
+    '<div class="aps-tw"><table><thead><tr><th>Lote</th><th>Zona</th><th>Escrita a mano</th><th>OSA nuevo (se usa)</th></tr></thead><tbody>'+
+    m.l.map(function(x){return '<tr><td><b>'+esc(x.lote)+'</b></td><td>'+esc(x.zona||'')+'</td><td class="aps-sinvar">'+esc(x.mano)+'</td><td><b>'+esc(x.osa)+'</b></td></tr>';}).join('')+
+    '</tbody></table></div><p class="aps-note">Queda anotado en el Historial de cada suerte.</p><button class="aps-btn lt pri big" data-n="cancelar">Entendido</button></div>'; }
   else if(m.tipo==='confirm'){ h='<div class="aps-mc"><h2>Confirmar</h2><p>'+esc(m.msg)+'</p><div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cancelar</button><button class="aps-btn lt bad" data-n="okConf" style="flex:1">'+esc(m.ok)+'</button></div></div>'; }
   modal.innerHTML=h;
 }
