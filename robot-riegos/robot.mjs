@@ -13,7 +13,7 @@ import { inflateRawSync } from 'node:zlib';
 const SUPABASE_URL = 'https://vvepotivptrdkveepagb.supabase.co';
 const SUPABASE_LLAVE = 'sb_publishable_RboB2zTnpiAICLN9R0SwOw_WGpIStkG'; // llave pública (la misma de la app)
 const BH = 'https://www.cenicana.org/apps/BH/';
-const APP_URL = process.env.APP_URL || 'http://localhost:8765/riegos/';
+const APP_URL = process.env.APP_URL || 'http://127.0.0.1:8765/riegos/';
 const { CENICANA_USUARIO, CENICANA_CLAVE, ROBOT_CLAVE } = process.env;
 if (!CENICANA_USUARIO || !CENICANA_CLAVE || !ROBOT_CLAVE) { console.error('Faltan secretos: CENICANA_USUARIO, CENICANA_CLAVE y ROBOT_CLAVE.'); process.exit(2); }
 
