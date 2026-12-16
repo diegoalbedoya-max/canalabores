@@ -338,7 +338,7 @@ function enviarNube(form,u){
       });
   }
 }
-function abrirLogin(){ adm.hidden=true; menu.hidden=true; APS_P=null;L={paso:'lista',u:null,err:''}; login.hidden=false;
+function abrirLogin(){ if(window.TEC)window.TEC.ocultar(); adm.hidden=true; menu.hidden=true; APS_P=null;L={paso:'lista',u:null,err:''}; login.hidden=false;
   if(NB){ L.cargandoLista=!(A.lista&&A.lista.length); NB.usuariosLogin().then(function(l){ A.lista=l; save(); L.cargandoLista=false; if(L.paso==='lista')renderLogin(); },function(){ L.cargandoLista=false; if(L.paso==='lista')renderLogin(); }); }
   renderLogin(); }
 function entrar(){
@@ -355,7 +355,7 @@ document.body.appendChild(menu);
 var APS_P=null; /* sesión aparte para el Resumen APS, pedida al entrar con la contraseña */
 function mostrarMenu(){
   var u=me(); if(!u){ abrirLogin(); return; }
-  if(window.INV&&window.INV.ocultar)window.INV.ocultar(); adm.hidden=true; login.hidden=true; menu.hidden=false;
+  if(window.INV&&window.INV.ocultar)window.INV.ocultar(); if(window.TEC){ window.TEC.ocultar(); window.TEC.revisar(); } adm.hidden=true; login.hidden=true; menu.hidden=false;
   var verInv=permiso(u.rol,'ver_inventario'), soloPerm=u.rol==='perm';
   menu.innerHTML='<div class="acc-card">'+
     '<div style="display:flex;gap:12px;align-items:center">'+avatar(u,true)+'<h1>CañaLabores<small>'+esc(u.nombre)+' · '+esc(cargoDe(u))+'</small></h1></div>'+
@@ -366,6 +366,7 @@ function mostrarMenu(){
     '<button class="acc-op" data-m="permisos"><span class="ic" aria-hidden="true">📝</span><span><b>Permisos</b><small>Solicitud de permiso personal · firma, foto y PDF</small></span></button>'+
     (verInv?'<button class="acc-op" data-m="madurantes"><span class="ic" aria-hidden="true">🌾</span><span><b>Madurantes</b><small>Fecha de aplicación y dosis de madurante · PDF y Excel</small></span></button>':'')+
     (verInv?'<button class="acc-op" data-m="formulaciones"><span class="ic" aria-hidden="true">🧪</span><span><b>Formulaciones</b><small>Herbicidas, abonos y semilla · total de insumos, imagen y PDF</small></span></button>':'')+
+    (window.TEC&&window.TEC.puede()?'<button class="acc-op" data-m="tecnicos"><span class="ic" aria-hidden="true">👷</span><span><b>Técnicos por lote</b><small>Solo usted · qué técnico atiende cada lote, editable</small></span></button>':'')+ /* Técnicos por lote (2026-12-15): solo el Jefe de zona Norte */
     (u.edita||soloPerm?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
     '<div class="acc-row">'+(window.CLAPP.puede('administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
       '<button class="acc-btn" data-m="clave">🔑 Mi contraseña</button><button class="acc-btn" data-m="salir" title="Cerrar la sesión y volver a la pantalla de ingreso">⎋ Salir</button></div>'+
@@ -383,6 +384,7 @@ menu.addEventListener('click',function(ev){
   if(m==='permisos'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='permisos/'; return; } /* Permisos (2026-12-10) usa esta misma sesión: no pide contraseña */
   if(m==='madurantes'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='madurantes/'; return; } /* Madurantes (2026-12-12) usa esta misma sesión: no pide contraseña */
   if(m==='formulaciones'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='formulaciones/'; return; } /* Formulaciones (2026-12-12) usa esta misma sesión: no pide contraseña */
+  if(m==='tecnicos'){ if(window.TEC&&window.TEC.puede()){ menu.hidden=true; window.TEC.open(); } return; }
   if(m==='usuarios'){ menu.hidden=true; M.desdeMenu=true; abrirAdmin(); return; }
   if(m==='clave'){ menu.hidden=true; window.CLAPP.cambiarClave(); return; }
   if(m==='salir'){ window.CLAPP.salir(); return; }
