@@ -1,0 +1,39 @@
+# Robot de riegos: baja el balance hídrico de Cenicaña y lo carga en Programación de riegos.
+# Corre en la nube de GitHub (no necesita el computador encendido).
+# Horas en UTC: 11:00 = 6:00 a. m. de Colombia; 13:00 y 15:00 son reintentos por si Cenicaña aún no ha actualizado
+# (si ese día ya se cargó, el reintento no hace nada).
+name: Robot de riegos (Cenicaña)
+on:
+  schedule:
+    - cron: '0 11 * * *'
+    - cron: '0 13 * * *'
+    - cron: '0 15 * * *'
+  workflow_dispatch: {}   # botón «Run workflow» para correrlo a mano
+concurrency: robot-riegos
+permissions:
+  contents: read
+jobs:
+  cargar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Instalar el navegador del robot
+        working-directory: robot-riegos
+        run: npm install --no-audit --no-fund
+      - name: Servir la app de Riegos de este repositorio
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+          curl -sf http://127.0.0.1:8765/riegos/index.html >/dev/null
+      - name: Bajar de Cenicaña y cargar en Riegos
+        working-directory: robot-riegos
+        env:
+          CENICANA_USUARIO: ${{ secrets.CENICANA_USUARIO }}
+          CENICANA_CLAVE: ${{ secrets.CENICANA_CLAVE }}
+          ROBOT_CLAVE: ${{ secrets.ROBOT_CLAVE }}
+          APP_URL: http://127.0.0.1:8765/riegos/
+        run: node robot.mjs
