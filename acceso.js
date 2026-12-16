@@ -124,12 +124,14 @@ function aplicarEstado(est){
   if(A.sesion&&(!A.yo||!A.yo.activo)){ A.sesion=null; save(); NB.salir(); if(window.INV){window.INV.olvidar();window.INV.ocultar();} adm.hidden=true; abrirLogin(); toast('Su usuario fue desactivado. Hable con el Administrador.'); return; }
   refrescarInv(); if(!adm.hidden)renderAdmin(); if(!menu.hidden)mostrarMenu();
 }
-function cargarEstado(){ return NB.rpc('mi_estado').then(aplicarEstado); }
+function nom(s){ return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
+function cargarEstado(){ var tm=window.TEC&&window.TEC.bajarMapa?window.TEC.bajarMapa():Promise.resolve(); return Promise.all([NB.rpc('mi_estado'),tm]).then(function(x){ return aplicarEstado(x[0]); }); }
 function errNube(e){ return NB.sinRed(e)?'Sin conexión a internet. Intente de nuevo cuando tenga señal.':(e.message||String(e)); }
 function permiso(rol,p){ if(FIJOS[rol]&&FIJOS[rol][p])return true; return !!(A.roles[rol]&&A.roles[rol][p]); }
 function enGrupo(g,v,k){ return g.haciendas.indexOf(v['Hda'])>=0 || g.sectores.indexOf(v['Sector'])>=0 || g.suertes.indexOf(k)>=0; }
 function alcanceDe(u,v,k){
   if(!u)return false; if(u.todo)return true;
+  if(u.rol==='tec'&&window.TEC&&window.TEC.tecDe){ var tl=window.TEC.tecDe(v['Hda'],k); if(tl)return nom(tl)===nom(u.nombre); } /* lista «Técnicos por lote» (2026-12-16) */
   if((u.sectores||[]).indexOf(v['Sector'])>=0)return true;
   return (u.grupos||[]).some(function(id){var g=grupo(id);return g&&enGrupo(g,v,k);});
 }

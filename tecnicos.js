@@ -124,7 +124,7 @@ function guardar(hda,lote,tecnico,fila,sel,antes){
   NB.rpc('tecnicos_lotes_guardar',{p:[{hda:hda,lote:lote,tecnico:tecnico}]}).then(function(){
     var l=(D.lotes||[]).filter(function(x){return x.hda===hda&&x.lote===lote;})[0];
     if(l){ (D.log=D.log||[]).unshift({hda:hda,lote:lote,antes:l.tecnico,despues:tecnico,por:'usted',t:new Date().toISOString()}); l.tecnico=tecnico; }
-    escribir(KD,D); sel.disabled=false; fila.classList.add('ok'); toast('Lote '+lote+' · '+hdaCorta(hda)+': '+tecnico);
+    escribir(KD,D); if(window.TEC.bajarMapa)window.TEC.bajarMapa(); sel.disabled=false; fila.classList.add('ok'); toast('Lote '+lote+' · '+hdaCorta(hda)+': '+tecnico);
     setTimeout(function(){ pintarPartes(); },900);
   },function(e){
     sel.disabled=false; sel.value=antes; fila.classList.add('mal');
@@ -162,4 +162,14 @@ function cerrar(){ el.hidden=true; document.body.style.overflow=''; }
 
 window.TEC={puede:puede, revisar:revisarPermiso, open:abrir, ocultar:cerrar};
 if(NB&&NB.haySesion())revisarPermiso();
+/* Lista para todas las apps (2026-12-16): cualquier usuario lee lote → técnico (tecnicos_lotes_mapa); se guarda en el equipo */
+var KMAPA='canalabores-tecnicos-mapa', MAPA=null;
+function nl(l){ l=String(l==null?'':l).trim().toUpperCase(); return /^\d+$/.test(l)?String(parseInt(l,10)):l; }
+function leerMapa(){ if(MAPA)return MAPA; try{ var j=JSON.parse(localStorage.getItem(KMAPA)||'null'); if(j&&j.uid===uid())MAPA=j.m; }catch(e){} return MAPA; }
+function armar(lista){ var m={}; (lista||[]).forEach(function(x){ m[x.hda+'|'+nl(x.lote)]=x.tecnico; }); return m; }
+window.TEC.mapa=function(){ return leerMapa(); };
+window.TEC.tecDe=function(hda,k){ var m=leerMapa(); if(!m)return null; var p=String(k||'').split('|'); return m[hda+'|'+nl(p[p.length-1])]||null; };
+window.TEC.bajarMapa=function(){ if(!NB||!NB.rpc)return Promise.resolve(null);
+  return NB.rpc('tecnicos_lotes_mapa').then(function(l){ if(!Array.isArray(l))return null; MAPA=armar(l);
+    try{ localStorage.setItem(KMAPA,JSON.stringify({uid:uid(),m:MAPA})); }catch(e){} return MAPA; },function(){ return null; }); };
 })();
