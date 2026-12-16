@@ -1,0 +1,9 @@
+{
+  "name": "robot-riegos",
+  "private": true,
+  "type": "module",
+  "description": "Baja el balance hídrico de Cenicaña y lo carga en Programación de riegos (CAVI Zona Norte).",
+  "dependencies": {
+    "puppeteer": "^23.0.0"
+  }
+}
