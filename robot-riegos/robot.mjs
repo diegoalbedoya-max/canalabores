@@ -58,11 +58,15 @@ try {
   if (!pc.url().includes('/apps/BH/')) await pc.goto(BH + 'src/index.php', { waitUntil: 'domcontentloaded' });
   const dentro = await pc.evaluate(() => /Usuario:/.test(document.body.innerText) && !document.querySelector('#user_login'));
   if (!dentro) throw new Error('No se pudo entrar a Cenicaña: revise CENICANA_USUARIO y CENICANA_CLAVE.');
-  log('Dentro de Cenicaña. Pidiendo el Excel de Programación de riegos…');
+  log('Dentro de Cenicaña. Abriendo Informes → Programación de riegos…');
+  // Igual que una persona: abrir el informe primero (la página deja lista la sesión del informe)
+  await pc.goto(BH + 'src/rep_programacion.php', { waitUntil: 'networkidle2' });
+  log('Pidiendo el Excel de Programación de riegos…');
 
   const res = await pc.evaluate(async (BH) => {
     // Igual que «Consultar» con «Todas las Haciendas» y luego el botón «Excel» (rep_programacion_grilla.js → enviar())
-    const g = await fetch(BH + 'src/rep_programacion_grilla.php?dias_prom_evp=&hacienda=&prec_superf=Si&zona=&opcion=hda&_search=false&rows=20&page=1&sidx=&sord=asc', { cache: 'no-store' }).then(r => r.json());
+    const tg = await fetch(BH + 'src/rep_programacion_grilla.php?dias_prom_evp=&hacienda=&prec_superf=Si&zona=&opcion=hda&_search=false&rows=20&page=1&sidx=&sord=asc', { cache: 'no-store', credentials: 'include' }).then(r => r.text());
+    let g = null; try { g = JSON.parse(tg); } catch (e) { throw new Error('La consulta de Cenicaña no respondió datos (' + tg.length + ' caracteres): ' + tg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 160)); }
     const titulos = ['Hacienda', 'Código. de hacienda', 'Zona de administración', 'Suerte', 'Variedad', 'Área (ha)', 'Estado actual', 'Núm. riegos', 'LAS (mm)',
       'Evaporación promedio. (mm)', 'EVT', 'Precipitación acumulada (mm)', 'Edad (meses)', 'Días para Riego', 'Estado de la suerte', 'Observaciones.'];
     const archivo = 'programacion_riegos_' + (Math.floor(Math.random() * 20) + 1) + '.xlsx';
