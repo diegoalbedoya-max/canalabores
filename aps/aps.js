@@ -807,7 +807,7 @@ var css=
 '.aps-box h2{margin:0;font-family:var(--f-head);font-size:21px}.aps-box h2 small{font:400 13px var(--f-body);color:var(--ink-3);margin-left:6px}'+
 '.aps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}'+
 '.aps-kpi{background:var(--surface);padding:12px 14px;display:grid;gap:2px}.aps-kpi span{font-size:13px;font-weight:700;color:var(--ink-2)}.aps-kpi b{font-family:var(--f-head);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}.aps-kpi small{font-size:12.5px;color:var(--ink-3)}'+
-'.aps-sinvar{color:var(--ink-3)}.aps-varman{font-style:italic}.aps-varman span{color:var(--ink-3);font-style:normal}.aps-varosa{margin:2px 0 0;font-weight:600}.aps-varosa small{font-weight:400;color:var(--ink-3)}'+
+'.aps-addvar{font:inherit;font-size:13px;font-weight:600;color:var(--ink-2);background:transparent;border:1.5px dashed var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}.aps-addvar:hover{border-color:var(--ink-3)}.aps-sinvar{color:var(--ink-3)}.aps-varman{font-style:italic}.aps-varman span{color:var(--ink-3);font-style:normal}.aps-varosa{margin:2px 0 0;font-weight:600}.aps-varosa small{font-weight:400;color:var(--ink-3)}'+
 '.aps-vhd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}.aps-vhd h2{margin:0;flex:1 1 280px}.aps-vhd .aps-seg button{min-height:36px;font-size:13px;padding:0 12px}'+
 '.aps-torta{display:none;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:center;padding:6px 0 4px}.aps-torta .tg{width:min(100%,540px)}.aps-torta .tln{fill:none;stroke:var(--ink-3);stroke-width:1.3}.aps-torta .tfo{font:800 15px var(--f-body);fill:var(--ink);font-variant-numeric:tabular-nums}.aps-torta .tl{width:100%;max-width:640px}.aps-vgraf.torta .aps-torta{display:grid}.aps-vhd .aps-vun{display:none}.aps-vgraf.torta .aps-vun{display:inline-flex}.aps-vhd .aps-vun button{min-width:46px}.aps-torta .la{display:none}.aps-vgraf.enha .aps-torta .la{display:inline}.aps-vgraf.enha .aps-torta .lp{display:none}.aps-vgraf.torta .aps-var{display:none}'+
 '.aps-torta .tg svg{display:block;width:100%;height:auto}.aps-torta .tt{font:800 34px var(--f-head);fill:var(--ink);letter-spacing:-.02em}.aps-torta .ts{font:600 13px var(--f-body);fill:var(--ink-3)}.aps-torta .tp{font:800 14px var(--f-body);font-variant-numeric:tabular-nums}'+
@@ -986,7 +986,7 @@ function vProceso(list){
 function variedadOSA(lote){ var o=deMaestro(lote); var v=o&&o.variedad!=null?String(o.variedad).trim():''; return /^renovaci[oó]n$/i.test(v)?'':v; } /* «Renovacion» en el OSA = todavía sin variedad */
 function variedadDe(s){ return variedadOSA(s.lote)||(s.varMan?String(s.varMan):''); }
 function esVarMano(s){ return !variedadOSA(s.lote)&&!!s.varMan; }
-function celdaVariedad(s){ var v=variedadDe(s); if(!v)return '<td class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Tóquelo para escribirla a mano, o se llena al cargar un OSA más reciente.">—</td>';
+function celdaVariedad(s){ var v=variedadDe(s); if(!v)return puede('cambiar_labor')&&U.cierre==null?'<td><button type="button" class="aps-addvar" data-s="'+s.id+'" data-var="1" title="El OSA no trae variedad para este lote">✎ Poner variedad</button></td>':'<td class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Se llena al cargar un OSA más reciente.">—</td>';
   return esVarMano(s)?'<td class="aps-varman" title="Escrita a mano · se reemplaza con el próximo OSA">'+esc(v)+' <span aria-label="escrita a mano">✎</span></td>':'<td>'+esc(v)+'</td>'; }
 /* Escritura uniforme para que la torta no las separe: «cc16-3205» → «CC 16-3205»; «+» o «/» = mezcla («A/B») */
 function normVar(v){ v=String(v||'').trim().replace(/\s+/g,' ').toUpperCase(); if(!v)return '';
@@ -1069,7 +1069,7 @@ function renderDrawer(){
   var s=U.sel&&suerteById(U.sel); if(!s||root.hidden){ drawer.hidden=true; return; }
   drawer.hidden=false; var lu=lucro(s), cl=puede('cambiar_labor'), cd=puede('corregir_datos'), nx=LABORES[pasoLabor(s.labor)+1];
   var h='<div class="aps-dh"><h2>Lote '+esc(s.lote)+'<small>'+esc(s.hda)+' · '+esc(s.sector)+' · Zona '+esc(s.zona)+'</small></h2><button class="aps-x" data-d="cerrar" aria-label="Cerrar">✕</button></div><div class="aps-db">'+
-    '<dl class="aps-info"><dt>Suerte Ing.</dt><dd>'+esc(s.suerte||'—')+'</dd><dt>Área</dt><dd>'+nf(num(s.area),2)+' ha</dd><dt>Fecha de corte</dt><dd>'+(typeof s.fc==='number'?fdate(s.fc):'—')+'</dd><dt>Días lucro</dt><dd>'+(lu==null?'—':lu+' días')+'</dd>'+(s.labor===SEMBRADA?'<dt>Sembrada el</dt><dd>'+(typeof s.fs==='number'?fdate(s.fs):'—')+'</dd>':'')+'</dl>';
+    '<dl class="aps-info"><dt>Suerte Ing.</dt><dd>'+esc(s.suerte||'—')+'</dd><dt>Área</dt><dd>'+nf(num(s.area),2)+' ha</dd><dt>Fecha de corte</dt><dd>'+(typeof s.fc==='number'?fdate(s.fc):'—')+'</dd><dt>Días lucro</dt><dd>'+(lu==null?'—':lu+' días')+'</dd>'+(s.labor===SEMBRADA?'<dt>Sembrada el</dt><dd>'+(typeof s.fs==='number'?fdate(s.fs):'—')+'</dd><dt>Variedad</dt><dd>'+(variedadDe(s)?esc(variedadDe(s))+(esVarMano(s)?' ✎':''):'<span class="aps-sinvar">Sin variedad · escríbala abajo</span>')+'</dd>':'')+'</dl>';
   var av=s.labor===SIEMBRA?avance(s):null;
   if(s.labor===SIEMBRA)h+='<div class="aps-av">🌱 '+(av?'Sembradas '+nf(av.ha,2)+' de '+nf(num(s.area),2)+' ha · '+av.pct+'%'+(asAntes(s)>0?' ('+nf(asAntes(s),2)+' ha de '+(ST.anio-1)+')':'')+'<span class="br"><i style="width:'+Math.min(100,av.pct)+'%"></i></span>':'Falta escribir el área sembrada')+'</div>';
   if(cl){ h+='<div class="aps-f"><label for="dLab">Labor actual</label><select id="dLab">'+opcionesLabor(s.labor)+'</select></div>';
@@ -1208,7 +1208,8 @@ root.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-a],[data-tab],[data-z],[data-s]'); if(!t)return; var x;
   if((x=t.getAttribute('data-tab'))){ U.tab=x; render(); return; }
   if(t.hasAttribute('data-z')){ U.zona=t.getAttribute('data-z'); render(); return; }
-  if((x=t.getAttribute('data-s'))){ if(U.cierre!=null){ toast('Cierre '+U.cierre+': solo consulta'); return; } U.sel=x; renderDrawer(); return; }
+  if((x=t.getAttribute('data-s'))){ if(U.cierre!=null){ toast('Cierre '+U.cierre+': solo consulta'); return; } U.sel=x; renderDrawer();
+    if(t.hasAttribute('data-var')){ var fv=drawer.querySelector('#dVa'); if(fv){ var w=drawer.querySelector('#dVaW'); setTimeout(function(){ w.scrollIntoView({block:'center'}); fv.focus(); },60); } } return; }
   x=t.getAttribute('data-a');
   if(x==='nueva')nuevaSuerte();
   else if(x==='excel')conCierre(cierreDe(U.cierre),descargar);
