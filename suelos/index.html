@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16324A">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Suelos">
+<title>Suelos CAVI · Análisis químico de suelos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="suelos.css">
+</head>
+<body>
+<div id="app" hidden></div>
+<script src="nube.js"></script>
+<script src="motor.js"></script>
+<script src="xlsx.js"></script>
+<script src="suelos-geo.js"></script>
+<script src="suelos.js"></script>
+<script src="acceso.js"></script>
+<script>
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  var recargado=false, habia=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){ if(recargado||!habia)return; recargado=true; location.reload(); });
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Suelos CAVI · Análisis químico de suelos",
+  "short_name": "Suelos",
+  "description": "Último análisis de suelo por suerte, rangos por área y mapa interpolado (Zona Norte y Sur).",
+  "lang": "es-CO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#17324D",
+  "background_color": "#EEF1EC",
+  "icons": [
+    {"src": "icono-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icono-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
