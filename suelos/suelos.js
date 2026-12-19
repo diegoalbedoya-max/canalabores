@@ -50,10 +50,9 @@ function render(){
   if(!abierta)return;
   var y=window.scrollY, hs=haciendas(); if(U.hda&&hs.indexOf(U.hda)<0)U.hda='';
   var h='<header class="top" id="top"><div class="top-1">'+
-    '<button class="tb" data-a="menu" title="Volver al menú de aplicaciones">'+IC.menu+'<span class="tx">Menú</span></button>'+
     '<h1>Análisis de suelos<small>'+esc(window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'')+'</small></h1>'+
     '<span id="red">'+etRed()+'</span>'+
-    '<button class="tb" data-a="salir" title="Cerrar sesión">'+IC.salir+'<span class="tx">Salir</span></button></div>'+
+    '<button class="tb" data-a="salir" title="Volver al menú de aplicaciones">'+IC.salir+'<span class="tx">Salir</span></button></div>'+
     '<nav class="tabs" role="tablist">'+TABS.map(function(t){ return '<button role="tab" data-tab="'+t[0]+'" aria-selected="'+(U.tab===t[0])+'">'+t[1]+'</button>'; }).join('')+'</nav></header>';
   if(U.tab!=='datos')h+='<div class="fil no-imp"><div class="grp"><span class="lbl">Zona</span><div class="seg">'+['Zona Norte','Zona Sur','Todas'].map(function(z){ return '<button data-zona="'+z+'" aria-pressed="'+(U.zona===z)+'">'+(z==='Todas'?'Todas':z.replace('Zona ',''))+'</button>'; }).join('')+'</div></div>'+
     '<div class="grp"><span class="lbl">Hacienda</span><select class="sel" data-f="hda"><option value="">Todas</option>'+hs.map(function(x){ return '<option'+(U.hda===x?' selected':'')+'>'+esc(x)+'</option>'; }).join('')+'</select></div>'+
@@ -442,7 +441,7 @@ function manejar(ev){
   if(t.matches('tr[data-hda]')){ U.hda=t.getAttribute('data-hda'); MV=null; guardarU(); render(); window.scrollTo(0,0); return; }
   var a=t.getAttribute('data-a');
   if(a==='menu'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
-  else if(a==='salir'){ if(window.CLAPP&&window.CLAPP.salir)window.CLAPP.salir(); }
+  else if(a==='salir'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; } /* «Salir» vuelve al menú de aplicaciones, no cierra la sesión (él, 19-dic-2026) */
   else if(a==='mas'){ U.mas=!U.mas; guardarU(); render(); }
   else if(a==='masM'){ U.nM=(U.nM||200)+200; render(); }
   else if(a==='excel'){ try{ excel(); }catch(e){ toast('No se pudo armar el Excel: '+e.message); console.error(e); } }
