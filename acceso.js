@@ -368,6 +368,7 @@ function mostrarMenu(){
     '<button class="acc-op" data-m="permisos"><span class="ic" aria-hidden="true">📝</span><span><b>Permisos</b><small>Solicitud de permiso personal · firma, foto y PDF</small></span></button>'+
     (verInv?'<button class="acc-op" data-m="madurantes"><span class="ic" aria-hidden="true">🌾</span><span><b>Madurantes</b><small>Fecha de aplicación y dosis de madurante · PDF y Excel</small></span></button>':'')+
     (verInv?'<button class="acc-op" data-m="formulaciones"><span class="ic" aria-hidden="true">🧪</span><span><b>Formulaciones</b><small>Herbicidas, abonos y semilla · total de insumos, imagen y PDF</small></span></button>':'')+
+    (verInv?'<button class="acc-op" data-m="suelos"><span class="ic" aria-hidden="true">🌱</span><span><b>Análisis de suelos</b><small>Química por suerte · rangos, mapa de MO y pH, Excel</small></span></button>':'')+ /* Suelos (2026-12-19): ve quien ve el Inventario; edita solo el Jefe de zona Norte */
     (window.TEC&&window.TEC.puede()?'<button class="acc-op" data-m="tecnicos"><span class="ic" aria-hidden="true">👷</span><span><b>Técnicos por lote</b><small>Solo usted · qué técnico atiende cada lote, editable</small></span></button>':'')+ /* Técnicos por lote (2026-12-15): solo el Jefe de zona Norte */
     (u.edita||soloPerm?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
     '<div class="acc-row">'+(window.CLAPP.puede('administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
@@ -386,6 +387,7 @@ menu.addEventListener('click',function(ev){
   if(m==='permisos'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='permisos/'; return; } /* Permisos (2026-12-10) usa esta misma sesión: no pide contraseña */
   if(m==='madurantes'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='madurantes/'; return; } /* Madurantes (2026-12-12) usa esta misma sesión: no pide contraseña */
   if(m==='formulaciones'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='formulaciones/'; return; } /* Formulaciones (2026-12-12) usa esta misma sesión: no pide contraseña */
+  if(m==='suelos'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='suelos/'; return; } /* Suelos (2026-12-19) usa esta misma sesión: no pide contraseña */
   if(m==='tecnicos'){ if(window.TEC&&window.TEC.puede()){ menu.hidden=true; window.TEC.open(); } return; }
   if(m==='usuarios'){ menu.hidden=true; M.desdeMenu=true; abrirAdmin(); return; }
   if(m==='clave'){ menu.hidden=true; window.CLAPP.cambiarClave(); return; }
