@@ -20,6 +20,7 @@ var tt=null; function toast(m){ if(tt)tt.remove(); tt=document.createElement('di
 function bajar(blob,nombre){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500); }
 function hoyTxt(){ var d=new Date(); return ('0'+d.getDate()).slice(-2)+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+String(d.getFullYear()).slice(-2); }
 var IC={
+  tabla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 9v11"/></svg>',
   menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   baja:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   sube:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>',
@@ -102,12 +103,31 @@ function general(){
     '<button class="kpi" data-a="kpi" data-k="con" title="Ver las suertes"><span>Área con análisis</span><b>'+fmt(aC,1)+' ha</b><span>'+con.length+' suertes · '+(aT?pct(aC/aT):'—')+' del área</span><div class="bar"><i style="width:'+(aT?aC/aT*100:0)+'%"></i></div>'+VERL+'</button>'+
     '<button class="kpi" data-a="kpi" data-k="rec" title="Ver las suertes"><span>Análisis de los últimos 3 años</span><b>'+(aC?pct(recientes/aC):'—')+'</b><span>'+fmt(recientes,1)+' ha del área analizada</span>'+VERL+'</button>'+
     '<button class="kpi" data-a="kpi" data-k="sin" title="Ver las suertes"><span>Sin análisis</span><b>'+fmt(aT-aC,1)+' ha</b><span>'+(filas.length-con.length)+' suertes del OSA</span>'+VERL+'</button></div>';
+  h+='<div class="fila tit-rg"><h2 class="t" style="margin:0">Rangos por área</h2><button class="btn" data-a="rangos">'+IC.tabla+' Tabla de rangos</button></div>';
   h+='<div class="cards">'+M.GENERAL.map(function(k){ return tarjetaVar(k,filas); }).join('')+antiguedad(anios,ys,aC)+'</div>';
   h+='<div class="fila" style="margin:16px 0 8px"><button class="btn" data-a="mas">'+(U.mas?'Ocultar':'Ver')+' más variables (Ca, Mg, CIC, CE, S, B, Cu, Fe, Mn, Zn, arcilla)</button></div>';
   if(U.mas)h+='<p class="nota">Estas usan la tabla del laboratorio (encabezado de la Base): Bajo / Medio / Alto.</p><div class="cards">'+M.VAR.filter(function(v){ return M.GENERAL.indexOf(v.k)<0; }).map(function(v){ return tarjetaVar(v.k,filas); }).join('')+'</div>';
   h+=porBase();
   h+=porHacienda(filas);
   return h; }
+/* Tabla de rangos (él, 19-dic-2026): cortes de cada variable con su color y el área que cae en cada rango con el filtro actual */
+function fuenteRango(v){ return v.f==='T'?'Hoja «T final» (la tabla del laboratorio no da cortes)':v.k==='arcilla'?'Laboratorio (>35 %); el corte de 20 % es propuesto':'Tabla del laboratorio'; }
+function areaRangos(k,filas){ var a=[0,0,0], sd=0, tot=0; filas.forEach(function(f){ if(!f.u)return; tot+=f.area; var c=M.clase(k,f.u[k]); if(c==null)sd+=f.area; else a[c]+=f.area; }); return {a:a,sd:sd,tot:tot-sd}; /* el % sin las de «sin dato», igual que las tarjetas */ }
+function rangosHoja(){ var filas=filasFiltradas();
+  var fila=function(v){ var R=areaRangos(v.k,filas);
+    return '<tr><td><b>'+esc(v.n)+'</b>'+(v.u?'<br><small class="nota">'+esc(v.u)+'</small>':'')+'</td>'+[0,1,2].map(function(i){ var c=v.col[i];
+      return '<td class="rg" style="background:'+claro(c,0.86)+'"><span class="rg-n" style="color:'+c+'"><i style="background:'+c+'"></i>'+esc(v.ni[i])+'</span><span class="rg-c">'+esc(v.et[i].replace(/\./g,','))+'</span><span class="rg-a">'+fmt(R.a[i],1)+' ha'+(R.tot?' · '+Math.round(R.a[i]/R.tot*100)+' %':'')+'</span></td>'; }).join('')+
+      '<td class="n">'+(R.sd?fmt(R.sd,1)+' ha':'—')+'</td><td><small class="nota">'+esc(fuenteRango(v))+'</small></td></tr>'; };
+  var tabla=function(l){ return '<div class="tabla-w"><table class="t trg"><thead><tr><th>Variable</th><th>Bajo</th><th>Medio</th><th>Alto</th><th class="n" title="Suertes con análisis que no traen esta variable">Sin dato</th><th>Fuente</th></tr></thead><tbody>'+l.map(fila).join('')+'</tbody></table></div>'; };
+  var h='<div class="hoja-h"><div><h3>Tabla de rangos</h3><p class="nota" style="margin:2px 0 0">'+esc(lugar())+' · área del OSA de las suertes con análisis en cada rango</p></div><button class="btn" data-a="cerrar">Cerrar</button></div>';
+  h+='<div class="panel"><h3>Variables de la hoja GENERAL</h3>'+tabla(M.GENERAL.map(function(k){ return M.VARK[k]; }))+'</div>';
+  h+='<div class="panel"><h3>Más variables</h3>'+tabla(M.VAR.filter(function(v){ return M.GENERAL.indexOf(v.k)<0; }))+'</div>';
+  h+='<p class="nota">El nombre del rango (Bajo / Medio / Alto) sigue la tabla del laboratorio; en pH son Ácido / Neutro / Alcalino y en Ca/Mg la relación. El color es el mismo de las barras y del mapa: en sodio, conductividad y (Ca+Mg)/K el rojo indica exceso; en los nutrientes, deficiencia. P = P Bray II; si es 0 o vacío, P Olsen.</p>';
+  h+='<div class="fila"><button class="btn" data-a="rangosXls">'+IC.baja+' Descargar esta tabla (Excel)</button></div>';
+  abrirHoja(h); }
+function rangosExcel(){ var filas=filasFiltradas(), fil=[['Variable','Unidad','Bajo','Medio','Alto','Ha bajo','Ha medio','Ha alto','Ha sin dato','Fuente'].map(function(c){ return {v:c,s:1}; })];
+  M.VAR.forEach(function(v){ var R=areaRangos(v.k,filas); fil.push([v.n,v.u,v.ni[0]+' ('+v.et[0]+')',v.ni[1]+' ('+v.et[1]+')',v.ni[2]+' ('+v.et[2]+')',{v:R.a[0],s:3},{v:R.a[1],s:3},{v:R.a[2],s:3},{v:R.sd,s:3},fuenteRango(v)]); });
+  bajar(X.libro([{nombre:'Rangos',fijar:1,anchos:[24,10,18,18,18,10,10,10,11,40],filas:fil}]),'Tabla de rangos '+lugar().replace(/[·\/]/g,'-')+' '+hoyTxt()+'.xlsx'); toast('Tabla descargada'); }
 var VERL='<em class="ver-l">Ver suertes ›</em>';
 /* Cuadros de arriba (él, 19-dic-2026): al tocarlos muestran la tabla de suertes que suman ese valor */
 var KPI_T={osa:'Suertes del OSA vigente',con:'Suertes con análisis',rec:'Año del último análisis',sin:'Suertes sin análisis de suelo'};
@@ -505,6 +525,8 @@ function manejar(ev){
   if(a==='menu'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
   else if(a==='salir'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; } /* «Salir» vuelve al menú de aplicaciones, no cierra la sesión (él, 19-dic-2026) */
   else if(a==='todasBases'){ U.base=''; U.hda=''; MV=null; guardarU(); render(); }
+  else if(a==='rangos'){ rangosHoja(); }
+  else if(a==='rangosXls'){ rangosExcel(); }
   else if(a==='kpi'){ kpiHoja(t.getAttribute('data-k')); }
   else if(a==='kpiXls'){ kpiExcel(t.getAttribute('data-k')); }
   else if(a==='mas'){ U.mas=!U.mas; guardarU(); render(); }
