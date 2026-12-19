@@ -546,7 +546,13 @@ app.addEventListener('change',function(ev){ var f=ev.target.getAttribute('data-f
   U[f]=ev.target.type==='checkbox'?ev.target.checked:ev.target.value; if(f==='base'){ U.hda=''; MV=null; } if(f==='hda')MV=null; if(f==='anioM')U.nM=200; guardarU(); render(); });
 var tq=null;
 app.addEventListener('input',function(ev){ if(ev.target.getAttribute('data-f')!=='q')return; var el=ev.target; U.q=el.value; clearTimeout(tq);
-  tq=setTimeout(function(){ var pos=el.selectionStart; var m=document.getElementById('main'); if(!m)return; m.innerHTML=cuerpo(); var n=m.querySelector('[data-f="q"]'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } },250); });
+  tq=setTimeout(function(){ var m=document.getElementById('main'); if(m)pintaFocoS(m,el); },250); });
+/* Nunca redibujar la casilla con foco (memoria «teclado-celular-busquedas»): se deja en su sitio y se cambia lo demás */
+function pintaFocoS(m,el){ var tmp=document.createElement('div'); tmp.innerHTML=cuerpo(); var ni=tmp.querySelector('[data-f="q"]'), oldRow=el.closest('.fila'), newRow=ni&&ni.closest('.fila');
+  if(!newRow||!oldRow||oldRow.parentNode!==m||newRow.parentNode!==tmp){ var pos=el.selectionStart; m.innerHTML=tmp.innerHTML; var n=m.querySelector('[data-f="q"]'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } return; }
+  var oc=[].slice.call(oldRow.children), nc=[].slice.call(newRow.children); oc.forEach(function(c,i){ if(c!==el&&nc[i])c.replaceWith(nc[i]); });
+  [].slice.call(m.childNodes).forEach(function(c){ if(c!==oldRow)m.removeChild(c); });
+  var antes=true; [].slice.call(tmp.childNodes).forEach(function(c){ if(c===newRow){ antes=false; return; } if(antes)m.insertBefore(c,oldRow); else m.appendChild(c); }); }
 app.addEventListener('change',function(ev){ if(ev.target.id==='archivo')leerArchivo(ev.target.files[0]); });
 app.addEventListener('dragover',function(ev){ var d=ev.target.closest('#drop'); if(d){ ev.preventDefault(); d.classList.add('sobre'); } });
 app.addEventListener('dragleave',function(ev){ var d=ev.target.closest('#drop'); if(d)d.classList.remove('sobre'); });
