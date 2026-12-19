@@ -64,7 +64,7 @@ css.textContent=
 '.tec-btn.pri{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}.tec-btn.mal{color:var(--bad)}'+
 '.tec-p{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin-bottom:8px}'+
 '.tec-p b{font-family:var(--f-head);font-size:19px}.tec-p small{display:block;color:var(--ink-3);font-size:14px}'+
-'.tec-p .acc{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.tec-p.ret{opacity:.75;background:var(--surface-2)}'+
+'.tec-p .tec-acc{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.tec-p.ret{opacity:.75;background:var(--surface-2)}'+
 '.tec-us{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px}'+
 '.tec-us.ok{background:var(--ok-bg);color:var(--ok)}.tec-us.no{background:var(--warn-bg);color:var(--warn)}.tec-us.off{background:var(--na-bg);color:var(--na)}'+
 '.tec-m{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}'+
@@ -74,7 +74,7 @@ css.textContent=
 '.tec-m .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:12px}.tec-m .chk input{width:22px;height:22px;flex:none;accent-color:var(--brand)}'+
 '.tec-m .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}'+
 '.tec-clave{font:700 26px ui-monospace,Menlo,monospace;letter-spacing:2px;background:var(--brand-soft);border-radius:10px;padding:10px;text-align:center;margin:8px 0}'+
-'@media (max-width:560px){.tec-row{grid-template-columns:1fr}.tec-row.sel{grid-template-columns:auto minmax(0,1fr)}.tec-row.sel select{grid-column:1/-1}.tec-p{grid-template-columns:1fr}.tec-p .acc{justify-content:flex-start}.tec-bulk{top:58px}}';
+'@media (max-width:560px){.tec-row{grid-template-columns:1fr}.tec-row.sel{grid-template-columns:auto minmax(0,1fr)}.tec-row.sel select{grid-column:1/-1}.tec-p{grid-template-columns:1fr}.tec-p .tec-acc{justify-content:flex-start}.tec-bulk{top:58px}}';
 document.head.appendChild(css);
 var el=document.createElement('div'); el.className='tec'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Técnicos por lote');
 function montar(){ if(!el.parentNode)document.body.appendChild(el); }
@@ -160,7 +160,7 @@ function pintarPersonas(){
   function us(t){ var u=t.usuario; if(!u)return '<span class="tec-us no">⚠ Sin usuario: no puede entrar a la app</span>';
     if(!u.activo)return '<span class="tec-us off">Usuario desactivado</span>'; if(u.rol!=='tec')return '<span class="tec-us no">⚠ Su usuario no es de Técnico</span>'; return '<span class="tec-us ok">✅ Tiene usuario · ve sus suertes</span>'; }
   function fila(t){ var n=lotesDe(t.nombre), a=n.reduce(function(s,x){return s+Number(x.area||0);},0);
-    return '<div class="tec-p'+(t.activo?'':' ret')+'"><div><b>'+esc(t.nombre)+(t.activo?'':' · retirado')+'</b><small>'+n.length+' lotes · '+nf(a,1)+' ha'+(t.celular?' · 📞 '+esc(t.celular):'')+'</small>'+us(t)+'</div><div class="acc">'+
+    return '<div class="tec-p'+(t.activo?'':' ret')+'"><div><b>'+esc(t.nombre)+(t.activo?'':' · retirado')+'</b><small>'+n.length+' lotes · '+nf(a,1)+' ha'+(t.celular?' · 📞 '+esc(t.celular):'')+'</small>'+us(t)+'</div><div class="tec-acc">'+
       (t.activo?
         (!t.usuario?'<button class="tec-btn" data-p="usuario" data-n="'+esc(t.nombre)+'">👤 Crear usuario</button>':'')+
         '<button class="tec-btn" data-p="editar" data-n="'+esc(t.nombre)+'">✏ Editar</button>'+
