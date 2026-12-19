@@ -49,14 +49,16 @@ h3{font-family:var(--f-head);font-size:19px;margin:0}
 
 /* Tarjetas y cifras */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.kpi:hover,.kpi:focus-visible{border-color:var(--brand)}
+.kpi .ver-l{display:block;margin-top:6px;font-style:normal;font-size:13px;font-weight:700;color:var(--brand)}
 .kpi b{display:block;font-family:var(--f-head);font-size:30px;line-height:1.1}
 .kpi span{font-size:13px;color:var(--ink-3)}
 .kpi .bar{height:6px;border-radius:3px;background:var(--surface-2);margin-top:8px;overflow:hidden}.kpi .bar i{display:block;height:100%;background:var(--brand)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px;min-width:0;align-content:start} /* sin esto la grilla estira las filas y las barras quedan a distinta altura */
 .card.clic{cursor:pointer}.card.clic:hover{border-color:var(--brand)}
-.card-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;min-height:30px}
 .card-h small{color:var(--ink-3);font-size:13px;white-space:nowrap}
 .pila{display:flex;height:28px;border-radius:8px;overflow:hidden;background:var(--na-bg)}
 .pila i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:12px;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
@@ -119,3 +121,5 @@ svg.graf text{font-family:var(--f-body)}
   .fil{position:static}.kpi b{font-size:26px}
 }
 @media print{.top,.fil,.zoom,.no-imp{display:none!important}body{background:#fff}.card,.kpi{break-inside:avoid}}
+
+.tabla-w{overflow-x:auto}

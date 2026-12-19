@@ -90,15 +90,35 @@ function general(){
   var anios={}; con.forEach(function(f){ anios[f.ultimo]=(anios[f.ultimo]||0)+f.area; });
   var ys=Object.keys(anios).sort(), recientes=con.filter(function(f){ return f.ultimo>=new Date().getFullYear()-2; }).reduce(function(s,f){return s+f.area;},0);
   var h='<div class="kpis">'+
-    '<div class="kpi"><span>Área del OSA vigente</span><b>'+fmt(aT,1)+' ha</b><span>'+filas.length+' suertes</span></div>'+
-    '<div class="kpi"><span>Área con análisis</span><b>'+fmt(aC,1)+' ha</b><span>'+con.length+' suertes · '+(aT?pct(aC/aT):'—')+' del área</span><div class="bar"><i style="width:'+(aT?aC/aT*100:0)+'%"></i></div></div>'+
-    '<div class="kpi"><span>Análisis de los últimos 3 años</span><b>'+(aC?pct(recientes/aC):'—')+'</b><span>'+fmt(recientes,1)+' ha del área analizada</span></div>'+
-    '<div class="kpi"><span>Sin análisis</span><b>'+fmt(aT-aC,1)+' ha</b><span>'+(filas.length-con.length)+' suertes del OSA</span></div></div>';
+    '<button class="kpi" data-a="kpi" data-k="osa" title="Ver las suertes"><span>Área del OSA vigente</span><b>'+fmt(aT,1)+' ha</b><span>'+filas.length+' suertes</span>'+VERL+'</button>'+
+    '<button class="kpi" data-a="kpi" data-k="con" title="Ver las suertes"><span>Área con análisis</span><b>'+fmt(aC,1)+' ha</b><span>'+con.length+' suertes · '+(aT?pct(aC/aT):'—')+' del área</span><div class="bar"><i style="width:'+(aT?aC/aT*100:0)+'%"></i></div>'+VERL+'</button>'+
+    '<button class="kpi" data-a="kpi" data-k="rec" title="Ver las suertes"><span>Análisis de los últimos 3 años</span><b>'+(aC?pct(recientes/aC):'—')+'</b><span>'+fmt(recientes,1)+' ha del área analizada</span>'+VERL+'</button>'+
+    '<button class="kpi" data-a="kpi" data-k="sin" title="Ver las suertes"><span>Sin análisis</span><b>'+fmt(aT-aC,1)+' ha</b><span>'+(filas.length-con.length)+' suertes del OSA</span>'+VERL+'</button></div>';
   h+='<div class="cards">'+M.GENERAL.map(function(k){ return tarjetaVar(k,filas); }).join('')+antiguedad(anios,ys,aC)+'</div>';
   h+='<div class="fila" style="margin:16px 0 8px"><button class="btn" data-a="mas">'+(U.mas?'Ocultar':'Ver')+' más variables (Ca, Mg, CIC, CE, S, B, Cu, Fe, Mn, Zn, arcilla)</button></div>';
   if(U.mas)h+='<p class="nota">Estas usan la tabla del laboratorio (encabezado de la Base): Bajo / Medio / Alto.</p><div class="cards">'+M.VAR.filter(function(v){ return M.GENERAL.indexOf(v.k)<0; }).map(function(v){ return tarjetaVar(v.k,filas); }).join('')+'</div>';
   h+=porHacienda(filas);
   return h; }
+var VERL='<em class="ver-l">Ver suertes ›</em>';
+/* Cuadros de arriba (él, 19-dic-2026): al tocarlos muestran la tabla de suertes que suman ese valor */
+var KPI_T={osa:'Suertes del OSA vigente',con:'Suertes con análisis',rec:'Año del último análisis',sin:'Suertes sin análisis de suelo'};
+function listaKpi(k){ var filas=filasFiltradas(), lim=new Date().getFullYear()-2, l, grupos;
+  if(k==='osa')l=filas; else if(k==='con'||k==='rec')l=filas.filter(function(f){return f.u;}); else l=filas.filter(function(f){return !f.u;});
+  if(k==='rec')grupos=[['Más de 3 años · conviene repetir el análisis',l.filter(function(f){return f.ultimo<lim;}).sort(function(a,b){return a.ultimo-b.ultimo||a.hda.localeCompare(b.hda);})],['Últimos 3 años ('+lim+' en adelante)',l.filter(function(f){return f.ultimo>=lim;})]];
+  else grupos=[['',l]];
+  return {titulo:KPI_T[k],grupos:grupos}; }
+function kpiHoja(k){ var L=listaKpi(k), todas=U.zona==='Todas', donde=(U.hda||(todas?'Norte y Sur':U.zona));
+  var h='<div class="hoja-h"><div><h3>'+esc(L.titulo)+'</h3><p class="nota" style="margin:2px 0 0">'+esc(donde)+' · toque una suerte para ver su análisis</p></div><button class="btn" data-a="cerrar">Cerrar</button></div>';
+  L.grupos.forEach(function(g){ var l=g[1], ha=l.reduce(function(s,f){return s+f.area;},0);
+    h+='<div class="panel">'+(g[0]?'<h3>'+esc(g[0])+'</h3>':'')+'<p class="nota" style="margin:0 0 6px"><b>'+l.length+'</b> suertes · <b>'+fmt(ha,1)+' ha</b></p>'+
+      (l.length?'<div class="tabla-w"><table class="t"><thead><tr><th>Hacienda</th><th>Lote</th><th>Sec-Ste</th>'+(todas?'<th>Zona</th>':'')+'<th class="n">Área (ha)</th>'+(k==='sin'?'':'<th class="n">Último análisis</th>')+'</tr></thead><tbody>'+
+      l.map(function(f){ return '<tr data-cod="'+esc(f.cod)+'"><td>'+esc(f.hda)+'</td><td><b>'+esc(f.lote)+'</b></td><td>'+esc(f.cod)+'</td>'+(todas?'<td>'+esc(f.zona.replace('Zona ',''))+'</td>':'')+'<td class="n">'+fmt(f.area,2)+'</td>'+(k==='sin'?'':'<td class="n">'+(f.ultimo||'—')+'</td>')+'</tr>'; }).join('')+
+      '<tr class="tot"><td colspan="'+(todas?4:3)+'">Total</td><td class="n">'+fmt(ha,2)+'</td>'+(k==='sin'?'':'<td></td>')+'</tr></tbody></table></div>':'<p class="nota">No hay suertes en este grupo.</p>')+'</div>'; });
+  h+='<div class="fila"><button class="btn" data-a="kpiXls" data-k="'+k+'">'+IC.baja+' Descargar esta lista (Excel)</button></div>';
+  abrirHoja(h); }
+function kpiExcel(k){ var L=listaKpi(k), fil=[[{v:'Grupo',s:1},{v:'Zona',s:1},{v:'Hacienda',s:1},{v:'Lote',s:1},{v:'Sec-Ste',s:1},{v:'Área (ha)',s:1},{v:'Último análisis',s:1}]];
+  L.grupos.forEach(function(g){ g[1].forEach(function(f){ fil.push([g[0]||L.titulo,f.zona,f.hda,f.lote,f.cod,{v:f.area,s:3},f.ultimo||'']); }); });
+  bajar(X.libro([{nombre:'Suertes',fijar:1,filtro:1,anchos:[34,12,20,8,12,11,14],filas:fil}]),L.titulo+' '+(U.hda||U.zona)+' '+hoyTxt()+'.xlsx'); toast('Lista descargada'); }
 function antiguedad(anios,ys,aC){ if(!ys.length)return '';
   var max=Math.max.apply(null,ys.map(function(y){return anios[y];})), W=320, H=170, bw=Math.min(46,(W-20)/ys.length-8);
   var s='<svg class="graf" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Área por año del último análisis">'+ys.map(function(y,i){ var x=10+i*((W-20)/ys.length)+((W-20)/ys.length-bw)/2, hh=(H-50)*anios[y]/max, yy=H-24-hh, viejo=+y<new Date().getFullYear()-2;
@@ -443,6 +463,8 @@ function manejar(ev){
   var a=t.getAttribute('data-a');
   if(a==='menu'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
   else if(a==='salir'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; } /* «Salir» vuelve al menú de aplicaciones, no cierra la sesión (él, 19-dic-2026) */
+  else if(a==='kpi'){ kpiHoja(t.getAttribute('data-k')); }
+  else if(a==='kpiXls'){ kpiExcel(t.getAttribute('data-k')); }
   else if(a==='mas'){ U.mas=!U.mas; guardarU(); render(); }
   else if(a==='masM'){ U.nM=(U.nM||200)+200; render(); }
   else if(a==='excel'){ try{ excel(); }catch(e){ toast('No se pudo armar el Excel: '+e.message); console.error(e); } }
