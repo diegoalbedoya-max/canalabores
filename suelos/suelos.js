@@ -331,7 +331,7 @@ function datosMapa(){
   var cortes=U.clases==='fino'?M.intervalos(lo,hi,6):null;
   /* rejilla de 25 m dentro de las suertes */
   var CEL=25, celdas=[];
-  polis.forEach(function(p){ for(var x=Math.floor(p.bb[0]/CEL)*CEL+CEL/2;x<p.bb[2];x+=CEL)for(var y=Math.floor(p.bb[1]/CEL)*CEL+CEL/2;y<p.bb[3];y+=CEL){ if(!enPoli(x,y,p))continue; var z=M.idw(pts,x,y); if(z!=null)celdas.push([x,y,z]); } });
+  polis.forEach(function(p){ for(var x=Math.floor(p.bb[0]/CEL)*CEL+CEL/2;x<p.bb[2];x+=CEL)for(var y=Math.floor(p.bb[1]/CEL)*CEL+CEL/2;y<p.bb[3];y+=CEL){ if(!enPoli(x,y,p))continue; var z=M.idw(pts,x,y); if(z!=null)celdas.push([x,y,z,p.c]); } });
   var conPoli={}; polis.forEach(function(p){ conPoli[p.c]=1; });
   var sinPoli=T.filas.filter(function(f){ return f.u&&!conPoli[f.cod]&&(U.zona==='Todas'||f.zona===U.zona); });
   var r={polis:polis,byCod:byCod,pts:pts,celdas:celdas,cortes:cortes,CEL:CEL,v:v,sinPoli:sinPoli}; cacheMapa[key]=r; return r; }
@@ -368,9 +368,9 @@ function montarMapa(){
     D.polis.forEach(function(p){ camino(p); ctx.fillStyle=sel(p)?'#E4E7E0':'#EEF0EB'; ctx.fill('evenodd'); });
     if(U.vista==='interp'){
       var t=D.CEL*vista.k+0.6;
-      D.celdas.forEach(function(c){ var i=claseMapa(D,c[2]); if(i==null)return; conteo[i]=(conteo[i]||0)+D.CEL*D.CEL/1e4; var X_=sx(c[0]), Y_=sy(c[1]); if(X_<-t||Y_<-t||X_>tam[0]+t||Y_>tam[1]+t)return; ctx.fillStyle=colorClase(D,i); ctx.fillRect(X_-t/2,Y_-t/2,t,t); });
+      D.celdas.forEach(function(c){ var i=claseMapa(D,c[2]); if(i==null)return; if(!U.hda||D.byCod[c[3]].hda===U.hda)conteo[i]=(conteo[i]||0)+D.CEL*D.CEL/1e4; /* la leyenda cuenta solo la hacienda escogida */ var X_=sx(c[0]), Y_=sy(c[1]); if(X_<-t||Y_<-t||X_>tam[0]+t||Y_>tam[1]+t)return; ctx.fillStyle=colorClase(D,i); ctx.fillRect(X_-t/2,Y_-t/2,t,t); });
     } else {
-      D.polis.forEach(function(p){ var f=D.byCod[p.c], x=f.u?f.u[U.v]:null, i=claseMapa(D,x); if(i!=null){ conteo[i]=(conteo[i]||0)+f.area; camino(p); ctx.fillStyle=colorClase(D,i); ctx.fill('evenodd'); } });
+      var yaC={}; D.polis.forEach(function(p){ var f=D.byCod[p.c], x=f.u?f.u[U.v]:null, i=claseMapa(D,x); if(i!=null){ if(!yaC[p.c]&&sel(p)){ yaC[p.c]=1; conteo[i]=(conteo[i]||0)+f.area; } /* una suerte dibujada en 2 polígonos cuenta una vez */ camino(p); ctx.fillStyle=colorClase(D,i); ctx.fill('evenodd'); } });
     }
     /* atenuar lo que no es de la hacienda escogida */
     if(U.hda)D.polis.forEach(function(p){ if(!sel(p)){ camino(p); ctx.fillStyle='rgba(247,248,244,.72)'; ctx.fill('evenodd'); } });
@@ -393,8 +393,9 @@ function montarMapa(){
     var h=''; for(i=n-1;i>=0;i--)h+='<div class="ley-r"><i style="background:'+colorClase(D,i)+'"></i><span>'+etiquetaClase(D,i)+'</span><b class="num">'+fmt(conteo[i]||0,1)+' ha</b><span class="n">'+(tot?Math.round((conteo[i]||0)/tot*100):0)+'%</span></div>';
     if(U.vista==='suerte')h+='<div class="ley-r"><i style="background:repeating-linear-gradient(45deg,#E4E7E0 0 3px,#B9C0B6 3px 5px)"></i><span>Sin análisis</span><b></b><span></span></div>';
     if(ley)ley.innerHTML=h||'<p class="nota">Sin datos de esta variable en la zona.</p>';
-    var nt=document.getElementById('notaMapa'); if(nt)nt.innerHTML=U.vista==='interp'?'Interpolación IDW (potencia 2, 12 vecinos, máx. 4 km) desde el centro de las <b>'+D.pts.length+'</b> suertes con dato; celdas de 25 m dentro de las suertes. Las hectáreas son aproximadas. Es una guía: el análisis de cada suerte manda.':'Color del último análisis de cada suerte; hectáreas del OSA vigente.';
-    if(nt&&D.sinPoli.length)nt.innerHTML+=' <br><b>'+D.sinPoli.length+' suertes con análisis</b> ('+fmt(D.sinPoli.reduce(function(s,f){return s+f.area;},0),1)+' ha) no están dibujadas en el geo PDF: salen en General y Suertes, no en el mapa ('+D.sinPoli.slice(0,8).map(function(f){ return esc(f.hda+' '+f.lote); }).join(', ')+(D.sinPoli.length>8?'…':'')+').'; }
+    var nt=document.getElementById('notaMapa'); if(nt)nt.innerHTML=U.vista==='interp'?'Interpolación IDW (potencia 2, 12 vecinos, máx. 4 km) desde el centro de las <b>'+D.pts.length+'</b> suertes con dato; celdas de 25 m dentro de las suertes'+(U.hda?' de <b>'+esc(U.hda)+'</b>':'')+'. Las hectáreas salen del dibujo del mapa e <b>incluyen las suertes sin análisis</b> (valor estimado), por eso no coinciden con General. Es una guía: el análisis de cada suerte manda.':'Color del último análisis de cada suerte; hectáreas del OSA vigente'+(U.hda?' de <b>'+esc(U.hda)+'</b>':'')+', solo suertes con análisis y dibujadas en el mapa.';
+    var sp=D.sinPoli.filter(function(f){ return !U.hda||f.hda===U.hda; });
+    if(nt&&sp.length)nt.innerHTML+=' <br><b>'+sp.length+' suertes con análisis</b> ('+fmt(sp.reduce(function(s,f){return s+f.area;},0),1)+' ha) no están dibujadas en el geo PDF: salen en General y Suertes, no en el mapa ('+sp.slice(0,8).map(function(f){ return esc(f.hda+' '+f.lote); }).join(', ')+(sp.length>8?'…':'')+').'; }
   dibujar();
   /* interacción */
   var pt={}, arr=null, pinch=null;
