@@ -301,7 +301,7 @@ function excel(){
   hj.push({nombre:'Sin OSA',fijar:1,filtro:1,anchos:[10,26,9,9,8,8,8,8,8,8],filas:fs});
   /* Rangos */
   var fr=[['Variable','Unidad','Bajo','Medio','Alto','Fuente'].map(function(c){ return {v:c,s:1}; })];
-  M.VAR.forEach(function(v){ fr.push([v.n,v.u,v.ni[0]+' ('+v.et[0]+')',v.ni[1]+' ('+v.et[1]+')',v.ni[2]+' ('+v.et[2]+')',v.f==='T'?'Hoja T final (GENERAL)':'Tabla del laboratorio']); });
+  M.VAR.forEach(function(v){ fr.push([v.n,v.u,v.ni[0]+' ('+v.et[0]+')',v.ni[1]+' ('+v.et[1]+')',v.ni[2]+' ('+v.et[2]+')',v.f==='T'?'Hoja T final (la tabla del laboratorio no da cortes)':v.k==='arcilla'?'Laboratorio (>35 %); el corte de 20 % es propuesto':'Tabla del laboratorio']); });
   fr.push([]); fr.push([{v:'P = P Bray II; si es 0 o vacío, P Olsen. Ca/Mg de la suerte = promedio de la columna Ca/Mg de las muestras (igual que la tabla dinámica del libro anterior). Se promedian todas las muestras del año más reciente de cada suerte (todas las profundidades).',s:13}]);
   fr.push([{v:'Un Na o P vacío queda «SIN DATO» (no suma a BAJO, como pasaba en el libro anterior).',s:13}]);
   hj.push({nombre:'Rangos',anchos:[24,10,18,18,18,22],filas:fr});

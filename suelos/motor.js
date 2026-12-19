@@ -3,11 +3,12 @@
    · «T.D» (tabla dinámica): promedio de cada variable por Sec-Ste y Año (las celdas vacías no cuentan).
        RELACIÓN Ca/Mg = promedio de la columna Ca/Mg de las muestras (verificado: igual en las 113 suertes de T final).  Se promedian TODAS las muestras, sin separar profundidad (decisión de él).
    · «T final»: por suerte, el análisis del AÑO MÁS RECIENTE; área, hacienda y zona salen del OSA (aquí: OSA vigente del Inventario).
-       Rangos (los de T final, decisión de él):
-         M.O   <1.5 BAJA · 1.5-2.5 MEDIA · >=2.5 ALTA          pH  <6.2 ÁCIDO · 6.2-7.2 NEUTRO · >=7.2 ALCALINO
-         Ca/Mg <1 «1:2» · 1-2 «1:1» · >=2 «2:1»                Na  <0.05 BAJO · 0.05-0.1 MEDIO · >=0.1 ALTO
-         P (Bray II; si es 0 o vacío, Olsen) <5 BAJO · 5-10 MEDIO · >=10 ALTO
-         K     <0.2 · 0.2-0.4 · >0.4                           (Ca+Mg)/K <70 · 70-100 · >100
+       Rangos: TODOS los de la tabla del laboratorio (decisión de él, 19-dic-2026; antes MO y pH seguían «T final»):
+         M.O   <2 BAJA · 2-4 MEDIA · >4 ALTA                    pH  <5.5 ÁCIDO · 5.5-7.3 NEUTRO · >7.3 ALCALINO
+         Na  <0.05 BAJO · 0.05-0.1 MEDIO · >0.1 ALTO            P (Bray II; si es 0 o vacío, Olsen) <5 · 5-10 · >10
+         K     <0.2 · 0.2-0.4 · >0.4
+         Ca/Mg y (Ca+Mg)/K: la tabla del laboratorio no da cortes numéricos claros; siguen los de «T final»
+         (Ca/Mg <1 «1:2» · 1-2 «1:1» · >=2 «2:1»; (Ca+Mg)/K <70 · 70-100 · >100).
        Diferencia con el Excel: allá un Na o P vacío quedaba como 0 → «BAJO»; aquí queda «Sin dato» (no suma área a BAJO).
    · «GENERAL»: área (ha) y % de área por rango, con filtro de zona y hacienda.
    Otras variables (CE, CIC, Ca, Mg, S, B, Cu, Fe, Mn, Zn, Arcilla) usan la tabla del laboratorio del encabezado de la Base. */
@@ -28,12 +29,12 @@ var NUM=CAMPOS.map(function(c){return c[0];}).filter(function(k){ return !TEXTO[
 
 /* Variables que se analizan (por suerte). r = reglas del rango; col = colores (bajo, medio, alto) */
 var VAR=[
- {k:'mo',n:'Materia orgánica',u:'%',d:2,f:'T',a:1.5,b:2.5,hi:'ge',et:['<1.5','1.5-2.5','>2.5'],ni:['BAJA','MEDIA','ALTA'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F3E3C3','#2E5E1E']},
- {k:'ph',n:'pH',u:'',d:2,f:'T',a:6.2,b:7.2,hi:'ge',et:['<6.2','6.2-7.2','>7.2'],ni:['ÁCIDO','NEUTRO','ALCALINO'],col:['#D0573A','#2E7D32','#3F5FB0'],sec:['#D0573A','#3F5FB0'],div:true},
+ {k:'mo',n:'Materia orgánica',u:'%',d:2,f:'L',a:2,b:4,hi:'gt',et:['<2','2-4','>4'],ni:['BAJA','MEDIA','ALTA'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F3E3C3','#2E5E1E']},
+ {k:'ph',n:'pH',u:'',d:2,f:'L',a:5.5,b:7.3,hi:'gt',et:['<5.5','5.5-7.3','>7.3'],ni:['ÁCIDO','NEUTRO','ALCALINO'],col:['#D0573A','#2E7D32','#3F5FB0'],sec:['#D0573A','#3F5FB0'],div:true},
  {k:'camg',n:'Relación Ca/Mg',u:'',d:2,f:'T',a:1,b:2,hi:'ge',et:['1:2','1:1','2:1'],ni:['1:2','1:1','2:1'],col:['#B5562C','#2E7D32','#4F6FB5'],sec:['#B5562C','#4F6FB5'],div:true,ordenGen:[0,1,2]},
- {k:'na',n:'Sodio (Na)',u:'meq/100g',d:3,f:'T',a:0.05,b:0.1,hi:'ge',et:['<0.05','0.05-0.1','>0.1'],ni:['BAJO','MEDIO','ALTO'],col:['#2E7D32','#E2A53A','#C0392B'],sec:['#E8F2E4','#9C2A20']},
- {k:'p',n:'Fósforo (P)',u:'ppm',d:1,f:'T',a:5,b:10,hi:'ge',et:['<5','5-10','>10'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'k',n:'Potasio (K)',u:'meq/100g',d:2,f:'T',a:0.2,b:0.4,hi:'gt',et:['<0,2','0,2-0,4','>0,4'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'na',n:'Sodio (Na)',u:'meq/100g',d:3,f:'L',a:0.05,b:0.1,hi:'gt',et:['<0.05','0.05-0.1','>0.1'],ni:['BAJO','MEDIO','ALTO'],col:['#2E7D32','#E2A53A','#C0392B'],sec:['#E8F2E4','#9C2A20']},
+ {k:'p',n:'Fósforo (P)',u:'ppm',d:1,f:'L',a:5,b:10,hi:'gt',et:['<5','5-10','>10'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'k',n:'Potasio (K)',u:'meq/100g',d:2,f:'L',a:0.2,b:0.4,hi:'gt',et:['<0,2','0,2-0,4','>0,4'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
  {k:'camgk',n:'Relación (Ca+Mg)/K',u:'',d:1,f:'T',a:70,b:100,hi:'gt',et:['<70','70-100','>100'],ni:['<70','70-100','>100'],col:['#2E7D32','#E2A53A','#C0392B'],sec:['#E8F2E4','#9C2A20']},
  {k:'ca',n:'Calcio (Ca)',u:'meq/100g',d:1,f:'L',a:3,b:6,hi:'gt',et:['<3','3-6','>6'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
  {k:'mg',n:'Magnesio (Mg)',u:'meq/100g',d:1,f:'L',a:1.5,b:2.5,hi:'gt',et:['<1.5','1.5-2.5','>2.5'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
