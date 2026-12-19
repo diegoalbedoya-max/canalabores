@@ -123,3 +123,4 @@ svg.graf text{font-family:var(--f-body)}
 @media print{.top,.fil,.zoom,.no-imp{display:none!important}body{background:#fff}.card,.kpi{break-inside:avoid}}
 
 .tabla-w{overflow-x:auto}
+tr.sel td{background:#E8EEF4}
