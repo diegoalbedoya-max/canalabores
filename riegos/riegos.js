@@ -541,7 +541,7 @@ function nvBloques(t){
     xs.forEach(function(r){B.push({k:'row',h:44,r:r,sec:s});}); });
   if(sinP.length){ var s8={k:'sec',h:54,p:8,t:'Sin prioridad de riego',sub:sinP.length+' suertes · '+A(sinP)+' ha',bg:NV.green,fg:'#fff'}; B.push(s8);
     if(fuera.length){B.push({k:'sub',h:30,t:'Faltan menos de 7 días, estado fuera de la tabla',sec:s8}); fuera.forEach(function(r){B.push({k:'row',h:44,r:r,sec:s8});});}
-    if(q15.length){B.push({k:'sub',h:30,t:'Faltan 7 a 15 días · '+q15.length+' suertes · '+A(q15)+' ha',cols:'suerte · sector · edad (meses) · ha · fecha',sec:s8}); for(var i=0;i<q15.length;i+=2)B.push({k:'q2',h:27,rs:q15.slice(i,i+2),sec:s8});}
+    if(q15.length){B.push({k:'sub',h:30,t:'Faltan 7 a 15 días · '+q15.length+' suertes · '+A(q15)+' ha',sec:s8}); q15.forEach(function(r){B.push({k:'q1',h:38,r:r,sec:s8});});}
     if(mas.length){B.push({k:'sub',h:30,t:'Más de 15 días · resumen por sector',sec:s8}); var hs={}; mas.forEach(function(r){(hs[r.v.sector]=hs[r.v.sector]||[]).push(r);});
       Object.keys(hs).sort().forEach(function(h){var xs=hs[h], nx=xs.reduce(function(m,r){return dOf(r)<dOf(m)?r:m;},xs[0]); B.push({k:'res',h:36,h_:h,n:xs.length,ha:A(xs),nx:nx,sec:s8});}); } }
   if(reg.length){var s3={k:'sec',h:54,p:0,t:'Ya regadas',sub:'registradas en la app',bg:NV.soft,fg:NV.green}; B.push(s3); reg.forEach(function(r){B.push({k:'reg',h:34,r:r,sec:s3});});}
@@ -606,6 +606,11 @@ function nvDibujar(t,D,pg,ip,np){
       F(16,700); T(nf(num(v.area),2),R-112,y+21,NV.ink,'right'); F(11,600); T('ha',R-112,y+37,NV.mute,'right');
       F(15,800); T(late?'Atrasada '+(-d)+' d':d===0?'Hoy':'Faltan '+numTxt(d,0)+' d',R,y+21,late?NV.red:NV.ink,'right'); F(11.5,400); T(typeof v.fechaEst==='number'?'riego '+nvDdm(v.fechaEst):'',R,y+37,NV.mute,'right'); HL(y+43);}
     else if(b.k==='reg'){var rv=b.r.v; F(14,700); T('✓',L+4,y+23,NV.green); T('Suerte '+rv.suerte,L+24,y+23,NV.ink); F(13,400); T(rv.sector+' · '+numTxt(rv.edad)+' meses · '+nf(num(rv.area),2)+' ha',L+130,y+23,NV.mute); F(13,700); T('Regada '+nvDdm(b.r.rg.fecha),R,y+23,NV.green,'right'); HL(y+33);}
+    else if(b.k==='q1'){ /* 7 a 15 días: una suerte por fila, cada número con su nombre (él, 2026-12-20) */
+      var v=b.r.v,d=num(v.dias); RR(L,y+5,4,27,2,NV.line); var X0=L+14; F(15,700); var st='Suerte '+v.suerte; T(st,X0,y+20,NV.ink); var sw=W(st); F(12.5,600); T(fit('· '+v.sector,Math.max(40,220-sw)),X0+sw+6,y+20,NV.mute);
+      var ex=R-236; RR(ex,y+4,58,30,6,'#EAF2EC'); F(14.5,800); T(numTxt(v.edad),ex+29,y+19,NV.green,'center'); F(9.5,700); T('meses',ex+29,y+30,NV.green,'center');
+      F(14,700); T(nf(num(v.area),2),R-112,y+19,NV.ink,'right'); F(10,600); T('ha',R-112,y+31,NV.mute,'right');
+      F(13.5,800); T('Faltan '+numTxt(d,0)+' d',R,y+19,NV.ink,'right'); F(10.5,400); T(typeof v.fechaEst==='number'?'riego '+nvDdm(v.fechaEst):'',R,y+31,NV.mute,'right'); HL(y+37);}
     else if(b.k==='q2'){var cw=(NV_W-40-18)/2; b.rs.forEach(function(r,i){var x=L+i*(cw+18),v=r.v; F(13.5,700); T(v.suerte,x,y+18,NV.ink); F(12,400); T(fit(v.sector,cw-146),x+42,y+18,NV.mute); F(13,800); T(numTxt(v.edad),x+cw-92,y+18,NV.green,'right'); F(13,400); T(nf(num(v.area),1),x+cw-46,y+18,NV.ink,'right'); F(13.5,700); T(typeof v.fechaEst==='number'?nvDdm(v.fechaEst):'',x+cw,y+18,NV.ink,'right'); g.fillStyle=NV.line; g.fillRect(x,y+26,cw,1);});}
     else if(b.k==='res'){F(14,700); T(b.h_,L,y+23,NV.ink); F(14,400); T(b.n+' suertes · '+b.ha+' ha · próxima '+(typeof b.nx.v.fechaEst==='number'?nvDdm(b.nx.v.fechaEst):''),R,y+23,NV.ink,'right'); HL(y+35);}
     else if(b.k==='vacio'){F(16,600); T('Sin suertes asignadas',NV_W/2,y+44,NV.mute,'center');}
