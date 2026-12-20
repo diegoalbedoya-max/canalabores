@@ -73,14 +73,16 @@ function enAlcance(r){ try{ return !(window.CLAPP&&window.CLAPP.alcance)||!!wind
 function logAdd(k,campo,antes,despues){ST.log.unshift({k:k,campo:campo,antes:antes,despues:despues,u:usuario(),t:new Date().toISOString()}); if(ST.log.length>800)ST.log.length=800;}
 
 /* ================= Filas calculadas ================= */
-var ROWS=[], TECH_HDA={}, CEN={};
+var ROWS=[], TECH_HDA={}, CEN={}, SEC={};
 /* Lista «Técnicos por lote» del Inventario (2026-12-16, él: «conéctalas»): por nombre de hacienda + lote, porque Riegos usa otros códigos (Media Luna 003 / 033) */
 function cenNh(s){ return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^\s*\d+\s+/,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim(); }
 function cenNl(l){ l=String(l==null?'':l).trim().toUpperCase(); return /^\d+$/.test(l)?String(parseInt(l,10)):l; }
 function cenKey(hda,lote){ return cenNh(hda)+'|'+cenNl(lote); }
-function cargarCen(){ CEN={}; try{ var j=JSON.parse(localStorage.getItem('riegos-tecnicos-lista')||'null'), s=JSON.parse(localStorage.getItem('canalabores-nube-sesion')||'null');
-  if(j&&Array.isArray(j.l)&&(!s||!s.uid||j.uid===s.uid))j.l.forEach(function(x){ if(x&&x.tecnico)CEN[cenKey(x.hda,x.lote)]=String(x.tecnico).trim(); }); }catch(e){} }
+function cargarCen(){ CEN={}; SEC={}; try{ var j=JSON.parse(localStorage.getItem('riegos-tecnicos-lista')||'null'), s=JSON.parse(localStorage.getItem('canalabores-nube-sesion')||'null');
+  if(j&&Array.isArray(j.l)&&(!s||!s.uid||j.uid===s.uid))j.l.forEach(function(x){ if(!x)return; var kk=cenKey(x.hda,x.lote); if(x.tecnico)CEN[kk]=String(x.tecnico).trim(); if(x.sector)SEC[kk]=String(x.sector).trim(); }); }catch(e){} }
 function tecCen(v){ return CEN[cenKey(v.hda,v.suerte)]||''; }
+/* Sector de la lista del Inventario (2026-12-20, él: «no se vea la hacienda sino el sector», en la app y en el informe). Sin sector → hacienda. */
+function secCen(v){ return SEC[cenKey(v.hda,v.suerte)]||''; }
 function baseRows(){var c=ST.base.cols;return ST.base.rows.map(function(r){var o={};c.forEach(function(h,i){o[h]=r[i];});return o;});}
 /* Lee una fila del Inicial con encabezados originales → objeto con claves internas */
 function fromBase(o){var v={}; BASE.forEach(function(b){v[b[0]]=o[b[1]];}); v.hda=String(v.hda==null?'':v.hda).trim(); v.cod=codOf(v.cod); return v;}
@@ -97,6 +99,7 @@ function build(){
     if(mark.estado==='ed'||mark.edad==='ed') v.esuerte=estadoSuerte(v.estado,v.edad);
     if(mark.dias==='ed') v.obs=obsDe(v.dias);
     var tc=tecCen(b), t=tc||ST.tecApp[k]||ST.tecnicos[k], tsrc=tc?'lista':ST.tecApp[k]?'app':(ST.tecnicos[k]?'excel':'');
+    v.sector=secCen(b)||v.hda;
     v.tecSug=TECH_HDA[b.cod]||''; /* sin técnico: se escoge en el menú, no se asume */
     v.tecnico=t||''; if(!tc&&ST.tecApp[k])mark.tecnico='ed';
     var rg=REGISTRO_RIEGOS?ST.riegos[k]||null:null;
@@ -458,7 +461,7 @@ function descargar(){
 }
 
 /* ================= Reporte por técnico (imagen para WhatsApp) ================= */
-var IMG_COLS=[['Tecnico','tecnico',134,'l'],['Hacienda','hda',110,'r'],['Código. de hacienda','cod',66,'c'],['Zona','zona',42,'r'],['Suerte','suerte',66,'r'],
+var IMG_COLS=[['Tecnico','tecnico',134,'l'],['Sector','sector',110,'r'],['Código. de hacienda','cod',66,'c'],['Zona','zona',42,'r'],['Suerte','suerte',66,'r'],
   ['Variedad','variedad',142,'r'],['Área (ha)','area',84,'r'],['Edad (meses)','edad',84,'r'],['Días para Riego','dias',90,'r'],['Fecha estimada de proximo riego','fechaEst',110,'c'],
   ['Estado de la suerte','esuerte',198,'c'],['Observaciones.','obs',224,'l'],['Prioridad de Riego','prio',108,'c']];
 var IMG_FONT='Calibri, Carlito, "Segoe UI", Arial, sans-serif', IMG_VERDE='#92D050', IMG_P7="#2F6DB5";
@@ -538,8 +541,8 @@ function nvBloques(t){
     xs.forEach(function(r){B.push({k:'row',h:44,r:r,sec:s});}); });
   if(sinP.length){ var s8={k:'sec',h:54,p:8,t:'Sin prioridad de riego',sub:sinP.length+' suertes · '+A(sinP)+' ha',bg:NV.green,fg:'#fff'}; B.push(s8);
     if(fuera.length){B.push({k:'sub',h:30,t:'Faltan menos de 7 días, estado fuera de la tabla',sec:s8}); fuera.forEach(function(r){B.push({k:'row',h:44,r:r,sec:s8});});}
-    if(q15.length){B.push({k:'sub',h:30,t:'Faltan 7 a 15 días · '+q15.length+' suertes · '+A(q15)+' ha',cols:'suerte · hacienda · edad (meses) · ha · fecha',sec:s8}); for(var i=0;i<q15.length;i+=2)B.push({k:'q2',h:27,rs:q15.slice(i,i+2),sec:s8});}
-    if(mas.length){B.push({k:'sub',h:30,t:'Más de 15 días · resumen por hacienda',sec:s8}); var hs={}; mas.forEach(function(r){(hs[r.v.hda]=hs[r.v.hda]||[]).push(r);});
+    if(q15.length){B.push({k:'sub',h:30,t:'Faltan 7 a 15 días · '+q15.length+' suertes · '+A(q15)+' ha',cols:'suerte · sector · edad (meses) · ha · fecha',sec:s8}); for(var i=0;i<q15.length;i+=2)B.push({k:'q2',h:27,rs:q15.slice(i,i+2),sec:s8});}
+    if(mas.length){B.push({k:'sub',h:30,t:'Más de 15 días · resumen por sector',sec:s8}); var hs={}; mas.forEach(function(r){(hs[r.v.sector]=hs[r.v.sector]||[]).push(r);});
       Object.keys(hs).sort().forEach(function(h){var xs=hs[h], nx=xs.reduce(function(m,r){return dOf(r)<dOf(m)?r:m;},xs[0]); B.push({k:'res',h:36,h_:h,n:xs.length,ha:A(xs),nx:nx,sec:s8});}); } }
   if(reg.length){var s3={k:'sec',h:54,p:0,t:'Ya regadas',sub:'registradas en la app',bg:NV.soft,fg:NV.green}; B.push(s3); reg.forEach(function(r){B.push({k:'reg',h:34,r:r,sec:s3});});}
   if(!rows.length)B.push({k:'vacio',h:80});
@@ -596,14 +599,14 @@ function nvDibujar(t,D,pg,ip,np){
       if(b.reg.length){ F(14,700); T('✓',L+5,yy+18,NV.green); T('Ya regadas (app)',L+32,yy+18,NV.green); F(13,400); T(b.reg.length+' suertes',L+250,yy+18,NV.green); F(14,700); T(nf(sumA(b.reg),2)+' ha',R,yy+18,NV.green,'right'); } }
     else if(b.k==='grp'){var c=NV.pc[b.p];RR(L,y+13,10,10,3,c[0]);F(13,800);T('Prioridad '+b.p+' · '+(NV.pd[b.p]||''),L+18,y+23,NV.ink);F(12.5,400);T(b.n+' suertes · '+b.ha+' ha',R,y+23,NV.mute,'right');g.fillStyle=c[0];g.fillRect(L,y+30,NV_W-40,2);}
     else if(b.k==='row'){var r=b.r,v=r.v,d=num(v.dias),late=d<0,tipo=String(v.esuerte||'').split(' ')[0];
-      RR(L,y+5,5,34,2.5,(NV.pc[v.prio]||NV.pc[8])[0]); var X0=L+16; F(17,700); var st='Suerte '+v.suerte; T(st,X0,y+21,NV.ink); var sw=W(st); F(13,600); T(fit('· '+v.hda,Math.max(40,210-sw)),X0+sw+6,y+21,NV.mute);
+      RR(L,y+5,5,34,2.5,(NV.pc[v.prio]||NV.pc[8])[0]); var X0=L+16; F(17,700); var st='Suerte '+v.suerte; T(st,X0,y+21,NV.ink); var sw=W(st); F(13,600); T(fit('· '+v.sector,Math.max(40,210-sw)),X0+sw+6,y+21,NV.mute);
       F(12.5,400); T(fit((v.variedad||'')+' · '+(tipo||'—'),200),X0,y+37,NV.mute);
       /* Edad de la suerte: columna destacada */
       var ex=R-236; RR(ex,y+4,58,36,7,'#EAF2EC'); F(17,800); T(numTxt(v.edad),ex+29,y+22,NV.green,'center'); F(10.5,700); T('meses',ex+29,y+35,NV.green,'center');
       F(16,700); T(nf(num(v.area),2),R-112,y+21,NV.ink,'right'); F(11,600); T('ha',R-112,y+37,NV.mute,'right');
       F(15,800); T(late?'Atrasada '+(-d)+' d':d===0?'Hoy':'Faltan '+numTxt(d,0)+' d',R,y+21,late?NV.red:NV.ink,'right'); F(11.5,400); T(typeof v.fechaEst==='number'?'riego '+nvDdm(v.fechaEst):'',R,y+37,NV.mute,'right'); HL(y+43);}
-    else if(b.k==='reg'){var rv=b.r.v; F(14,700); T('✓',L+4,y+23,NV.green); T('Suerte '+rv.suerte,L+24,y+23,NV.ink); F(13,400); T(rv.hda+' · '+numTxt(rv.edad)+' meses · '+nf(num(rv.area),2)+' ha',L+130,y+23,NV.mute); F(13,700); T('Regada '+nvDdm(b.r.rg.fecha),R,y+23,NV.green,'right'); HL(y+33);}
-    else if(b.k==='q2'){var cw=(NV_W-40-18)/2; b.rs.forEach(function(r,i){var x=L+i*(cw+18),v=r.v; F(13.5,700); T(v.suerte,x,y+18,NV.ink); F(13,400); T(fit(v.hda,cw-158),x+50,y+18,NV.mute); F(13,800); T(numTxt(v.edad),x+cw-92,y+18,NV.green,'right'); F(13,400); T(nf(num(v.area),1),x+cw-46,y+18,NV.ink,'right'); F(13.5,700); T(typeof v.fechaEst==='number'?nvDdm(v.fechaEst):'',x+cw,y+18,NV.ink,'right'); g.fillStyle=NV.line; g.fillRect(x,y+26,cw,1);});}
+    else if(b.k==='reg'){var rv=b.r.v; F(14,700); T('✓',L+4,y+23,NV.green); T('Suerte '+rv.suerte,L+24,y+23,NV.ink); F(13,400); T(rv.sector+' · '+numTxt(rv.edad)+' meses · '+nf(num(rv.area),2)+' ha',L+130,y+23,NV.mute); F(13,700); T('Regada '+nvDdm(b.r.rg.fecha),R,y+23,NV.green,'right'); HL(y+33);}
+    else if(b.k==='q2'){var cw=(NV_W-40-18)/2; b.rs.forEach(function(r,i){var x=L+i*(cw+18),v=r.v; F(13.5,700); T(v.suerte,x,y+18,NV.ink); F(12,400); T(fit(v.sector,cw-146),x+42,y+18,NV.mute); F(13,800); T(numTxt(v.edad),x+cw-92,y+18,NV.green,'right'); F(13,400); T(nf(num(v.area),1),x+cw-46,y+18,NV.ink,'right'); F(13.5,700); T(typeof v.fechaEst==='number'?nvDdm(v.fechaEst):'',x+cw,y+18,NV.ink,'right'); g.fillStyle=NV.line; g.fillRect(x,y+26,cw,1);});}
     else if(b.k==='res'){F(14,700); T(b.h_,L,y+23,NV.ink); F(14,400); T(b.n+' suertes · '+b.ha+' ha · próxima '+(typeof b.nx.v.fechaEst==='number'?nvDdm(b.nx.v.fechaEst):''),R,y+23,NV.ink,'right'); HL(y+35);}
     else if(b.k==='vacio'){F(16,600); T('Sin suertes asignadas',NV_W/2,y+44,NV.mute,'center');}
     y+=b.h; });
@@ -788,7 +791,7 @@ var file=document.createElement('input'); file.type='file'; file.accept='.xlsx,a
 
 function pbadge(p){return '<span class="pb" style="background:'+PCOL[p]+';color:'+(PINK[p]||'#15201A')+'" title="Prioridad '+p+(PDESC[p]?' · '+esc(PDESC[p]):'')+'">'+p+'</span>';}
 function tagsOf(r){return (r.rg?'<span class="tag t-rg">💧 Regada '+fcorta(r.rg.fecha)+'</span>':'')+(r.ed?'<span class="tag t-ed">Corregida</span>':'')+(r.v.nota?'<span class="tag t-nt">📝 Nota</span>':'')+(r.tsrc==='asumido'||!r.v.tecnico?'<span class="tag t-as">Técnico por confirmar</span>':'');}
-var SHOW=[['tecnico','Técnico'],['hda','Hacienda'],['suerte','Suerte'],['variedad','Variedad'],['area','Área (ha)','n2'],['estado','Estado actual'],['edad','Edad (m)','n1'],['nriegos','Riegos','n0'],
+var SHOW=[['tecnico','Técnico'],['sector','Sector'],['suerte','Suerte'],['variedad','Variedad'],['area','Área (ha)','n2'],['estado','Estado actual'],['edad','Edad (m)','n1'],['nriegos','Riegos','n0'],
   ['dias','Días p/ riego','n0'],['fechaEst','Fecha est. riego','d'],['faltan','Faltan hoy','n0'],['esuerte','Estado de la suerte'],['obs','Observaciones'],['las','LAS (mm)','n1'],['evt','EVT (mm)','n2'],['pp','Precip. acum. (mm)','n1'],['zona','Zona']];
 function fmt(r,c){ var v=r.v[c[0]], t=c[2];
   if(v===''||v==null)return '';
@@ -808,7 +811,7 @@ function filtered(){
     if(U.prio&&r.v.prio!==U.prio)return false;
     if(U.solo==='urg'&&r.v.prio>7)return false; if(U.solo==='rep'&&r.v.prio>REPORTAR)return false;
     if(U.solo==='rg'&&!r.rg)return false; if(U.solo==='ed'&&!(r.ed||r.v.nota||r.mark.tecnico==='ed'))return false; if(U.solo==='as'&&!(r.tsrc==='asumido'||!r.v.tecnico))return false;
-    if(w.length){var t=norm([r.v.hda,r.v.cod,r.v.suerte,r.v.variedad,r.v.tecnico,r.v.estado,r.v.esuerte,r.v.nota].join(' | ')); if(!w.every(function(x){return t.indexOf(x)>=0;}))return false;}
+    if(w.length){var t=norm([r.v.hda,r.v.sector,r.v.cod,r.v.suerte,r.v.variedad,r.v.tecnico,r.v.estado,r.v.esuerte,r.v.nota].join(' | ')); if(!w.every(function(x){return t.indexOf(x)>=0;}))return false;}
     return true;
   });
 }
@@ -830,7 +833,7 @@ function tableHTML(list){
 function cardsHTML(list){
   return '<div class="rie-cards">'+list.slice(0,400).map(function(r){
     return '<button class="rie-card" data-k="'+esc(r.k)+'" style="border-left-color:'+PCOL[r.v.prio]+'"><span class="t"><span>'+pbadge(r.v.prio)+' Suerte '+esc(r.v.suerte)+'</span><span>'+nf(num(r.v.area),2)+' ha</span></span>'+
-      '<span class="m">'+esc(r.v.hda)+' · '+esc(r.v.tecnico||'sin técnico')+' · '+esc(r.v.variedad)+'</span>'+
+      '<span class="m">'+esc(r.v.sector)+' · '+esc(r.v.tecnico||'sin técnico')+' · '+esc(r.v.variedad)+'</span>'+
       '<span class="m"><b>'+fmt(r,['dias','','n0'])+' días para riego</b> · '+(r.v.fechaEst!==''?'próximo riego '+fdate(r.v.fechaEst):'')+' · '+fmt(r,['faltan'])+'</span>'+
       '<span class="m">'+esc(r.v.esuerte)+' · edad '+nf(num(r.v.edad),1)+' m · '+esc(r.v.nriegos)+' riegos</span>'+
       (tagsOf(r)?'<span>'+tagsOf(r)+'</span>':'')+'</button>';
@@ -1013,7 +1016,7 @@ function drawerHTML(){
   if(!U.sel)return ''; var r=rowByKey(U.sel); if(!r||!enAlcance(r))return '';
   var prg=puede('registrar_riego'), pt=puede('cambiar_tecnico'), pc=puede('corregir_datos'), pn=puede('notas'), rg=ST.riegos[r.k];
   var h='<aside class="rie-drawer" aria-label="Suerte '+esc(r.v.suerte)+'"><div class="rie-dh"><h2>'+pbadge(r.v.prio)+' Suerte '+esc(r.v.suerte)+
-    '<small>'+esc(r.v.hda)+' ('+esc(r.v.cod)+') · Zona '+esc(r.v.zona)+' · '+esc(r.v.variedad)+' · '+nf(num(r.v.area),2)+' ha · '+esc(r.v.tecnico||'sin técnico')+'</small></h2><button class="rie-x" data-ia="cerrarSel" aria-label="Cerrar">✕</button></div><div class="rie-db">';
+    '<small>'+esc(r.v.sector)+(r.v.sector!==r.v.hda?' · '+esc(r.v.hda):'')+' ('+esc(r.v.cod)+') · Zona '+esc(r.v.zona)+' · '+esc(r.v.variedad)+' · '+nf(num(r.v.area),2)+' ha · '+esc(r.v.tecnico||'sin técnico')+'</small></h2><button class="rie-x" data-ia="cerrarSel" aria-label="Cerrar">✕</button></div><div class="rie-db">';
   h+='<div class="rie-st"><div><b class="'+(num(r.v.dias)<7?'neg':'')+'">'+esc(r.v.dias)+'</b><span>días para riego</span></div><div><b>'+(r.v.fechaEst!==''?fcorta(r.v.fechaEst):'—')+'</b><span>fecha estimada</span></div><div><b>'+esc(r.v.nriegos)+'</b><span>riegos recibidos</span></div></div>'+
     '<p style="margin:0;font-size:14px"><b>'+esc(r.v.esuerte)+'</b> · '+esc(r.v.obs)+(r.rg?' · <b style="color:var(--water)">riego registrado: prioridad '+r.v.prioSinRiego+' → 8</b>':'')+'</p>';
   /* Riego */
@@ -1045,7 +1048,7 @@ function drawerHTML(){
   return h+'</div></aside>';
 }
 function logLine(x){return '<div><b>'+esc(x.campo)+'</b>: '+esc(x.antes==null||x.antes===''?'—':x.antes)+' → '+esc(x.despues==null||x.despues===''?'—':x.despues)+' <span style="color:var(--ink-3)">· '+esc(x.u)+' · '+esc(x.t.slice(0,16).replace('T',' '))+'</span></div>';}
-function kname(k){var r=rowByKey(k); return r?'Suerte '+r.v.suerte+' · '+r.v.hda:k.replace('|',' · suerte ');}
+function kname(k){var r=rowByKey(k); return r?'Suerte '+r.v.suerte+' · '+r.v.sector:k.replace('|',' · suerte ');}
 /* Menú por suerte para escoger el técnico cuando no está en la base */
 function tecPickerHTML(items,asg){
   var tl=tecnicos();
