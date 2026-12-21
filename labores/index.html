@@ -935,6 +935,14 @@ body{padding:0}
 .cpop button{display:flex;justify-content:space-between;width:100%;border:0;background:none;text-align:left;font:600 15px var(--f-body);color:var(--ink-2);padding:11px 10px;border-radius:9px;cursor:pointer;min-height:44px;align-items:center}
 .cpop button:hover,.cpop button:focus{background:var(--brand-soft);outline:none}
 .cpop button[aria-selected="true"]{color:#6B4FD8;background:#F3F0FF}
+.cpop button.arr{touch-action:none;cursor:grab;justify-content:flex-start;gap:8px}
+.cpop button .nm{flex:1}.cpop button .hx{font-size:12.5px;font-weight:700}
+.cpop .grip{font-style:normal;color:#8E7BE0;font-size:16px;line-height:1}
+.cpop button.src{outline:2px dashed #6B4FD8;outline-offset:-2px;opacity:.75}
+.cpop button.drop{background:var(--ok-bg)!important;color:var(--ok)!important;outline:2px solid var(--ok);outline-offset:-2px}
+.cpop-h{display:block;font:500 12px var(--f-body);color:var(--ink-3);margin-top:4px;font-style:normal}
+.cpop-h.on{color:#6B4FD8;font-weight:600}
+.cpop-ghost{position:fixed;z-index:95;pointer-events:none;background:#6B4FD8;color:#fff;font:700 14px var(--f-body);padding:8px 12px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
 .cpop .cpop-v{color:var(--brand);font-weight:500;font-size:13.5px;border-top:1px solid var(--line);border-radius:0 0 9px 9px;margin-top:4px}
 body.smopen .toast{position:fixed;z-index:90;max-width:560px;margin:0 auto}
 </style>
@@ -1300,22 +1308,55 @@ function tdg(r,g,e){ if(!r[g].length)return '<td>'+stc(e)+'</td>';
     (ed&&asig.length?'<span class="cg-b"><button class="cgb" data-ca="reasig" data-grp="'+g+'" data-k="'+esc(r.k)+'" title="Reasignar contratista">⇄ Reasignar</button><button class="cgb mor" data-ca="rep" data-grp="'+g+'" data-k="'+esc(r.k)+'" title="Repartir el área entre contratistas">'+ic('dividir',14)+' Repartir</button></span>':'')+'</div></td>'; }
 /* Lista desplegable de contratistas sobre la tabla */
 var CP=document.createElement('div'); CP.className='cpop'; CP.hidden=true; CP.setAttribute('role','listbox'); document.body.appendChild(CP); var CPs=null;
-function cerrarPop(){ if(!CP.hidden){ CP.hidden=true; CPs=null; } }
-function abrirPop(btn,k,g){ var r=filaDe(k); if(!r)return; var pend=r[g].filter(function(x){return !hecha(x);}); if(!pend.length){ abrirSuerte(k,g); return; }
-  var act=pend.filter(function(x){return x.asig;}).map(function(x){return x.asig.emp;});
-  CPs={k:k,g:g}; CP.innerHTML='<div class="cpop-t">'+esc(r.ste)+' · '+GRP_N[g]+'<small>'+ha(pend.reduce(function(s,x){return s+x.pend;},0))+' ha por hacer'+(pend.length>1?' en '+pend.length+' partes':'')+'</small></div>'+
-    contratistas().map(function(c){ return '<button role="option" data-cp="'+esc(c)+'" aria-selected="'+(act.indexOf(c)>=0)+'">'+esc(empL(c))+(act.indexOf(c)>=0?' <span>✓</span>':'')+'</button>'; }).join('')+
-    '<button class="cpop-v" data-cp-ver="1">Ver la labor completa…</button>';
-  CP.hidden=false; var b=btn.getBoundingClientRect(), w=CP.offsetWidth, h=CP.offsetHeight, vw=innerWidth, vh=innerHeight;
-  var left=Math.max(8,Math.min(b.left,vw-w-8)), top=b.bottom+6; if(top+h>vh-8)top=Math.max(8,b.top-h-6);
-  CP.style.left=left+'px'; CP.style.top=top+'px'; var sel=CP.querySelector('[aria-selected="true"]')||CP.querySelector('[data-cp]'); if(sel&&matchMedia('(hover:hover)').matches)sel.focus({preventScroll:true}); }
+function cerrarPop(){ if(!CP.hidden){ CP.hidden=true; CPs=null; } if(CPd&&CPd.gh){ CPd.gh.remove(); } }
 function asignarGrupo(k,g,emp){ var r=filaDe(k); if(!r)return; var pend=r[g].filter(function(x){return !hecha(x);}); if(!pend.length)return;
   var t=pend.filter(function(x){return !x.asig;}); if(!t.length)t=[pend[0]];
   var u=me().nombre; t.forEach(function(x){ x.asig={emp:emp,impl:(x.asig&&x.asig.impl)||x.det||'',fecha:HOY,por:u}; });
   save(['items']); refreshPend(); toast(GRP_N[g]+' de '+r.ste+': '+empL(emp)+'.'); }
-CP.addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b||!CPs)return; var s0=CPs; cerrarPop();
-  if(b.hasAttribute('data-cp-ver')){ abrirSuerte(s0.k,s0.g); return; }
-  asignarGrupo(s0.k,s0.g,b.getAttribute('data-cp')); });
+function abrirPop(btn,k,g){ var r=filaDe(k); if(!r)return; var pend=r[g].filter(function(x){return !hecha(x);}); if(!pend.length){ abrirSuerte(k,g); return; }
+  CPs={k:k,g:g,src:null,btn:btn}; pintarPop(); CP.hidden=false; ubicarPop();
+  var sel=CP.querySelector('[aria-selected="true"]')||CP.querySelector('[data-cp]'); if(sel&&matchMedia('(hover:hover)').matches)sel.focus({preventScroll:true}); }
+function ubicarPop(){ var b=CPs.btn.getBoundingClientRect(), w=CP.offsetWidth, h=CP.offsetHeight, vw=innerWidth, vh=innerHeight;
+  var left=Math.max(8,Math.min(b.left,vw-w-8)), top=b.bottom+6; if(top+h>vh-8)top=Math.max(8,b.top-h-6);
+  CP.style.left=left+'px'; CP.style.top=top+'px'; }
+/* Hectáreas por hacer de cada contratista asignado en esa labor */
+function haPorEmp(r,g){ var m={}; r[g].forEach(function(x){ if(!hecha(x)&&x.asig)m[x.asig.emp]=(m[x.asig.emp]||0)+x.pend; }); return m; }
+function pintarPop(){ var r=filaDe(CPs.k); if(!r){ cerrarPop(); return; } var g=CPs.g, pend=r[g].filter(function(x){return !hecha(x);}), m=haPorEmp(r,g), n=Object.keys(m).length, src=CPs.src;
+  CP.innerHTML='<div class="cpop-t">'+esc(r.ste)+' · '+GRP_N[g]+'<small>'+ha(pend.reduce(function(s,x){return s+x.pend;},0))+' ha por hacer'+(pend.length>1?' en '+pend.length+' partes':'')+'</small>'+
+      (src?'<em class="cpop-h on">Toque o suelte en el nuevo contratista para <b>'+esc(empL(src))+'</b> ('+ha(m[src]||0)+' ha)</em>':(n?'<em class="cpop-h">Arrastre un contratista con ✓ hasta otro para cambiarlo, o tóquelo y luego toque el nuevo.</em>':''))+'</div>'+
+    contratistas().map(function(c){ var a=m[c]!=null;
+      return '<button role="option" data-cp="'+esc(c)+'" aria-selected="'+a+'"'+(a?' data-asig="1" class="arr'+(src===c?' src':'')+'"':'')+'>'+(a?'<i class="grip" aria-hidden="true">⠿</i>':'')+'<span class="nm">'+esc(empL(c))+'</span>'+(a?'<span class="hx">'+ha(m[c])+' ha ✓</span>':'')+'</button>'; }).join('')+
+    (src?'<button class="cpop-v" data-cp-cancel="1">Cancelar el cambio</button>':'<button class="cpop-v" data-cp-ver="1">Ver la labor completa…</button>'); }
+/* Pasa a otro contratista todas las partes por hacer de un contratista (arrastrar o tocar) */
+function moverEmp(k,g,de,a){ var r=filaDe(k); if(!r||de===a)return; var u=me().nombre, n=0;
+  r[g].forEach(function(x){ if(!hecha(x)&&x.asig&&x.asig.emp===de){ x.asig=Object.assign({},x.asig,{emp:a,fecha:HOY,por:u}); n++; } });
+  if(!n)return; save(['items']); refreshPend(); toast(GRP_N[g]+' de '+r.ste+': '+empL(de)+' → '+empL(a)+'.'); }
+CP.addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b||!CPs)return;
+  if(CPd&&CPd.suelto){ CPd=null; return; }
+  if(b.hasAttribute('data-cp-cancel')){ CPs.src=null; pintarPop(); return; }
+  if(b.hasAttribute('data-cp-ver')){ var s1=CPs; cerrarPop(); abrirSuerte(s1.k,s1.g); return; }
+  var c=b.getAttribute('data-cp'); if(!c)return;
+  if(CPs.src){ var s2=CPs; cerrarPop(); if(s2.src===c)return; moverEmp(s2.k,s2.g,s2.src,c); return; }
+  if(b.hasAttribute('data-asig')){ CPs.src=c; pintarPop(); ubicarPop(); return; }
+  var s0=CPs; cerrarPop(); var rr=filaDe(s0.k), mm=rr?haPorEmp(rr,s0.g):{}, ks=Object.keys(mm);
+  if(ks.length===1&&!rr[s0.g].some(function(x){return !hecha(x)&&!x.asig;})){ moverEmp(s0.k,s0.g,ks[0],c); return; }
+  asignarGrupo(s0.k,s0.g,c); });
+/* Arrastrar con mouse o con el dedo (pointer events) */
+var CPd=null;
+CP.addEventListener('pointerdown',function(ev){ var b=ev.target.closest('button[data-asig]'); if(!b||!CPs||ev.button>0)return;
+  CPd={emp:b.getAttribute('data-cp'),x:ev.clientX,y:ev.clientY,id:ev.pointerId,b:b,mov:false,gh:null,sobre:null,suelto:false}; });
+document.addEventListener('pointermove',function(ev){ if(!CPd||ev.pointerId!==CPd.id)return;
+  if(!CPd.mov){ if(Math.abs(ev.clientX-CPd.x)+Math.abs(ev.clientY-CPd.y)<7)return; CPd.mov=true; CPd.b.classList.add('src');
+    var gh=document.createElement('div'); gh.className='cpop-ghost'; gh.textContent=empL(CPd.emp); document.body.appendChild(gh); CPd.gh=gh; try{ CPd.b.setPointerCapture(ev.pointerId); }catch(e){} }
+  ev.preventDefault(); CPd.gh.style.left=(ev.clientX+12)+'px'; CPd.gh.style.top=(ev.clientY-14)+'px';
+  var el=document.elementFromPoint(ev.clientX,ev.clientY), t=el&&el.closest?el.closest('.cpop button[data-cp]'):null; if(t&&t.getAttribute('data-cp')===CPd.emp)t=null;
+  if(CPd.sobre&&CPd.sobre!==t)CPd.sobre.classList.remove('drop'); if(t)t.classList.add('drop'); CPd.sobre=t; },{passive:false});
+function finDrag(ev){ if(!CPd||ev.pointerId!==CPd.id)return; var d=CPd;
+  if(!d.mov){ CPd=null; return; }
+  if(d.gh)d.gh.remove(); d.b.classList.remove('src'); if(d.sobre)d.sobre.classList.remove('drop'); d.suelto=true; CPd=d;
+  setTimeout(function(){ if(CPd===d)CPd=null; },400);
+  if(ev.type==='pointerup'&&d.sobre&&CPs){ var s=CPs, a=d.sobre.getAttribute('data-cp'); cerrarPop(); moverEmp(s.k,s.g,d.emp,a); } }
+document.addEventListener('pointerup',finDrag); document.addEventListener('pointercancel',finDrag);
 CP.addEventListener('keydown',function(ev){ var l=[].slice.call(CP.querySelectorAll('button')), i=l.indexOf(document.activeElement);
   if(ev.key==='ArrowDown'){ ev.preventDefault(); (l[i+1]||l[0]).focus(); } else if(ev.key==='ArrowUp'){ ev.preventDefault(); (l[i-1]||l[l.length-1]).focus(); } else if(ev.key==='Escape')cerrarPop(); });
 document.addEventListener('mousedown',function(ev){ if(!CP.hidden&&!CP.contains(ev.target)&&!ev.target.closest('.stb,.cgb'))cerrarPop(); });
