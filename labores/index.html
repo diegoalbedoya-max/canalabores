@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <meta charset="utf-8">
 <title>Labores CAVI · Zona Norte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -347,6 +347,47 @@ body{padding:0}
 .appbar{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 @media (min-width:681px){.phone{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 .solo{background:var(--brand-soft);color:var(--brand);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700}
+/* Encabezado de la familia de apps CAVI (mismo de Suelos / Madurantes) */
+:root{--dhead:#16324A;--dhead-ink:#FFFFFF}
+.lhead{flex:none;background:var(--dhead);color:var(--dhead-ink);padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px))}
+.lhead-1{display:flex;align-items:center;gap:8px;min-height:52px;padding-bottom:8px}
+.lhead h1{font-family:var(--f-head);font-weight:700;font-size:24px;margin:0;line-height:1.05;flex:1;min-width:0}
+.lhead h1 small{display:block;font:13px var(--f-body);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lhead h1 small:empty{display:none}
+.lhead .t-d{display:none}
+.lhead .iconbtn{width:44px;height:44px}
+.tb{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;flex:none}
+.tb:hover{background:rgba(255,255,255,.1)}
+.ltabs{display:none}
+@media (max-width:520px){.lhead .tb .tx{display:none}.lhead .tb{padding:0 10px}.lhead h1{font-size:22px}}
+/* Computador y tableta horizontal: ancho completo, pestañas arriba, sin barra inferior */
+@media (min-width:900px){
+  .phone{max-width:none;border:0!important}
+  .lhead{padding-left:max(16px,calc((100% - 1240px)/2));padding-right:max(16px,calc((100% - 1240px)/2))}
+  .lhead .t-m{display:none}.lhead .t-d{display:inline}
+  .lhead h1{font-size:26px}
+  .lhead-1{padding-bottom:0;min-height:56px}
+  .ltabs{display:flex;gap:2px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
+  .ltabs button{border:0;background:transparent;color:inherit;opacity:.78;font:700 15px var(--f-body);padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px;white-space:nowrap}
+  .ltabs button:hover{opacity:1}
+  .ltabs button[aria-selected="true"]{background:var(--bg);color:var(--ink);opacity:1}
+  .bottomnav{display:none}
+  .content{padding:22px max(16px,calc((100% - 1240px)/2)) 48px;gap:16px}
+  .content.narrow{padding-left:max(16px,calc((100% - 820px)/2));padding-right:max(16px,calc((100% - 820px)/2))}
+  .actionbar{padding-left:max(16px,calc((100% - 820px)/2));padding-right:max(16px,calc((100% - 820px)/2))}
+  .hello b{font-size:30px}
+  .light3{gap:14px}
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .tile:hover{border-color:var(--brand)}
+  .tile.big{justify-content:flex-start}
+  .tile[data-go="salir"]{display:none}
+  .lhead .iconbtn.entab{display:none}
+  .kpi.chart svg{max-width:620px;width:100%;margin:0 auto;display:block}
+  #pendList{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px}
+  .choice{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .mapwrap{min-height:calc(100vh - 230px)}
+  .chips{flex-wrap:wrap;overflow:visible}
+}
 .rb input:disabled{opacity:1;background:transparent;border-color:transparent;color:inherit}
 </style>
 
@@ -544,8 +585,16 @@ function shell(title, inner, opts){
   var pill = enLinea() ? '<button class="syncpill'+(sinTab?' off':'')+'" data-act="sync" aria-label="Estado de envío">'+ic('sync',18)+(sinTab?'Sin base':(er==='sincronizando'?'Enviando…':(q?q+' por enviar':'Al día')))+'</button>'
                       : '<button class="syncpill off" data-act="sync" aria-label="Sin señal">'+ic('nube_off',18)+'Sin señal'+(q?' · '+q:'')+'</button>';
   var backBtn = opts.back ? '<button class="iconbtn" data-act="back" aria-label="Volver">'+ic('atras',28,2.4)+'</button>' : '';
-  var h = '<div class="appbar">'+backBtn+'<h2>'+title+'</h2>'+pill+'</div>'+
-    '<div class="content">'+inner+'</div>';
+  /* Encabezado igual al de las demás apps (Suelos, Madurantes…): título, usuario, estado, Salir y pestañas en computador */
+  var cur={pluvios:'lluvia',registro:'',hecho:''}[V.screen]; if(cur===undefined)cur=V.screen;
+  var etq=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'';
+  var TABS=[['inicio','Inicio'],['pendientes','Pendientes'],['lluvia','Lluvia'],['mapa','Mapa'],['tablero','Tablero'],['programar','Programación'],['reglas','Reglas'],['sync','Envíos']];
+  var ANG={registro:1,hecho:1,lluvia:1,pluvios:1,sync:1,reglas:1,programar:1,tablero:1};
+  if(backBtn&&TABS.some(function(t){ return t[0]===V.screen; }))backBtn=backBtn.replace('class="iconbtn"','class="iconbtn entab"');
+  var h = '<header class="lhead"><div class="lhead-1">'+backBtn+'<h1><span class="t-m">'+title+'</span><span class="t-d">Labores de campo</span><small>'+esc(etq)+'</small></h1>'+pill+
+      '<button class="tb" data-go="salir" title="Volver al menú de aplicaciones">'+ic('salir',20)+'<span class="tx">Salir</span></button></div>'+
+      '<nav class="ltabs" aria-label="Secciones">'+TABS.map(function(t){ return '<button data-go="'+t[0]+'" aria-selected="'+(cur===t[0])+'">'+t[1]+'</button>'; }).join('')+'</nav></header>'+
+    '<div class="content'+(ANG[V.screen]?' narrow':'')+'">'+inner+'</div>';
   if(opts.action) h += '<div class="actionbar">'+opts.action+'</div>';
   else if(!opts.nonav) h += nav();
   if(V.toast) h += '<div class="toast" role="status">'+ic('check',22,2.6)+esc(V.toast)+'</div>';
