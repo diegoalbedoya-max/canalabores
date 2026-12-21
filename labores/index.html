@@ -731,7 +731,7 @@ function migrarItems(){
 function desdeNube(){ var E=NB.estado(), d=(E&&E.docs)||{}, f=fresh();
   DOCS.forEach(function(k){ S[k]=d[k]!=null?d[k]:f[k]; });
   if(!S.lluvia||Array.isArray(S.lluvia))S.lluvia={}; PLUVIOS.forEach(function(p){ if(!S.lluvia[p]||typeof S.lluvia[p]!=='object')S.lluvia[p]={}; });
-  if(!S.meta||S.meta.itemsVer!==ITEMS_VER){ migrarItems(); if(d.items!=null&&puedeEditar()&&E&&!E.sinTabla)save(['items','eventos','meta']); }
+  if(d.items!=null&&(!d.meta||d.meta.itemsVer!==ITEMS_VER)){ migrarItems(); if(d.items!=null&&puedeEditar()&&E&&!E.sinTabla)save(['items','eventos','meta']); }
   return d; }
 /* Guarda en la base (y en el equipo). Solo quien puede editar. */
 function save(keys){ if(!puedeEditar())return; var o={}; (keys||DOCS).forEach(function(k){ o[k]=S[k]; }); NB.guardar(o); }
