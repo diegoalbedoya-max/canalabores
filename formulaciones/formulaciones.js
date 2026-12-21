@@ -9,6 +9,7 @@ var MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','di
 var MESESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 var DIAS=['dom','lun','mar','mié','jue','vie','sáb'], DIASL=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 var TIPOS={herbicida:{t:'Herbicida',pl:'Herbicidas',ayuda:'Mezcla para controlar malezas',col:'#0B5E8A',claro:'#E3F1FA'},
+  bioestimulacion:{t:'Bioestimulación',pl:'Fórmulas de bioestimulación',ayuda:'Bioestimulantes para la caña, usualmente con dron',col:'#6A3D9A',claro:'#F1E9F9'},
   abono:{t:'Abono',pl:'Abonos',ayuda:'Bultos por hectárea',col:'#8A5A00',claro:'#FDF0D0'},
   siembra:{t:'Siembra',pl:'Siembra',ayuda:'Paquetes de semilla',col:'#13692A',claro:'#E3F4E6'}};
 var KU='canalabores-formulaciones-ui', KB='canalabores-formulaciones-borrador';
@@ -40,6 +41,7 @@ function I(n,c){ var P={
   mas2:'<path d="M12 5v14M5 12h14"/>', reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>', alerta:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
   compartir:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   herbicida:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M12 17c0-3 2-5 4-6"/>', abono:'<path d="M6 7l2-3h8l2 3v13H6z"/><path d="M6 7h12M10 12h4"/>',
+  bioestimulacion:'<path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15z"/><path d="M4 21c3-6 7-9 11-11"/>',
   siembra:'<path d="M12 21V8M12 8c0-3 2-5 5-5 0 3-2 5-5 5zM12 12c0-3-2-5-5-5 0 3 2 5 5 5z"/>', agua:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   ok:'<path d="M5 12l5 5L20 7"/>', persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>', atras:'<path d="M15 6l-6 6 6 6"/>', sig:'<path d="M9 6l6 6-6 6"/>'
   }; return '<svg class="i'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[n]||'')+'</svg>'; }
@@ -53,6 +55,18 @@ function fijarFondo(){ var hay=!!document.querySelector('.velo')||!!(edEl&&!edEl
   if(hay&&FONDO_Y===null){ FONDO_Y=window.scrollY||0; b.style.position='fixed'; b.style.top=(-FONDO_Y)+'px'; b.style.left='0'; b.style.right='0'; b.style.overflow='hidden'; }
   else if(!hay&&FONDO_Y!==null){ var y=FONDO_Y; FONDO_Y=null; b.style.position=b.style.top=b.style.left=b.style.right=b.style.overflow=''; window.scrollTo(0,y); } }
 new MutationObserver(fijarFondo).observe(document.body,{childList:true});
+/* Bioestimulación (21-dic-2026): igual que herbicida (método, agua, acondicionador, dosis por ha) pero sin pre/posemergencia */
+function esMezcla(t){ return t==='herbicida'||t==='bioestimulacion'; }
+/* Formas de aplicación con botón propio. Bioestimulación: solo dron (20, 30 o 40 L), sin bomba de espalda */
+function formas(t){ var dr=function(a){ return ['dron',a,'Dron',a+' L de agua por ha']; }; return t==='bioestimulacion'?[dr(20),dr(30),dr(40)]:[['manual',200,'Manual · bomba de espalda','200 L de agua por ha'],dr(30),dr(40)]; }
+function esForma(t,m,a){ return formas(t).some(function(x){ return x[0]===m&&x[1]===M.num(a); }); }
+function metodosDe(t,m){ return [['manual','Manual'],['dron','Dron'],['tractor','Tractor']].filter(function(x){ return t!=='bioestimulacion'||x[0]!=='manual'||m==='manual'; }); }
+function otroTxt(t){ return t==='bioestimulacion'?'Dron o tractor con otro volumen de agua':'Manual, dron o tractor con otro volumen de agua'; }
+/* Tabla del acondicionador para mostrar; en bioestimulación por regla de tres desde 30 L → 51 cc (20 L → 34 cc) */
+function tablaAcond(t){ return (t==='bioestimulacion'?formas(t).map(function(x){ return {agua:x[1],dosis:M.acondPara(CFG,x[1])}; }):CFG.acond).map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(' · '); }
+var LETRA={herbicida:'h',bioestimulacion:'b',abono:'a'};
+/* Producto del catálogo: primero el de la misma categoría; si no está, el de otra */
+function prodCat(t,n){ var k=M.norm(n), l=CFG.productos.filter(function(p){ return p.t===LETRA[t]&&M.norm(p.n)===k; }); return l[0]||M.producto(CFG,n); }
 /* Etapa del herbicida (13-dic-2026): preemergencia o posemergencia; «ambas» solo mientras se formula */
 var ETAPAS={pre:'Preemergencia',pos:'Posemergencia'};
 function etapaDe(r){ return r&&r.tipo==='herbicida'&&r.d&&ETAPAS[r.d.etapa]?r.d.etapa:''; }
@@ -85,7 +99,7 @@ function tecPorSector(){ var o={}, r={}; SU.forEach(function(s){ var t=TR[M.clav
 function secDe(s){ var o=s&&s.k&&SUK[s.k]; return o&&o.sector?M.norm(o.hdaCorta+'|'+o.sector):''; }
 function registros(){ var o=E&&E.reg||{}; return Object.keys(o).map(function(id){ var r=o[id]; return {id:id,tipo:r.tipo,d:r.datos||{},pend:!!r.pend,por:r.por,act:r.act}; }).filter(function(r){ return TIPOS[r.tipo]; }); }
 function regDe(id){ var r=E&&E.reg&&E.reg[id]; return r?{id:id,tipo:r.tipo,d:r.datos||{},pend:!!r.pend,por:r.por,act:r.act}:null; }
-function calc(tipo,d){ return tipo==='herbicida'?M.calcHerbicida(d):tipo==='abono'?M.calcAbono(d,CFG):M.calcSiembra(d,CFG); }
+function calc(tipo,d){ return esMezcla(tipo)?M.calcHerbicida(d):tipo==='abono'?M.calcAbono(d,CFG):M.calcSiembra(d,CFG); }
 /* Siembra: la hacienda sale del OSA por la clave de la suerte, no del texto del Excel (el Excel traía p. ej. «Medialuna» en el lote 603 de Lucerna; 13-dic-2026) */
 function fincaDe(f){ var o=f&&f.k&&SUK[f.k]; return o?o.hdaCorta:(f&&f.finca||''); }
 function suertesDe(tipo,d){ if(tipo==='siembra')return (d.filas||[]).map(function(f){ return {k:f.k,hdaCorta:fincaDe(f),lote:f.suerte,tablon:f.tablon,area:f.area,variedad:f.variedad}; }); return d.suertes||[]; }
@@ -97,7 +111,7 @@ function aplTxt(d){ return (d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tract
 function ultAjuste(d){ return d&&d.ajustes&&d.ajustes.length?d.ajustes[d.ajustes.length-1]:null; }
 function vacio(v){ return v==null||v===''||isNaN(M.num(v)); }
 function difAjuste(tipo,a,b){ var o=[], N=function(p){ return M.norm(String(p.n||'').trim()); }, V=function(v){ return vacio(v)?'—':nfx(v); };
-  if(tipo==='herbicida'&&(a.metodo!==b.metodo||M.num(a.agua)!==M.num(b.agua)))o.push(aplTxt(a)+' → '+aplTxt(b));
+  if(esMezcla(tipo)&&(a.metodo!==b.metodo||M.num(a.agua)!==M.num(b.agua)))o.push(aplTxt(a)+' → '+aplTxt(b));
   if(tipo==='abono'&&!!a.apl2!==!!b.apl2)o.push(b.apl2?'se agregó la 2da Manual':'se quitó la 2da Manual');
   if(tipo!=='siembra'){ var pa={}, pb={}, orden=[];
     (a.productos||[]).forEach(function(p){ if(String(p.n||'').trim())pa[N(p)]=p; });
@@ -106,7 +120,7 @@ function difAjuste(tipo,a,b){ var o=[], N=function(p){ return M.norm(String(p.n|
     orden.forEach(function(k){ var x=pb[k], y=pa[k], u=tipo==='abono'?' bultos/ha':' '+(x.u||'')+'/ha';
       if(!y){ o.push('nuevo: '+x.n+' '+cmp.filter(function(c){ return !vacio(x[c[0]]); }).map(function(c){ return c[1]+V(x[c[0]]); }).join(' · ')+u); return; }
       var ch=cmp.filter(function(c){ return vacio(x[c[0]])!==vacio(y[c[0]])||(!vacio(x[c[0]])&&M.num(x[c[0]])!==M.num(y[c[0]])); }).map(function(c){ return c[1]+V(y[c[0]])+' → '+V(x[c[0]]); });
-      if(tipo==='herbicida'&&(x.u||'')!==(y.u||''))ch.push((y.u||'—')+' → '+(x.u||'—'));
+      if(esMezcla(tipo)&&(x.u||'')!==(y.u||''))ch.push((y.u||'—')+' → '+(x.u||'—'));
       if(ch.length)o.push(x.n+' '+ch.join(' · ')+u); });
     Object.keys(pa).forEach(function(k){ if(!pb[k])o.push('se quitó '+pa[k].n); });
     var ks=function(d){ return (d.suertes||[]).map(function(x){ return x.k+'='+M.num(x.area); }).sort().join(); };
@@ -122,23 +136,23 @@ function ajusteListo(id,r,dif){ var v=velo('<div style="text-align:center;displa
     '<button class="btn pri ancho" data-s="img">'+I('compartir')+' Compartir o descargar</button><button class="btn ancho" data-s="ok">Listo</button></div>','centro');
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-s]'); if(!b)return; v.remove(); if(b.getAttribute('data-s')==='img')menuEnviar([id]); }); }
 /* Cambio rápido del método/agua de un herbicida guardado: el acondicionador se recalcula con la tabla */
-function cambiarAplic(id){ var r=regDe(id); if(!r||r.tipo!=='herbicida')return; var d0=r.d, sel={m:d0.metodo||'manual',a:M.num(d0.agua)}, MAN={}, otro=false;
+function cambiarAplic(id){ var r=regDe(id); if(!r||!esMezcla(r.tipo))return; var d0=r.d, sel={m:d0.metodo||'manual',a:M.num(d0.agua)}, MAN={}, otro=false;
   var nuevoD=function(){ var d=clon(d0), igual=sel.m===d0.metodo&&sel.a===M.num(d0.agua), sug=M.acondPara(CFG,sel.a); d.metodo=sel.m; d.agua=sel.a;
     (d.productos||[]).forEach(function(p){ if(!p.acond)return; var k=M.norm(p.n); if(MAN[k]!=null)p.dosis=MAN[k]; else if(!igual&&sug!=null){ p.dosis=sug; p.sug=sug; } }); return d; };
-  var v=velo('','ancha'), pintar=function(){ var d=nuevoD(), c0=calc('herbicida',d0), c=calc('herbicida',d), esOtro=otro||!((sel.m==='manual'&&sel.a===200)||(sel.m==='dron'&&(sel.a===30||sel.a===40)));
+  var v=velo('','ancha'), pintar=function(){ var d=nuevoD(), c0=calc('herbicida',d0), c=calc('herbicida',d), esOtro=otro||!esForma(r.tipo,sel.m,sel.a);
     var op=function(m,a,tit,sub){ var on=!esOtro&&sel.m===m&&sel.a===a; return '<button class="op" data-am="'+m+'" data-aa="'+a+'" aria-pressed="'+on+'"><b>'+tit+'</b><small>'+sub+'</small></button>'; };
     var h=cab('Cambiar aplicación',esc(nombreDe(r))+' · formulada el '+esc(fdc(d0.fecha)))+
       '<div class="caja-t">'+I('agua','s')+' Ahora: '+esc(aplTxt(d0))+' de agua por ha</div><h3>¿Cómo se va a aplicar?</h3><div class="ops">'+
-      op('manual',200,'Manual · bomba de espalda','200 L de agua por ha')+op('dron',30,'Dron','30 L de agua por ha')+op('dron',40,'Dron','40 L de agua por ha')+
-      '<button class="op" data-am="otro" aria-pressed="'+esOtro+'"><b>Otro volumen</b><small>Manual, dron o tractor con otro volumen</small></button></div>';
-    if(esOtro)h+='<div class="fila-b"><div class="seg" role="group" aria-label="Método">'+[['manual','Manual'],['dron','Dron'],['tractor','Tractor']].map(function(m){ return '<button data-am2="'+m[0]+'" aria-pressed="'+(sel.m===m[0])+'">'+m[1]+'</button>'; }).join('')+'</div>'+
+      formas(r.tipo).map(function(x){ return op(x[0],x[1],x[2],x[3]); }).join('')+
+      '<button class="op" data-am="otro" aria-pressed="'+esOtro+'"><b>Otro volumen</b><small>'+otroTxt(r.tipo)+'</small></button></div>';
+    if(esOtro)h+='<div class="fila-b"><div class="seg" role="group" aria-label="Método">'+metodosDe(r.tipo,sel.m).map(function(m){ return '<button data-am2="'+m[0]+'" aria-pressed="'+(sel.m===m[0])+'">'+m[1]+'</button>'; }).join('')+'</div>'+
       '<label class="fl" style="flex:0 0 200px"><span>Litros de agua por ha</span><input class="in num" id="ca-agua" inputmode="decimal" value="'+esc(isNaN(sel.a)?'':sel.a)+'"></label></div>';
     var ac=c.productos.filter(function(p){ return p.acond; }), ac0={}; c0.productos.forEach(function(p){ if(p.acond)ac0[M.norm(p.n)]=p; });
     h+='<h3>Qué cambia</h3><div class="cambios">'+ac.map(function(p){ var k=M.norm(p.n), q=ac0[k]||{}; return '<div class="cb"><div><b>'+esc(p.n)+'</b> <small class="ayuda">(acondicionador)</small></div>'+
         '<div class="cb-f"><span class="ayuda">Antes</span><span>'+nfx(q.dosis)+' '+esc(p.u)+'/ha</span><span class="ayuda">total '+esc(totU(q.total,p.u))+'</span></div>'+
         '<div class="cb-f"><span class="ayuda">Ahora</span><label class="cb-in"><input class="in num" data-ac="'+esc(k)+'" inputmode="decimal" value="'+esc(p.dosis==null?'':p.dosis)+'" aria-label="Dosis por ha de '+esc(p.n)+'"> '+esc(p.u)+'/ha</label><b class="tot">total '+esc(totU(p.total,p.u))+'</b></div></div>'; }).join('')+
       '<div class="cb"><div><b>Agua</b></div><div class="cb-f"><span class="ayuda">Antes</span><span>'+nf(d0.agua,0)+' L/ha</span><span class="ayuda">total '+nf(c0.aguaTotal,0)+' L</span></div><div class="cb-f"><span class="ayuda">Ahora</span><span>'+nf(d.agua,0)+' L/ha</span><b class="tot">total '+nf(c.aguaTotal,0)+' L</b></div></div></div>'+
-      (ac.length?'<p class="ayuda" style="margin:0">El acondicionador se pone con la tabla: '+CFG.acond.map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(' · ')+'. Puede cambiarlo a mano. Los demás productos quedan igual.</p>':'<p class="ayuda" style="margin:0">Esta fórmula no lleva acondicionador de agua; solo cambia el método y el agua. Para agregar productos use «Editar».</p>')+
+      (ac.length?'<p class="ayuda" style="margin:0">El acondicionador se pone con la tabla: '+tablaAcond(r.tipo)+'. Puede cambiarlo a mano. Los demás productos quedan igual.</p>':'<p class="ayuda" style="margin:0">Esta fórmula no lleva acondicionador de agua; solo cambia el método y el agua. Para agregar productos use «Editar».</p>')+
       '<div class="acc"><button class="btn" data-ca="editar">'+I('lapiz')+' Cambiar también dosis o productos</button><button class="btn pri" data-ca="guardar">Guardar cambio</button></div>';
     v.querySelector('.hoja').innerHTML=h; };
   pintar();
@@ -148,13 +162,13 @@ function cambiarAplic(id){ var r=regDe(id); if(!r||r.tipo!=='herbicida')return; 
     var a=b.getAttribute('data-ca');
     if(a==='editar'){ v.remove(); abrirEditor({id:id,d:nuevoD()}); return; }
     if(a==='guardar'){ if(isNaN(sel.a)||sel.a<=0){ toast('Escriba los litros de agua por ha'); return; }
-      var d=nuevoD(), dif=conAjuste(d0,d,'herbicida'); if(!dif.length){ toast('No cambió nada: escoja otra forma de aplicación'); return; }
-      d.t=new Date().toISOString(); d.u=quien(); NB.guardarRegistro(id,'herbicida',clon(d)); recalcular(); v.remove(); render(); ajusteListo(id,regDe(id)||{tipo:'herbicida',d:d},dif); } });
+      var d=nuevoD(), dif=conAjuste(d0,d,r.tipo); if(!dif.length){ toast('No cambió nada: escoja otra forma de aplicación'); return; }
+      d.t=new Date().toISOString(); d.u=quien(); NB.guardarRegistro(id,r.tipo,clon(d)); recalcular(); v.remove(); render(); ajusteListo(id,regDe(id)||{tipo:r.tipo,d:d},dif); } });
   v.addEventListener('change',function(ev){ var x=ev.target;
     if(x.id==='ca-agua'){ sel.a=M.num(x.value); MAN={}; pintar(); return; }
     if(x.hasAttribute('data-ac')){ var n=M.num(x.value); MAN[x.getAttribute('data-ac')]=isNaN(n)?null:n; pintar(); } }); }
 function comoTxt(r){ var d=r.d;
-  if(r.tipo==='herbicida')return (etapaDe(r)?ETAPAS[etapaDe(r)]+' · ':'')+(d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' · '+nf(d.agua,0)+' L de agua por ha';
+  if(esMezcla(r.tipo))return (etapaDe(r)?ETAPAS[etapaDe(r)]+' · ':'')+(d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' · '+nf(d.agua,0)+' L de agua por ha';
   if(r.tipo==='abono')return '1ra Mecánica'+(d.apl2?' · 2da Manual':'');
   var f=d.filas||[], s={}, b={}; f.forEach(function(x){ s[x.surco]=1; b[x.bandereo]=1; }); var ks=Object.keys(s), kb=Object.keys(b);
   return (ks.length===1?'Surco '+nf(+ks[0],2)+' m':'Surco varía')+' · '+(kb.length===1?'bandereo '+nf(+kb[0],0)+' m':'bandereo varía'); }
@@ -185,7 +199,7 @@ function tecHTML(r){ var l=tecsDe(r); return l.map(function(t){ return t===SINTE
 function filtrados(){
   var q=M.norm(U.q), l=registros();
   if(U.tab!=='todas')l=l.filter(function(r){ return r.tipo===U.tab; });
-  if(U.etapa&&U.tab!=='abono'&&U.tab!=='siembra')l=l.filter(function(r){ return r.tipo==='herbicida'&&(U.etapa==='sin'?!etapaDe(r):etapaDe(r)===U.etapa); });
+  if(U.etapa&&(U.tab==='todas'||U.tab==='herbicida'))l=l.filter(function(r){ return r.tipo==='herbicida'&&(U.etapa==='sin'?!etapaDe(r):etapaDe(r)===U.etapa); });
   if(U.tec)l=l.filter(function(r){ return tecsDe(r).indexOf(U.tec)>=0; }).map(function(r){ return partir(r,U.tec); });
   if(q)l=l.filter(function(r){ var d=r.d, t=[nombreDe(r),d.nota,d.formulo].concat(lotesTxt(r.tipo,d)).concat(suertesDe(r.tipo,d).map(function(s){ return [s.hdaCorta,s.suerte,s.variedad].join(' '); }))
     .concat((d.productos||[]).map(function(p){ return p.n; })).concat(d.trat?[d.trat.n]:[]).join(' '); return M.norm(t).indexOf(q)>=0; });
@@ -205,9 +219,9 @@ function parche(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.call(
   if(ancla!==keep)parche(ancla,bc[ib],keep); }
 function render(){
   if(!ABIERTO)return;
-  var ed=puede(), who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', todos=registros().filter(function(r){ return !U.tec||tecsDe(r).indexOf(U.tec)>=0; }), l=filtrados(), cuentas={todas:todos.length,herbicida:0,abono:0,siembra:0};
+  var ed=puede(), who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', todos=registros().filter(function(r){ return !U.tec||tecsDe(r).indexOf(U.tec)>=0; }), l=filtrados(), cuentas={todas:todos.length,herbicida:0,bioestimulacion:0,abono:0,siembra:0};
   todos.forEach(function(r){ cuentas[r.tipo]++; });
-  var h='<header class="top"><h1>🧪 Formulaciones<small><span class="solo-c">Herbicidas, abonos y semilla · </span>Zona Norte<span class="solo-c">'+(E&&E.osa&&E.osa.fecha?' · OSA '+esc(fdc(M.isoDe(E.osa.fecha))):'')+(who?' · '+esc(who):'')+'</span> · <button class="red" data-a="red" id="red"></button></small></h1>'+
+  var h='<header class="top"><h1>🧪 Formulaciones<small><span class="solo-c">Herbicidas, bioestimulación, abonos y semilla · </span>Zona Norte<span class="solo-c">'+(E&&E.osa&&E.osa.fecha?' · OSA '+esc(fdc(M.isoDe(E.osa.fecha))):'')+(who?' · '+esc(who):'')+'</span> · <button class="red" data-a="red" id="red"></button></small></h1>'+
     (ed?'<button class="hb pri solo-desk" data-a="nueva">＋ Nueva</button>':'')+
     '<button class="hb solo-desk" data-a="portec" title="Imagen o PDF con las fórmulas de un técnico">👷 Por técnico</button>'+
     '<button class="hb solo-desk" data-a="descargar" title="Elegir fórmulas para la imagen o el PDF">⬇ Descargar</button>'+
@@ -219,7 +233,7 @@ function render(){
   var bor=leer(KB,null); if(ed&&bor&&bor.d)h+='<div class="banda">'+I('lapiz')+'<span style="flex:1">Tiene un borrador de '+esc(TIPOS[bor.tipo]?TIPOS[bor.tipo].t.toLowerCase():'fórmula')+(bor.d.nombre?' «'+esc(bor.d.nombre)+'»':'')+'.</span><button class="btn sec" data-a="borrador">Continuar</button><button class="lnk" data-a="sinborrador">Descartar</button></div>';
   h+='<main class="wrap">';
   if(SEL)h+='<div class="banda" style="margin:0 0 12px;background:var(--verde-claro);border-color:var(--verde)"><b style="flex:1">'+SEL.length+(SEL.length===1?' elegida':' elegidas')+' para el reporte · toque las tarjetas</b><button class="btn" data-a="selno">Cancelar</button><button class="btn" data-a="selpdf"'+(SEL.length?'':' disabled')+'>'+I('pdf')+' PDF</button><button class="btn pri" data-a="selimg"'+(SEL.length?'':' disabled')+'>'+I('img')+' Imagen</button></div>';
-  h+='<div class="tabs" role="group" aria-label="Tipo">'+[['todas','Todas'],['herbicida','Herbicidas'],['abono','Abonos'],['siembra','Siembra']].map(function(t){
+  h+='<div class="tabs" role="group" aria-label="Tipo">'+[['todas','Todas'],['herbicida','Herbicidas'],['bioestimulacion','Bioestimulación'],['abono','Abonos'],['siembra','Siembra']].map(function(t){
     return '<button class="'+(t[0]!=='todas'?'tipo-'+t[0]:'')+'" data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+(t[0]!=='todas'?I(t[0]):'')+t[1]+' <span>'+cuentas[t[0]]+'</span></button>'; }).join('')+'</div>';
   h+='<div class="busca"><label class="campo-q">'+I('lupa')+'<input id="f-q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar por suerte, hacienda, fórmula o producto" value="'+esc(U.q)+'" aria-label="Buscar">'+(U.q?'<button data-a="qno" aria-label="Borrar búsqueda">'+I('cerrar','s')+'</button>':'')+'</label>'+
     '<select class="sel" id="f-orden" aria-label="Ordenar"><option value="recientes"'+(U.orden==='recientes'?' selected':'')+'>Más recientes</option><option value="antiguas"'+(U.orden==='antiguas'?' selected':'')+'>Más antiguas</option><option value="nombre"'+(U.orden==='nombre'?' selected':'')+'>Por nombre</option></select>'+selTecHTML()+(U.tab==='todas'||U.tab==='herbicida'?'<select class="sel" id="f-etapa" aria-label="Pre o posemergencia"><option value="">Pre y posemergencia</option><option value="pre"'+(U.etapa==='pre'?' selected':'')+'>Solo preemergencia</option><option value="pos"'+(U.etapa==='pos'?' selected':'')+'>Solo posemergencia</option><option value="sin"'+(U.etapa==='sin'?' selected':'')+'>Herbicida sin indicar</option></select>':'')+'</div>';
@@ -246,7 +260,7 @@ function tarjeta(r){ var c=calc(r.tipo,r.d), ed=puede(), sel=SEL&&SEL.indexOf(r.
     (SEL?'<input type="checkbox" class="ck-rc" tabindex="-1" aria-label="Elegir para el reporte"'+(sel?' checked':'')+'>':'')+
     '<div class="fecha-f">'+I('cal')+'<div class="tx"><small>Formulada'+(ultAjuste(r.d)?' · <span class="ajus">Ajustada '+esc(fdc(ultAjuste(r.d).f))+'</span>':'')+(r.pend?' · <span class="pend">'+I('reloj','s')+' Por subir</span>':'')+'</small><b>'+esc(fdl(r.d.fecha))+'</b></div>'+(SEL?'':'<span class="chip-t">'+I(r.tipo,'s')+TIPOS[r.tipo].t.toUpperCase()+'</span>')+'</div>'+
     '<h3>'+esc(nombreDe(r))+'</h3>'+
-    '<div class="como">'+I(r.tipo==='herbicida'?'agua':r.tipo,'s')+esc(comoTxt(r))+'</div>'+
+    '<div class="como">'+I(esMezcla(r.tipo)?'agua':r.tipo,'s')+esc(comoTxt(r))+'</div>'+
     '<div class="donde"><b>'+esc(areaTxt(r,c))+'</b><small>'+esc(dondeTxt(r))+'</small></div>'+
     '<div class="que">'+esc(queTxt(r,c))+'</div>'+
     '<div class="tec-rc">'+I('persona','s')+'<span>'+(r.parcial?'Solo '+esc(r.tec)+' · '+r.parcial.n+' de '+r.parcial.de+' suertes':tecHTML(r))+'</span>'+(ed&&!SEL&&tecsDe(r).indexOf(SINTEC)>=0?'<button class="lnk" data-asig="'+esc(r.id)+'">Poner técnico</button>':'')+'</div>'+
@@ -266,7 +280,7 @@ function tablaSuertes(tipo,d){ var s=suertesDe(tipo,d); if(tipo==='siembra')retu
 function detHTML(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], h='';
   h+='<div class="det tipo-'+r.tipo+'"><div class="fecha-f">'+I('cal')+'<div class="tx"><small>Fecha de formulación</small><b>'+esc(fdLarga(d.fecha))+'</b></div><span class="chip-t">'+I(r.tipo,'s')+esc(tipoTit(r).toUpperCase())+'</span></div>'+
     '<p class="nom">'+esc(nombreDe(r))+'</p>'+ajustesHTML(d)+'<div class="caja-t">'+I('persona','s')+' Técnico: '+tecHTML(r)+'</div>';
-  if(r.tipo==='herbicida'){
+  if(esMezcla(r.tipo)){
     h+='<div class="caja-t">'+I('agua','s')+' '+esc(metodoTxt(d))+' · '+nf(d.agua,0)+' L de agua por ha → '+nf(c.aguaTotal,0)+' L para '+nf(c.area,2)+' ha</div>';
     h+='<h3>Suertes</h3>'+tablaSuertes(r.tipo,d);
     h+='<h3>Productos · total a sacar</h3><div class="tw"><table class="t"><thead><tr><th scope="col">Producto</th><th scope="col" class="r">Dosis/ha</th><th scope="col">Unidad</th><th scope="col" class="r">TOTAL A SACAR</th></tr></thead><tbody>'+
@@ -304,7 +318,7 @@ function ajustesHTML(d){ if(!ultAjuste(d))return ''; var l=d.ajustes.slice().rev
     (l.length>1?'<details><summary>Ajustes anteriores ('+(l.length-1)+')</summary>'+l.slice(1).map(function(a){ return '<p><b>'+esc(fdc(a.f))+':</b> '+esc(a.cambios.join('; '))+'</p>'; }).join('')+'</details>':'')+'</div>'; }
 function detalle(id){ var r=regDe(id); if(!r)return; var ed=puede();
   var v=velo(cab(esc(TIPOS[r.tipo].t),'')+detHTML(r)+'<div class="acc acc-det"><button class="btn pri ancho" data-d="enviar">'+I('compartir')+' Compartir o descargar</button>'+
-    (ed&&r.tipo==='herbicida'?'<button class="btn ancho" data-d="aplic">'+I('agua')+' Cambiar aplicación (dron / manual / agua)</button>':'')+(ed?'<button class="btn" data-d="tec">'+I('persona')+' Técnico</button><button class="btn" data-d="copiar" title="Crea una fórmula nueva igual a esta, con fecha de hoy, para cambiar lo que haga falta">'+I('copiar')+' Repetir fórmula</button><button class="btn" data-d="editar">'+I('lapiz')+' Editar</button><button class="btn mal" data-d="borrar">'+I('borrar')+' Borrar</button>':'')+'</div>','ancha');
+    (ed&&esMezcla(r.tipo)?'<button class="btn ancho" data-d="aplic">'+I('agua')+' Cambiar aplicación ('+(r.tipo==='bioestimulacion'?'dron / agua':'dron / manual / agua')+')</button>':'')+(ed?'<button class="btn" data-d="tec">'+I('persona')+' Técnico</button><button class="btn" data-d="copiar" title="Crea una fórmula nueva igual a esta, con fecha de hoy, para cambiar lo que haga falta">'+I('copiar')+' Repetir fórmula</button><button class="btn" data-d="editar">'+I('lapiz')+' Editar</button><button class="btn mal" data-d="borrar">'+I('borrar')+' Borrar</button>':'')+'</div>','ancha');
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-d]'); if(!b)return; var a=b.getAttribute('data-d');
     if(a==='enviar'){ menuEnviar([id]); return; }
     v.remove(); if(a==='aplic'){ cambiarAplic(id); return; } if(a==='tec'){ asignarTec(id); return; } if(a==='copiar')abrirEditor({copiaDe:id}); if(a==='editar')abrirEditor({id:id}); if(a==='borrar')borrar(id); }); }
@@ -317,7 +331,7 @@ function borrar(id){ var r=regDe(id); if(!r)return;
 var ED=null, edEl=null;
 function pasosDe(t){ return t==='siembra'?['Tipo','Suertes','Datos de siembra','Tratamiento','Revisar']:['Tipo','Suertes',t==='abono'?'Aplicaciones':'¿Cómo se aplica?','Productos','Revisar']; }
 function dVacio(t){ var d={fecha:hoyISO(),nombre:'',formulo:quien(),nota:'',suertes:[]};
-  if(t==='herbicida'){ d.metodo='dron'; d.agua=30; d.productos=[]; }
+  if(esMezcla(t)){ d.metodo='dron'; d.agua=30; d.productos=[]; }
   if(t==='abono'){ d.apl2=false; d.productos=[]; }
   if(t==='siembra'){ d.filas=[]; d.volunt=CFG.volunt; d.trat=clon(CFG.trat[0]); }
   return d; }
@@ -342,7 +356,7 @@ function renderEd(){
   h+='<div class="ed-cuerpo'+(t?' tipo-'+t:'')+'"><section class="paso">'+pasoHTML()+'</section>'+(t&&d?'<aside class="resumen card">'+resumenHTML()+'</aside>':'')+'</div>';
   var ult=ED.paso===P.length-1;
   h+='<div class="ed-acc">'+(ED.paso>0?'<button class="btn" data-e="atras">'+I('atras')+' Atrás</button>':'')+(ult?(puede()?'<button class="btn pri" data-e="guardar">'+I('ok')+' Guardar formulación</button>':''):(t?'<button class="btn pri" data-e="sig">Siguiente '+I('sig')+'</button>':''))+'</div>';
-  h+='<datalist id="dl-prod">'+CFG.productos.filter(function(p){ return p.t===(t==='abono'?'a':'h')&&!p.inactivo; }).map(function(p){ return '<option value="'+esc(p.n)+'">'; }).join('')+'<option value="'+OTRO_P+'">'+'</datalist>';
+  h+='<datalist id="dl-prod">'+CFG.productos.filter(function(p){ return (p.t===(LETRA[t]||'h')||(p.acond&&esMezcla(t)))&&!p.inactivo; }).map(function(p){ return '<option value="'+esc(p.n)+'">'; }).join('')+'<option value="'+OTRO_P+'">'+'</datalist>';
   var y=edEl.scrollTop; pintar(edEl,h); edEl.scrollTop=y; guardarBorrador(); }
 /* Al cambiar dosis, bultos o unidad: solo se actualizan totales y resumen, sin redibujar las casillas
    (redibujar todo cerraba el teclado y hacía saltar la pantalla en el celular) */
@@ -358,17 +372,17 @@ function resumenHTML(){ var t=ED.tipo, d=ED.d, c=calc(t,d), h='<h2>Resumen</h2>'
   h+=rr('Formulada',esc(fdc(d.fecha)));
   if(t==='siembra'){ h+=rr('Lotes',(d.filas||[]).length)+rr('Área',nf(c.tot.area,2)+' ha')+rr('Paquetes',nf(c.tot.total,0)); if(c.trat&&!c.trat.falta)h+=rr(esc(c.trat.n),nf(c.trat.total,0,2)+' '+esc(c.trat.u)+(c.trat.mayor?' = '+nf(c.trat.mayor.v,2)+' '+c.trat.mayor.u:'')); return h; }
   h+=rr('Suertes',(d.suertes||[]).length)+rr('Área',nf(c.area,2)+' ha');
-  if(t==='herbicida'){ h+=rr('Agua',(d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' '+nf(d.agua,0)+' L/ha'); c.productos.forEach(function(p){ h+=rr(esc(p.n),esc(totU(p.total,p.u))); }); h+=rr('Agua total',nf(c.aguaTotal,0)+' L'); }
+  if(esMezcla(t)){ h+=rr('Agua',(d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' '+nf(d.agua,0)+' L/ha'); c.productos.forEach(function(p){ h+=rr(esc(p.n),esc(totU(p.total,p.u))); }); h+=rr('Agua total',nf(c.aguaTotal,0)+' L'); }
   else { c.productos.forEach(function(p){ h+=rr(esc(p.n),nf(p.total,0)+' bultos'); }); h+=rr('N · P₂O₅ · K₂O · S (kg/ha)',c.nut.map(function(x){ return nf(x,0); }).join(' · ')); }
   return h; }
 function pasoHTML(){ var t=ED.tipo, d=ED.d, p=ED.paso;
   if(p===0){ var h='<h2>¿Qué va a formular?</h2><div class="ops">'+Object.keys(TIPOS).map(function(k){ return '<button class="op tipo tipo-'+k+'" data-tipo="'+k+'" aria-pressed="'+(t===k)+'"'+(ED.id&&t!==k?' disabled':'')+'><b>'+I(k)+TIPOS[k].t+'</b><small>'+TIPOS[k].ayuda+'</small></button>'; }).join('')+'</div>';
     if(t)h+='<label class="fl"><span>Nombre de la fórmula</span><input class="in" id="e-nombre" value="'+esc(d.nombre)+'" placeholder="'+(t==='siembra'?'Ej.: Siembra Lucerna 607':'Ej.: Fórmula 247, 264 y 265')+'"><span class="ayuda">Si lo deja vacío se pone solo con los lotes: «'+esc(nombreDe({tipo:t,d:Object.assign({},d,{nombre:''})}))+'».</span></label>'+
       '<label class="fl"><span>Formuló</span><input class="in" id="e-formulo" value="'+esc(d.formulo)+'"></label>'+
-      '<label class="fl"><span>Observaciones (opcional)</span><textarea class="in" id="e-nota" placeholder="Ej.: malezas de hoja ancha, altura 20 cm">'+esc(d.nota||'')+'</textarea></label>';
+      '<label class="fl"><span>Observaciones (opcional)</span><textarea class="in" id="e-nota" placeholder="'+(t==='herbicida'?'Ej.: malezas de hoja ancha, altura 20 cm':'Ej.: aplicar temprano en la mañana')+'">'+esc(d.nota||'')+'</textarea></label>';
     return h; }
   if(p===1)return selectorHTML();
-  if(p===2&&t==='herbicida')return metodoHTML();
+  if(p===2&&esMezcla(t))return metodoHTML();
   if(p===2&&t==='abono')return '<h2>Aplicaciones</h2><p class="ayuda" style="margin:0">Bultos de '+nf(CFG.bulto,0)+' kg por hectárea.</p><label class="sw"><input type="checkbox" checked disabled> 1ra Mecánica</label><label class="sw"><input type="checkbox" id="e-apl2"'+(d.apl2?' checked':'')+'> 2da Manual</label>';
   if(p===2&&t==='siembra')return siembraHTML();
   if(p===3&&t==='siembra')return tratHTML();
@@ -385,8 +399,8 @@ function faltantes(){ var t=ED.tipo, d=ED.d, f=[];
   if(!(d.suertes||[]).length)f.push('Elija al menos una suerte');
   (d.suertes||[]).forEach(function(s){ if(!(M.num(s.area)>0))f.push('Falta el área de la suerte '+s.lote); });
   var ps=(d.productos||[]).filter(function(x){ return String(x.n||'').trim(); }); if(!ps.length)f.push('Agregue al menos un producto');
-  ps.forEach(function(x){ if(t==='herbicida'&&!(M.num(x.dosis)>0))f.push('Falta la dosis de '+x.n); if(t==='abono'&&!(M.num(x.b1)>=0)&&!(d.apl2&&M.num(x.b2)>=0))f.push('Faltan los bultos de '+x.n); });
-  if(t==='herbicida'&&!(M.num(d.agua)>0))f.push('Falta el agua por hectárea');
+  ps.forEach(function(x){ if(esMezcla(t)&&!(M.num(x.dosis)>0))f.push('Falta la dosis de '+x.n); if(t==='abono'&&!(M.num(x.b1)>=0)&&!(d.apl2&&M.num(x.b2)>=0))f.push('Faltan los bultos de '+x.n); });
+  if(esMezcla(t)&&!(M.num(d.agua)>0))f.push('Falta el agua por hectárea');
   if(t==='herbicida'&&!ED.id&&!d.etapa)f.unshift('Escoja si es preemergencia, posemergencia o ambas');
   if(t==='herbicida'&&d.etapa==='ambas'){ var otra=(ED.act||'pre')==='pre'?'posemergencia':'preemergencia', p2=(d.productos2||[]).filter(function(x){ return String(x.n||'').trim(); });
     if(!p2.length)f.push('Agregue al menos un producto de la '+otra); p2.forEach(function(x){ if(!(M.num(x.dosis)>0))f.push('Falta la dosis de '+x.n+' ('+otra+')'); }); }
@@ -423,18 +437,18 @@ function aMano(){ var v=velo(cab('Suerte escrita a mano','Para una suerte que no
     var s={k:'man-'+M.nuevoId(),hda:g('m-h'),hdaCorta:g('m-h'),lote:M.nlote(g('m-l')),area:M.red(a,2),variedad:g('m-v'),manual:true};
     if(ED.tipo==='siembra')ED.d.filas.push(filaDe(s)); else ED.d.suertes.push(s); v.remove(); renderEd(); }; }
 
-/* Paso 3 herbicida: método y agua */
-function metodoHTML(){ var d=ED.d, c=calc('herbicida',d), otro=!(d.metodo==='manual'&&d.agua==200)&&!(d.metodo==='dron'&&(d.agua==30||d.agua==40));
+/* Paso 3 herbicida y bioestimulación: método y agua (la etapa solo en herbicida) */
+function metodoHTML(){ var d=ED.d, c=calc('herbicida',d), otro=!esForma(ED.tipo,d.metodo,d.agua);
   var op=function(m,a,tit,sub){ var on=!otro&&d.metodo===m&&d.agua==a; return '<button class="op" data-met="'+m+'" data-agua="'+a+'" aria-pressed="'+on+'"><b>'+tit+'</b><small>'+sub+'</small></button>'; };
   var opE=function(e,tit,sub){ return '<button class="op op-et" data-et="'+e+'" aria-pressed="'+(d.etapa===e)+'"><b>'+tit+'</b><small>'+sub+'</small></button>'; };
-  var h='<h2>¿Preemergencia o posemergencia?</h2><div class="ops">'+opE('pre','Preemergencia','Antes de que nazcan las malezas')+opE('pos','Posemergencia','Sobre malezas ya nacidas')+
+  var h=ED.tipo!=='herbicida'?'':'<h2>¿Preemergencia o posemergencia?</h2><div class="ops">'+opE('pre','Preemergencia','Antes de que nazcan las malezas')+opE('pos','Posemergencia','Sobre malezas ya nacidas')+
     (ED.id?'':opE('ambas','Ambas','Las dos para las mismas suertes: se llenan los productos de cada una y quedan como dos fórmulas'))+'</div>'+
     (ED.id&&!d.etapa?'<p class="ayuda" style="margin:0">Esta fórmula no tiene la etapa indicada (viene del Excel). Puede dejarla así o escogerla.</p>':'');
-  h+='<h2>¿Cómo se va a aplicar?</h2><div class="ops">'+op('manual',200,'Manual · bomba de espalda','200 L de agua por ha')+op('dron',30,'Dron','30 L de agua por ha')+op('dron',40,'Dron','40 L de agua por ha')+
-    '<button class="op" data-met="otro" aria-pressed="'+otro+'"><b>Otro volumen</b><small>Manual, dron o tractor con otro volumen de agua</small></button></div>';
-  if(otro||ED.otro)h+='<div class="fila-b"><div class="seg" role="group" aria-label="Método">'+[['manual','Manual'],['dron','Dron'],['tractor','Tractor']].map(function(m){ return '<button data-met2="'+m[0]+'" aria-pressed="'+(d.metodo===m[0])+'">'+m[1]+'</button>'; }).join('')+'</div>'+
+  h+='<h2>¿Cómo se va a aplicar?</h2><div class="ops">'+formas(ED.tipo).map(function(x){ return op(x[0],x[1],x[2],x[3]); }).join('')+
+    '<button class="op" data-met="otro" aria-pressed="'+otro+'"><b>Otro volumen</b><small>'+otroTxt(ED.tipo)+'</small></button></div>';
+  if(otro||ED.otro)h+='<div class="fila-b"><div class="seg" role="group" aria-label="Método">'+metodosDe(ED.tipo,d.metodo).map(function(m){ return '<button data-met2="'+m[0]+'" aria-pressed="'+(d.metodo===m[0])+'">'+m[1]+'</button>'; }).join('')+'</div>'+
     '<label class="fl" style="flex:0 0 200px"><span>Litros de agua por ha</span><input class="in num" id="e-agua" inputmode="decimal" value="'+esc(d.agua==null?'':d.agua)+'"></label></div>';
-  h+='<div class="caja-t">'+esc(metodoTxt(d))+' · '+nf(d.agua,0)+' L/ha → '+nf(c.aguaTotal,0)+' L de agua para '+nf(c.area,2)+' ha</div><p class="ayuda" style="margin:0">El acondicionador de agua (Trionex) se ajusta solo a este volumen: '+CFG.acond.map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(' · ')+'.</p>';
+  h+='<div class="caja-t">'+esc(metodoTxt(d))+' · '+nf(d.agua,0)+' L/ha → '+nf(c.aguaTotal,0)+' L de agua para '+nf(c.area,2)+' ha</div><p class="ayuda" style="margin:0">El acondicionador de agua (Trionex) se ajusta solo a este volumen: '+tablaAcond(ED.tipo)+'.</p>';
   return h; }
 function ponerAgua(m,a){ var d=ED.d, antes=M.acondPara(CFG,d.agua); d.metodo=m; d.agua=a; var sug=M.acondPara(CFG,a);
   (d.productos||[]).concat(d.productos2||[]).forEach(function(p){ if(!p.acond||sug==null)return;
@@ -447,8 +461,8 @@ function productosHTML(){ var h=productosHTML0(), d=ED.d; if(ED.tipo!=='herbicid
   return '<div class="et-tog"><div class="seg seg-et" role="group" aria-label="Etapa">'+['pre','pos'].map(function(e){ return '<button data-e="etact" data-v="'+e+'" aria-pressed="'+(act===e)+'">'+ETAPAS[e]+' · '+cuenta[e]+'</button>'; }).join('')+'</div>'+
     '<p class="ayuda" style="margin:0">Está llenando los productos de la <b>'+ETAPAS[act].toLowerCase()+'</b>. Toque la otra para llenar la suya. Se guardan como dos fórmulas con las mismas suertes y la misma agua.</p></div>'+h; }
 function productosHTML0(){ var t=ED.tipo, d=ED.d, c=calc(t,d);
-  if(t==='herbicida'){ if(!ED.acondPuesto&&!(d.productos||[]).some(function(p){return p.acond;})){ var a=CFG.productos.filter(function(p){ return p.acond&&!p.inactivo; })[0], sug=M.acondPara(CFG,d.agua);
-      if(a&&sug!=null)d.productos.push({n:a.n,dosis:sug,u:a.u||'cc',acond:true,sug:sug}); } ED.acondPuesto=true;
+  if(esMezcla(t)){ if(!ED.acondPuesto&&!(d.productos||[]).some(function(p){return p.acond;})){ var a=CFG.productos.filter(function(p){ return p.acond&&!p.inactivo; })[0], sug=M.acondPara(CFG,d.agua);
+      if(a&&sug!=null)d.productos.push({n:a.n,dosis:sug,u:a.u||'cc',acond:true,sug:sug}); } ED.acondPuesto=true; c=calc(t,d);
     if(!d.productos.length)d.productos.push({n:'',dosis:null,u:'L'});
     return '<h2>Productos y dosis por hectárea</h2><div class="caja-t">'+esc(metodoTxt(d))+' · '+nf(d.agua,0)+' L de agua por ha · '+nf(c.area,2)+' ha</div><div class="prods">'+d.productos.map(function(p,i){ var cp=c.productos.filter(function(x){ return x.n===p.n; })[0];
       return '<div class="pr"><input class="in pn" list="dl-prod" data-pn="'+i+'" value="'+esc(p.n)+'" placeholder="Producto" aria-label="Producto"><label class="cmp"><small>Dosis por ha</small><input class="in num" inputmode="decimal" data-pd="'+i+'" value="'+esc(p.dosis==null?'':String(p.dosis).replace('.',','))+'" placeholder="0" aria-label="Dosis por ha"></label>'+
@@ -457,7 +471,7 @@ function productosHTML0(){ var t=ED.tipo, d=ED.d, c=calc(t,d);
         (p.acond?'<div class="ins">'+(p.sug!=null&&M.num(p.dosis)!==M.num(p.sug)?'<span class="badge paja">Cambiado a mano · sugerido '+nf(p.sug,0)+' cc</span><button class="lnk" data-e="usarsug" data-i="'+i+'">Usar sugerido</button>':'<span class="badge">Acondicionador sugerido para '+esc(d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' '+nf(d.agua,0)+' L</span>')+'</div>':'')+'</div>'; }).join('')+'</div>'+
       '<button class="btn sec ancho" data-e="pmas">'+I('mas2')+' Agregar producto</button>'; }
   if(!d.productos.length)d.productos.push({n:'',g:[0,0,0,0],b1:null,b2:null});
-  var fila=function(p,i){ var cp=c.productos.filter(function(x){ return x.n===p.n; })[0], cat=M.producto(CFG,p.n), dif=cat&&cat.g&&gradoTxt(cat.g)!==gradoTxt(p.g);
+  var fila=function(p,i){ var cp=c.productos.filter(function(x){ return x.n===p.n; })[0], cat=prodCat(t,p.n), dif=cat&&cat.g&&gradoTxt(cat.g)!==gradoTxt(p.g);
     return '<div class="pr pra"><input class="in pn" list="dl-prod" data-pn="'+i+'" value="'+esc(p.n)+'" placeholder="Producto" aria-label="Producto">'+
       '<div class="cmp cmp-g"><small>Grado N-P-K-S</small><button class="grado" data-e="grado" data-i="'+i+'" title="Grado N-P₂O₅-K₂O-S">'+esc(gradoTxt(p.g))+' ✎</button></div>'+
       '<label class="cmp"><small>1ra Mecánica</small><input class="in num" inputmode="decimal" data-pb1="'+i+'" value="'+esc(p.b1==null?'':String(p.b1).replace('.',','))+'" placeholder="0" aria-label="Bultos por ha 1ra Mecánica"></label>'+
@@ -467,7 +481,7 @@ function productosHTML0(){ var t=ED.tipo, d=ED.d, c=calc(t,d);
   return '<h2>Productos · bultos por hectárea</h2><p class="ayuda" style="margin:0">Columnas: producto · grado · bultos/ha 1ra Mecánica'+(d.apl2?' · bultos/ha 2da Manual':'')+' · total.</p><div class="apl"><h3>'+(d.apl2?'1ra Mecánica y 2da Manual':'1ra Mecánica')+'</h3><div class="prods">'+d.productos.map(fila).join('')+'</div></div>'+
     '<button class="btn sec ancho" data-e="pmas">'+I('mas2')+' Agregar producto</button>'+
     '<div class="nut">'+['N','P₂O₅','K₂O','S'].map(function(n,i){ return '<div><b>'+nf(c.nut[i],1)+'</b><small>'+n+' kg/ha</small></div>'; }).join('')+'</div>'; }
-function confirmarGrado(i,nuevo){ var p=ED.d.productos[i]; if(!p)return; var cat=M.producto(CFG,p.n); if(nuevo&&cat&&cat.g)p.g=cat.g.slice();
+function confirmarGrado(i,nuevo){ var p=ED.d.productos[i]; if(!p)return; var cat=prodCat('abono',p.n); if(nuevo&&cat&&cat.g)p.g=cat.g.slice();
   var sin=!(p.g||[]).some(function(x){ return x>0; }), editar=!cat||nuevo===false;
   var v=velo('',' centro'), pintar=function(ed){ v.querySelector('.hoja').innerHTML='<h2>'+(sin&&!ed?'¿'+esc(p.n)+' no tiene grado N-P-K?':'¿Este es el grado de '+esc(p.n||'este producto')+'?')+'</h2>'+
     '<div class="nut">'+['N','P₂O₅','K₂O','S'].map(function(n,k){ return '<div>'+(ed?'<input class="in num" data-g="'+k+'" inputmode="decimal" value="'+esc(String((p.g||[])[k]||0).replace('.',','))+'" aria-label="'+n+'">':'<b>'+nf((p.g||[])[k]||0,0,2)+'</b>')+'<small>'+n+'</small></div>'; }).join('')+'</div>'+
@@ -479,7 +493,7 @@ function confirmarGrado(i,nuevo){ var p=ED.d.productos[i]; if(!p)return; var cat
     if(a==='si'){ v.remove(); renderEd(); return; }
     if(a==='cambiar'){ pintar(true); return; }
     if(a==='listo'){ p.g=[0,1,2,3].map(function(k){ var n=M.num(v.querySelector('[data-g="'+k+'"]').value); return isNaN(n)?0:n; });
-      if(v.querySelector('#g-cat').checked&&puede()){ var cfg=M.config(E&&E.config), l=cfg.productos.slice(), j=-1; l.forEach(function(x,ix){ if(M.norm(x.n)===M.norm(p.n))j=ix; });
+      if(v.querySelector('#g-cat').checked&&puede()){ var cfg=M.config(E&&E.config), l=cfg.productos.slice(), j=-1; l.forEach(function(x,ix){ if(x.t==='a'&&M.norm(x.n)===M.norm(p.n))j=ix; });
         if(j>=0)l[j]=Object.assign({},l[j],{g:p.g.slice()}); else l.push({n:p.n,t:'a',g:p.g.slice()}); cfg.productos=l; NB.guardarConfig(cfg); recalcular(); toast('Grado guardado en el catálogo'); }
       v.remove(); renderEd(); } }); }
 
@@ -516,8 +530,8 @@ function tratHTML(){ var d=ED.d, c=calc('siembra',d), t=d.trat, esCat=t&&CFG.tra
 function irPaso(p){ var t=ED.tipo; if(!t)return; ED.paso=Math.max(0,Math.min(pasosDe(t).length-1,p)); renderEd(); edEl.scrollTop=0; }
 /* Productos escritos a mano que no están en el catálogo: al guardar se ofrece agregarlos a la lista (13-dic-2026) */
 function productosNuevos(){ var d=ED.d, t=ED.tipo, vistos={}, l=(d.productos||[]).concat(d.etapa==='ambas'?(d.productos2||[]):[]);
-  return l.filter(function(p){ var n=String(p.n||'').trim(), k=M.norm(n); if(!n||vistos[k]||M.producto(CFG,n))return false; vistos[k]=1; return true; })
-    .map(function(p){ return t==='abono'?{n:String(p.n).trim(),t:'a',g:(p.g||[0,0,0,0]).slice()}:{n:String(p.n).trim(),t:'h',u:p.u||'L'}; }); }
+  return l.filter(function(p){ var n=String(p.n||'').trim(), k=M.norm(n); var c=prodCat(t,n); if(!n||vistos[k]||(c&&(c.t===LETRA[t]||c.acond||t!=='bioestimulacion')))return false; vistos[k]=1; return true; })
+    .map(function(p){ return t==='abono'?{n:String(p.n).trim(),t:'a',g:(p.g||[0,0,0,0]).slice()}:{n:String(p.n).trim(),t:LETRA[t]||'h',u:p.u||'L'}; }); }
 function agregarCat(nv){ var cfg=M.config(E&&E.config); cfg.productos=cfg.productos.concat(nv); NB.guardarConfig(cfg); recalcular();
   toast(nv.length===1?'«'+nv[0].n+'» quedó en la lista de productos':nv.length+' productos quedaron en la lista'); }
 function guardarEd(listo){ var f=faltantes(); if(f.length){ toast(f[0]); return; }
@@ -542,14 +556,14 @@ function guardarEd(listo){ var f=faltantes(); if(f.length){ toast(f[0]); return;
 function num0(v){ var n=M.num(v); return isNaN(n)?null:n; }
 function enlazarEd(){
   edEl.addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b||b.disabled||!ED)return; var d=ED.d, i=+b.getAttribute('data-i'), e=b.getAttribute('data-e');
-    if(b.hasAttribute('data-tipo')){ var t=b.getAttribute('data-tipo'); if(ED.tipo!==t){ var viejo=ED.d; ED.tipo=t; ED.d=dVacio(t); if(viejo){ ED.d.fecha=viejo.fecha; ED.d.nombre=viejo.nombre; ED.d.nota=viejo.nota; ED.d.formulo=viejo.formulo; } } irPaso(1); return; }
+    if(b.hasAttribute('data-tipo')){ var t=b.getAttribute('data-tipo'); if(ED.tipo!==t){ var viejo=ED.d; ED.tipo=t; ED.acondPuesto=false; ED.act=null; ED.otro=false; ED.d=dVacio(t); if(viejo){ ED.d.fecha=viejo.fecha; ED.d.nombre=viejo.nombre; ED.d.nota=viejo.nota; ED.d.formulo=viejo.formulo; } } irPaso(1); return; }
     if(b.hasAttribute('data-paso')){ irPaso(+b.getAttribute('data-paso')); return; }
     if(b.hasAttribute('data-et')){ var v=b.getAttribute('data-et'), act=ED.act||'pre';
       if(v==='ambas'){ if(d.etapa!=='ambas'){ d.productos2=[]; ED.act=d.etapa==='pos'?'pos':'pre'; } }
       else if(d.etapa==='ambas'){ if(v!==act){ var tm2=d.productos; d.productos=d.productos2||[]; d.productos2=tm2; } delete d.productos2; ED.act=null; }
       d.etapa=v; renderEd(); return; }
     if(e==='etact'){ var nv=b.getAttribute('data-v'); if(nv!==(ED.act||'pre')){ var tm3=d.productos; d.productos=d.productos2||[]; d.productos2=tm3; ED.act=nv; if(!d.productos.length)ED.acondPuesto=false; } renderEd(); return; }
-    if(b.hasAttribute('data-met')){ var m=b.getAttribute('data-met'); if(m==='otro'){ ED.otro=true; if(d.metodo==='manual'&&d.agua==200||d.metodo==='dron'&&(d.agua==30||d.agua==40))ponerAgua(d.metodo,25); } else { ED.otro=false; ponerAgua(m,+b.getAttribute('data-agua')); } renderEd(); return; }
+    if(b.hasAttribute('data-met')){ var m=b.getAttribute('data-met'); if(m==='otro'){ ED.otro=true; if(esForma(ED.tipo,d.metodo,d.agua))ponerAgua(d.metodo,25); } else { ED.otro=false; ponerAgua(m,+b.getAttribute('data-agua')); } renderEd(); return; }
     if(b.hasAttribute('data-met2')){ d.metodo=b.getAttribute('data-met2'); renderEd(); return; }
     if(b.hasAttribute('data-pu')){ d.productos[+b.getAttribute('data-pu')].u=b.getAttribute('data-u'); renderParcial(); return; }
     if(b.hasAttribute('data-trat')){ var k=b.getAttribute('data-trat'); if(k==='no'){ d.trat=null; ED.tratOtro=false; } else if(k==='otro'){ ED.tratOtro=true; d.trat={n:'',cant:null,u:'g',paq:null}; } else { ED.tratOtro=false; d.trat=clon(CFG.trat[+k]); } renderEd(); return; }
@@ -576,8 +590,8 @@ function enlazarEd(){
     if(x.id==='e-agua'){ ponerAgua(d.metodo,num0(x.value)); renderEd(); return; }
     if(x.id==='e-volunt'){ d.volunt=num0(x.value); renderEd(); return; }
     if(x.hasAttribute('data-sarea')){ d.suertes[+x.getAttribute('data-sarea')].area=num0(x.value); renderEd(); return; }
-    if(x.hasAttribute('data-pn')){ if(x.value===OTRO_P||(x.dataset.mano&&!x.value.trim()))return; var k=+x.getAttribute('data-pn'), p=d.productos[k], cat=M.producto(CFG,x.value); p.n=cat?cat.n:x.value.trim();
-      if(ED.tipo==='herbicida'){ if(cat){ p.u=cat.u||p.u; p.acond=!!cat.acond; if(cat.acond){ p.sug=M.acondPara(CFG,d.agua); if(p.dosis==null)p.dosis=p.sug; } } renderEd(); }
+    if(x.hasAttribute('data-pn')){ if(x.value===OTRO_P||(x.dataset.mano&&!x.value.trim()))return; var k=+x.getAttribute('data-pn'), p=d.productos[k], cat=prodCat(ED.tipo,x.value); p.n=cat?cat.n:x.value.trim();
+      if(esMezcla(ED.tipo)){ if(cat){ p.u=cat.u||p.u; p.acond=!!cat.acond; if(cat.acond){ p.sug=M.acondPara(CFG,d.agua); if(p.dosis==null)p.dosis=p.sug; } } renderEd(); }
       else { p.g=cat&&cat.g?cat.g.slice():[0,0,0,0]; renderEd(); if(p.n)confirmarGrado(k,cat?true:false); } return; }
     if(x.hasAttribute('data-pd')){ d.productos[+x.getAttribute('data-pd')].dosis=num0(x.value); renderParcial(); return; }
     if(x.hasAttribute('data-pb1')){ d.productos[+x.getAttribute('data-pb1')].b1=num0(x.value); renderParcial(); return; }
@@ -598,9 +612,10 @@ function enlazarEd(){
 /* ---------------- Catálogo y tablas ---------------- */
 function catalogo(tab){ tab=tab||'h'; var ed=puede(), cfg=M.config(E&&E.config), l=clon(cfg.productos), ac=clon(cfg.acond), tr=clon(cfg.trat);
   var v=velo('','ancha'), pintar=function(){ var h=cab('Catálogo de productos',ed?'Lo que cambie aquí no altera las fórmulas ya guardadas.':'Solo el jefe de zona puede cambiar el catálogo.')+
-    '<div class="tabs">'+[['h','Herbicidas'],['a','Abonos'],['t','Tratamiento de semilla'],['c','Acondicionador']].map(function(x){ return '<button data-ct="'+x[0]+'" aria-pressed="'+(tab===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>';
+    '<div class="tabs">'+[['h','Herbicidas'],['b','Bioestimulación'],['a','Abonos'],['t','Tratamiento de semilla'],['c','Acondicionador']].map(function(x){ return '<button data-ct="'+x[0]+'" aria-pressed="'+(tab===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>';
     var dis=ed?'':' disabled';
-    if(tab==='h')h+='<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>Unidad de la dosis</th><th>Acondicionador de agua</th><th>Activo</th></tr></thead><tbody>'+l.map(function(p,i){ if(p.t!=='h')return '';
+    if(tab==='b'&&!l.some(function(p){ return p.t==='b'; }))h+='<p class="ayuda">Todavía no hay productos de bioestimulación. Agréguelos aquí, o escríbalos con «Otro» al formular y la app ofrece guardarlos.</p>';
+    if(tab==='h'||tab==='b')h+='<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>Unidad de la dosis</th><th>Acondicionador de agua</th><th>Activo</th></tr></thead><tbody>'+l.map(function(p,i){ if(p.t!==tab)return '';
       return '<tr><td><input class="in" data-c="n" data-i="'+i+'" value="'+esc(p.n)+'"'+dis+'></td><td><select class="in" data-c="u" data-i="'+i+'"'+dis+'>'+M.UNIDADES.map(function(u){ return '<option'+(p.u===u?' selected':'')+'>'+u+'</option>'; }).join('')+'</select></td><td><input type="checkbox" data-c="acond" data-i="'+i+'"'+(p.acond?' checked':'')+dis+'></td><td><input type="checkbox" data-c="act" data-i="'+i+'"'+(p.inactivo?'':' checked')+dis+'></td></tr>'; }).join('')+'</tbody></table></div>';
     if(tab==='a')h+='<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>N</th><th>P₂O₅</th><th>K₂O</th><th>S</th><th>Activo</th></tr></thead><tbody>'+l.map(function(p,i){ if(p.t!=='a')return '';
       return '<tr><td><input class="in" data-c="n" data-i="'+i+'" value="'+esc(p.n)+'"'+dis+'></td>'+[0,1,2,3].map(function(k){ return '<td><input class="in num" style="width:76px" inputmode="decimal" data-c="g'+k+'" data-i="'+i+'" value="'+esc(String((p.g||[])[k]||0).replace('.',','))+'"'+dis+'></td>'; }).join('')+'<td><input type="checkbox" data-c="act" data-i="'+i+'"'+(p.inactivo?'':' checked')+dis+'></td></tr>'; }).join('')+'</tbody></table></div><p class="ayuda">Bultos de '+nf(cfg.bulto,0)+' kg.</p>';
@@ -613,7 +628,7 @@ function catalogo(tab){ tab=tab||'h'; var ed=puede(), cfg=M.config(E&&E.config),
   pintar();
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-ct],[data-cc]'); if(!b)return;
     if(b.hasAttribute('data-ct')){ tab=b.getAttribute('data-ct'); pintar(); return; }
-    if(b.getAttribute('data-cc')==='mas'){ if(tab==='h')l.push({n:'',t:'h',u:'L'}); if(tab==='a')l.push({n:'',t:'a',g:[0,0,0,0]}); if(tab==='t')tr.push({n:'',cant:null,u:'g',paq:null}); if(tab==='c')ac.push({agua:null,dosis:null}); pintar(); return; }
+    if(b.getAttribute('data-cc')==='mas'){ if(tab==='h'||tab==='b')l.push({n:'',t:tab,u:'L'}); if(tab==='a')l.push({n:'',t:'a',g:[0,0,0,0]}); if(tab==='t')tr.push({n:'',cant:null,u:'g',paq:null}); if(tab==='c')ac.push({agua:null,dosis:null}); pintar(); return; }
     if(b.getAttribute('data-cc')==='guardar'){ var c2=M.config(E&&E.config); c2.productos=l.filter(function(p){ return String(p.n||'').trim(); }); c2.trat=tr.filter(function(p){ return String(p.n||'').trim()&&p.cant>0&&p.paq>0; });
       c2.acond=ac.filter(function(a){ return a.agua>0&&a.dosis>0; }); NB.guardarConfig(c2); recalcular(); v.remove(); toast('Catálogo guardado'); } });
   v.addEventListener('change',function(ev){ var x=ev.target, i=+x.getAttribute('data-i'), c=x.getAttribute('data-c'), tc=x.getAttribute('data-tc'), a=x.getAttribute('data-ac');
@@ -621,7 +636,7 @@ function catalogo(tab){ tab=tab||'h'; var ed=puede(), cfg=M.config(E&&E.config),
     if(tc){ tr[i][tc]=tc==='cant'||tc==='paq'?num0(x.value):x.value.trim(); }
     if(a){ ac[i][a]=num0(x.value); } }); }
 function comoSeCalcula(){ velo(cab('Cómo se calcula','Las mismas reglas del Excel de formulaciones')+
-  '<div class="card"><h2>Herbicida</h2><p>Total a sacar = dosis por ha × área de las suertes, redondeado a 1 decimal (como REDONDEAR de Excel). Agua total = litros de agua por ha × área. El acondicionador de agua depende del volumen: '+CFG.acond.map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(', ')+'.</p></div>'+
+  '<div class="card"><h2>Herbicida y bioestimulación</h2><p>Total a sacar = dosis por ha × área de las suertes, redondeado a 1 decimal (como REDONDEAR de Excel). Agua total = litros de agua por ha × área. El acondicionador de agua depende del volumen: '+CFG.acond.map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(', ')+'.</p></div>'+
   '<div class="card"><h2>Abono</h2><p>Total de bultos = bultos por ha × área, redondeado sin decimales, por cada aplicación (1ra Mecánica y 2da Manual). Bulto de '+nf(CFG.bulto,0)+' kg. Nutriente (kg/ha) = bultos × '+nf(CFG.bulto,0)+' × grado ÷ 100 (grados N-P₂O₅-K₂O-S, p. ej. UREA 46-0-0, SAM 21-0-0-24).</p></div>'+
   '<div class="card"><h2>Siembra</h2><p>Paquetes por ha = 10.000 ÷ distancia entre surcos (1,65 o 1,75 m) ÷ bandereo (9 o 10 m). Paquetes = paquetes por ha × área; voluntarios = '+nf(CFG.volunt,0)+' %; total redondeado sin decimales. Tratamiento: Vitavax 100 g en bomba de 20 L alcanza para 600 paquetes → gramos = paquetes ÷ 600 × 100.</p></div>'+
   '<div class="card"><h2>Área</h2><p>El área sale del OSA vigente del Inventario (Zona Norte) y se puede cambiar en cada fórmula.</p></div>','ancha'); }
@@ -673,7 +688,7 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
   /* Nombre */
   MED.F(44,800); var nl=MED.wrap(nombreDe(r),CW).slice(0,3); add(nl.length*54+24,function(t,g,y){ t.F(44,800); nl.forEach(function(s,i){ t.T(s,ML,y+58+i*54,RV.ink); }); });
   /* Método */
-  if(r.tipo==='herbicida')add(136,function(t,g,y){ t.RR(ML,y+10,CW,114,14,'#E3F1FA'); g.fillStyle='#0B5E8A'; g.fillRect(ML,y+10,10,114); t.F(36,800); var m=d.metodo==='dron'?'DRON':d.metodo==='tractor'?'TRACTOR':'MANUAL · BOMBA DE ESPALDA'; t.T(m,ML+34,y+58,'#0B5E8A');
+  if(esMezcla(r.tipo))add(136,function(t,g,y){ t.RR(ML,y+10,CW,114,14,T.claro); g.fillStyle=T.col; g.fillRect(ML,y+10,10,114); t.F(36,800); var m=d.metodo==='dron'?'DRON':d.metodo==='tractor'?'TRACTOR':'MANUAL · BOMBA DE ESPALDA'; t.T(m,ML+34,y+58,T.col);
     t.F(28,700); t.T(nf(d.agua,0)+' L de agua por hectárea · '+nf(c.aguaTotal,0)+' L en total',ML+34,y+102,RV.ink,'left',CW-60); });
   else { /* Siembra: el origen de la semilla va en la franja, completo y en negrita (15-dic-2026) */
     var ol=[]; if(r.tipo==='siembra'){ var fo=(d.filas||[]).filter(function(f){ return f.origen&&String(f.origen).trim(); }), uo={};
@@ -686,7 +701,7 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
       t.T(r.tipo==='abono'?'Aplicaciones: '+comoTxt(r):comoTxt(r)+' · voluntarios '+nf(c.volunt,0,1)+' %',ML+34,y+66,T.col,'left',CW-60);
       t.F(26,700); ol.forEach(function(l,i){ t.T(l,ML+34,y+104+i*36,RV.ink,'left',CW-60); }); }); }
   /* Cifras */
-  var cif=r.tipo==='herbicida'?[[nf(c.area,2),'hectáreas'],[String(c.suertes.length),c.suertes.length===1?'suerte':'suertes'],[String(c.productos.length),'productos']]:
+  var cif=esMezcla(r.tipo)?[[nf(c.area,2),'hectáreas'],[String(c.suertes.length),c.suertes.length===1?'suerte':'suertes'],[String(c.productos.length),'productos']]:
     r.tipo==='abono'?[[nf(c.area,2),'hectáreas'],[nf(c.total,0),'bultos en total'],[nf(c.nut[0],0),'kg N por ha']]:
     [[nf(c.tot.area,2),'hectáreas'],[nf(c.tot.total,0),'paquetes'],[c.trat&&!c.trat.falta?(c.trat.mayor?nf(c.trat.mayor.v,2)+' '+c.trat.mayor.u:nf(c.trat.total,0)+' '+c.trat.u):'—',c.trat&&!c.trat.falta?c.trat.n:'sin tratamiento']];
   add(156,function(t,g,y){ var w=(CW-2*20)/3; cif.forEach(function(x,i){ var X=ML+i*(w+20); t.RR(X,y+14,w,128,18,RV.soft); t.F(48,800); t.T(x[0],X+w/2,y+80,RV.green,'center',w-20); t.F(22,400); t.T(x[1],X+w/2,y+118,RV.mute,'center',w-20); }); });
@@ -695,11 +710,11 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
     c.suertes.forEach(function(s){ add(56,function(t,g,y){ t.RR(ML,y+10,8,36,4,T.col); fila([{s:sectorS(s)||'—',x:ML+20,ww:300},{s:'Lote '+s.lote+(s.suerte?' · '+s.suerte:''),x:ML+320,ww:300,w:700},{s:s.variedad||'',x:ML+620,ww:220,sz:22,col:RV.mute},{s:nf(s.area,2)+' ha',x:ML+840,ww:144,r:true,w:700}],y+38,t); t.HL(ML+20,y+54,CW-20); }); }); }
   /* Productos */
   var cabP=function(cols){ add(60,function(t,g,y){ t.RR(ML,y+6,CW,48,12,RV.soft); cols.forEach(function(k){ t.F(21,700); t.T(k.s,k.r?k.x+k.ww-8:k.x+8,y+38,RV.green,k.r?'right':'left',k.ww-14); }); },true); };
-  if(r.tipo==='herbicida'){ sec('Productos · total a sacar',nf(c.area,2)+' ha');
+  if(esMezcla(r.tipo)){ sec('Productos · total a sacar',nf(c.area,2)+' ha');
     var X=[ML+10,ML+420,ML+580,ML+680], WW=[410,160,100,304];
     cabP([{s:'Producto',x:X[0],ww:WW[0]},{s:'Dosis/ha',x:X[1],ww:WW[1],r:true},{s:'Unidad',x:X[2],ww:WW[2]},{s:'TOTAL A SACAR',x:X[3],ww:WW[3],r:true}]);
     c.productos.forEach(function(p){ add(70,function(t,g,y){ t.RR(X[3],y+8,WW[3],54,12,RV.soft); fila([{s:p.n+(p.acond?' (acond.)':''),x:X[0],ww:WW[0],sz:30,w:700},{s:nfx(p.dosis),x:X[1],ww:WW[1],r:true,sz:28},{s:p.u,x:X[2],ww:WW[2],sz:28},{s:totU(p.total,p.u),x:X[3],ww:WW[3],r:true,sz:32,w:800,col:RV.green}],y+46,t); t.HL(ML,y+68,CW); }); });
-    add(66,function(t,g,y){ g.font='italic 700 28px '+RV.font; g.fillStyle='#0B5E8A'; g.textAlign='left'; g.fillText('Agua',X[0]+8,y+44); g.textAlign='right'; g.fillText(nf(d.agua,0),X[1]+WW[1]-8,y+44); g.textAlign='left'; g.fillText('L',X[2]+8,y+44); g.textAlign='right'; g.fillText(nf(c.aguaTotal,0)+' L',X[3]+WW[3]-8,y+44); });
+    add(66,function(t,g,y){ g.font='italic 700 28px '+RV.font; g.fillStyle=T.col; g.textAlign='left'; g.fillText('Agua',X[0]+8,y+44); g.textAlign='right'; g.fillText(nf(d.agua,0),X[1]+WW[1]-8,y+44); g.textAlign='left'; g.fillText('L',X[2]+8,y+44); g.textAlign='right'; g.fillText(nf(c.aguaTotal,0)+' L',X[3]+WW[3]-8,y+44); });
   }
   if(r.tipo==='abono'){ var XA=[ML+10,ML+330,ML+520,ML+690], WA=[320,190,170,294];
     [['b1','tot1','1ra Mecánica',c.tot1]].concat(d.apl2?[['b2','tot2','2da Manual',c.tot2]]:[]).forEach(function(a){
@@ -729,7 +744,7 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
   }
   /* Por suerte */
   if(r.tipo!=='siembra'&&c.suertes.length>1){ sec('Por suerte','total a sacar');
-    c.suertes.forEach(function(s,i){ var partes=c.productos.map(function(p){ var x=p.por[i]; if(r.tipo==='herbicida')return p.n+' '+(x==null?'—':nf(x,1)+' '+p.u); return x?p.n+' '+(x.t1!=null?nf(x.t1,0):'')+(x.t2!=null?' + '+nf(x.t2,0):'')+' bultos':p.n+' —'; });
+    c.suertes.forEach(function(s,i){ var partes=c.productos.map(function(p){ var x=p.por[i]; if(esMezcla(r.tipo))return p.n+' '+(x==null?'—':nf(x,1)+' '+p.u); return x?p.n+' '+(x.t1!=null?nf(x.t1,0):'')+(x.t2!=null?' + '+nf(x.t2,0):'')+' bultos':p.n+' —'; });
       MED.F(22,400); var ls=MED.wrap(partes.join(' · '),CW-40);
       add(52+ls.length*30,function(t,g,y){ t.F(26,800); t.T('Lote '+s.lote+' · '+sectorS(s)+' · '+nf(s.area,2)+' ha',ML+10,y+38,RV.ink,'left',CW-20); t.F(22,400); ls.forEach(function(l,k){ t.T(l,ML+30,y+70+k*30,RV.mute); }); t.HL(ML+10,y+52+ls.length*30-2,CW-10); }); });
     add(40,function(t,g,y){ t.F(19,400); t.T('Los totales por suerte están redondeados; el total general se calcula con el área completa.',ML,y+28,RV.mute,'left',CW); }); }
@@ -738,7 +753,7 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
   add(120,function(t,g,y){ g.fillStyle=RV.ink; g.fillRect(ML,y+24,CW,2); t.F(28,700); t.T(d.origen==='excel'?'Tomada del Excel de formulaciones 2026':'Formuló: '+(d.formulo||r.por||'—'),ML,y+70,RV.ink,'left',CW);
     t.F(22,400); t.T(d.origen==='excel'?'Áreas del OSA vigente':(d.t?'Guardada el '+fechaHora(d.t):''),ML,y+104,RV.mute,'left',CW); });
   return B; }
-function formulaPie(tipo){ return tipo==='herbicida'?'Total = dosis × área, redondeado a 1 decimal · Agua = L/ha × área':tipo==='abono'?'Bultos de '+nf(CFG.bulto,0)+' kg · total redondeado sin decimales':'Paquetes/ha = 10.000 ÷ surco ÷ bandereo · voluntarios '+nf(CFG.volunt,0)+' %'; }
+function formulaPie(tipo){ return esMezcla(tipo)?'Total = dosis × área, redondeado a 1 decimal · Agua = L/ha × área':tipo==='abono'?'Bultos de '+nf(CFG.bulto,0)+' kg · total redondeado sin decimales':'Paquetes/ha = 10.000 ÷ surco ÷ bandereo · voluntarios '+nf(CFG.volunt,0)+' %'; }
 function bandaRV(t,g,cont,r){ g.fillStyle=RV.green; g.fillRect(0,0,PW,96); t.F(26,700); t.T('PRODUCCIONES AGRÍCOLAS CAVI S.A.',ML,60,'#fff'); t.T('FORMULACIÓN',MR,60,RV.lime,'right');
   if(NB.prueba){ t.F(18,800); var w=t.W('DATOS DE PRUEBA')+28; t.RR(PW/2-w/2,122,w,34,17,'#FDECEA'); t.T('DATOS DE PRUEBA',PW/2,145,RV.red,'center'); }
   if(cont){ t.F(26,800); t.T(nombreDe(r)+' · continuación',ML,140,RV.ink,'left',640); t.F(24,700); t.T('Formulada: '+fdLarga(r.d.fecha),MR,140,RV.mute,'right',360); t.HL(ML,160,CW); } }
@@ -779,12 +794,12 @@ function nombreImg(r,k,n){ return (r.tec?slug(r.tec)+'_':'')+TIPOS[r.tipo].t+'_'
 function sectorS(s){ var o=s&&s.k&&SUK[s.k]; return (o&&o.sector)||(s&&s.hdaCorta)||''; }
 function suertesTxt(rs){ var por={}, orden=[]; rs.forEach(function(r){ suertesDe(r.tipo,r.d).forEach(function(s){ var h=sectorS(s)||'(sin sector)'; if(!por[h]){ por[h]=[]; orden.push(h); } var l=String(s.lote)+(s.tablon?' '+s.tablon:''); if(por[h].indexOf(l)<0)por[h].push(l); }); });
   return orden.map(function(h){ return h+' '+y_(por[h]); }).join(' · '); }
-function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Herbicida',abono:'🧪 Abono',siembra:'🌱 Paquetes para siembra'};
+function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Herbicida',bioestimulacion:'🍃 Bioestimulación',abono:'🧪 Abono',siembra:'🌱 Paquetes para siembra'};
   rs.forEach(function(r){ var ua=ultAjuste(r.d); if(!ua)return;
     L.push('⚠️ *FÓRMULA AJUSTADA* · '+TIPOS[r.tipo].t+(etapaDe(r)?' '+ETAPAS[etapaDe(r)].toLowerCase():'')+' · suertes '+suertesTxt([r])+' (formulada '+fdc(r.d.fecha)+', ajustada '+fdc(ua.f)+'): '+ua.cambios.join('; ')+'. Reemplaza la que se envió antes.'); });
   if(L.length)L.push('');
   L.push('*Formulaciones Zona Norte*'+(tec&&tec!==SINTEC?' · para '+tec:'')+' · '+hoy);
-  var tipos=['herbicida','abono','siembra'].filter(function(t){ return rs.some(function(r){ return r.tipo===t; }); });
+  var tipos=['herbicida','bioestimulacion','abono','siembra'].filter(function(t){ return rs.some(function(r){ return r.tipo===t; }); });
   L.push(rs.every(function(r){ return r.tipo==='siembra'; })?'Este mensaje contiene paquetes para siembra y fungicida requerido:':'Este mensaje contiene fórmulas de:');
   tipos.forEach(function(t){ var de=rs.filter(function(r){ return r.tipo===t; });
     (t==='herbicida'?['pre','pos','']:['']).forEach(function(e){ var g=t==='herbicida'?de.filter(function(r){ return etapaDe(r)===e; }):de; if(!g.length)return;
@@ -874,7 +889,7 @@ function pdfTodos(desde,l){ var tareas=l.map(function(t){ return {t:t,rs:deTecni
 
 /* ---------------- Menús y eventos del inicio ---------------- */
 function menuMas(b){ var ed=puede(); menu(b,
-  (ed?'<button data-m="nueva"><span><b>Nueva formulación</b><small>Herbicida, abono o siembra</small></span></button>':'')+
+  (ed?'<button data-m="nueva"><span><b>Nueva formulación</b><small>Herbicida, bioestimulación, abono o siembra</small></span></button>':'')+
   '<button data-m="portec"><span><b>Reporte por técnico</b><small>Imagen o PDF con las suertes de cada técnico</small></span></button>'+
   '<button data-m="cat"><span><b>Catálogo de productos</b><small>Unidades, grados y acondicionador'+(ed?'':' (solo ver)')+'</small></span></button>'+
   '<button data-m="calc"><span><b>Cómo se calcula</b><small>Reglas de los totales</small></span></button>'+
@@ -894,7 +909,7 @@ app.addEventListener('click',function(ev){
   if(t.hasAttribute('data-copiar')){ abrirEditor({copiaDe:t.getAttribute('data-copiar')}); return; }
   if(t.hasAttribute('data-img')){ vistaPrevia([t.getAttribute('data-img')],'img'); return; }
   if(t.hasAttribute('data-ver2')){ detalle(t.getAttribute('data-ver2')); return; }
-  if(t.hasAttribute('data-opc')){ var id=t.getAttribute('data-opc'); menu(t,'<button data-m="ver"><b>Ver</b></button><button data-m="img"><b>Descargar imagen</b></button><button data-m="pdf"><b>Descargar PDF</b></button>'+((regDe(id)||{}).tipo==='herbicida'?'<button data-m="aplic"><b>Cambiar aplicación</b></button>':'')+'<button data-m="editar"><b>Editar</b></button><button data-m="borrar" style="color:var(--error)"><b>Borrar</b></button>',
+  if(t.hasAttribute('data-opc')){ var id=t.getAttribute('data-opc'); menu(t,'<button data-m="ver"><b>Ver</b></button><button data-m="img"><b>Descargar imagen</b></button><button data-m="pdf"><b>Descargar PDF</b></button>'+(esMezcla((regDe(id)||{}).tipo)?'<button data-m="aplic"><b>Cambiar aplicación</b></button>':'')+'<button data-m="editar"><b>Editar</b></button><button data-m="borrar" style="color:var(--error)"><b>Borrar</b></button>',
       function(m){ if(m==='ver')detalle(id); if(m==='img'||m==='pdf')vistaPrevia([id],m); if(m==='aplic')cambiarAplic(id); if(m==='editar')abrirEditor({id:id}); if(m==='borrar')borrar(id); }); return; }
   if(t.hasAttribute('data-ver')){ var k=t.getAttribute('data-ver'); if(SEL){ var i=SEL.indexOf(k); if(i>=0)SEL.splice(i,1); else SEL.push(k); render(); } else detalle(k); return; }
   if(a==='nueva')abrirEditor({});

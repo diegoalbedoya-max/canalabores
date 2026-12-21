@@ -3,7 +3,7 @@
   --verde:#1f9a3a; --verde-ink:#13692a; --verde-oscuro:#0b3d18; --verde-claro:#e3f4e6;
   --paja:#f2b705; --paja-claro:#fff6d6; --tinta:#111813; --tinta-2:#45514a; --borde:#8a958e; --linea:#d5dbd7;
   --fondo:#ffffff; --superficie:#f4f6f4; --error:#b3261e; --error-claro:#fdecea; --ok:#13692a; --borrador:#8a5a00; --pendiente:#5b4bb5;
-  --herb:#0b5e8a; --herb-claro:#e3f1fa; --abono:#8a5a00; --abono-claro:#fdf0d0; --siembra:#13692a; --siembra-claro:#e3f4e6;
+  --herb:#0b5e8a; --herb-claro:#e3f1fa; --bio:#6a3d9a; --bio-claro:#f1e9f9; --abono:#8a5a00; --abono-claro:#fdf0d0; --siembra:#13692a; --siembra-claro:#e3f4e6;
   --f:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;
   /* nombres que usa acceso.js (pantalla de entrada) */
   --bg:var(--superficie); --ink:var(--tinta); --ink-2:var(--tinta-2); --ink-3:var(--tinta-2); --surface:#fff; --surface-2:var(--superficie);
@@ -20,7 +20,7 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 svg.i.s{width:16px;height:16px}
 .n,td.r,th.r{font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.tipo-herbicida{--t:var(--herb);--tc:var(--herb-claro)} .tipo-abono{--t:var(--abono);--tc:var(--abono-claro)} .tipo-siembra{--t:var(--siembra);--tc:var(--siembra-claro)}
+.tipo-herbicida{--t:var(--herb);--tc:var(--herb-claro)} .tipo-bioestimulacion{--t:var(--bio);--tc:var(--bio-claro)} .tipo-abono{--t:var(--abono);--tc:var(--abono-claro)} .tipo-siembra{--t:var(--siembra);--tc:var(--siembra-claro)}
 
 /* Barra superior (igual a Madurantes) */
 .top{position:sticky;top:0;z-index:30;background:var(--verde-oscuro);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;
@@ -107,7 +107,7 @@ table.t th{background:var(--superficie);font-size:14px;color:var(--tinta-2)}
 table.t .r{text-align:right}
 table.t td.tot{background:var(--tc,var(--verde-claro));font-weight:800;font-size:17px}
 table.t tr.suma td{font-weight:800;background:var(--superficie)}
-table.t tr.agua td{color:var(--herb);font-style:italic}
+table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
 .nut{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .nut div{background:var(--abono-claro);border-radius:12px;padding:10px;text-align:center}
 .nut b{display:block;font-size:24px;font-weight:800}.nut small{color:var(--tinta-2)}
@@ -189,7 +189,7 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .pr .tot{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 .pr .tot small{display:block;font-weight:400;color:var(--tinta-2);font-size:13px}
 .pr .ins{grid-column:1/-1;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ins .badge{background:var(--herb-claro);color:var(--herb);border-radius:999px;padding:2px 10px;font-weight:700}
+.ins .badge{background:var(--tc,var(--herb-claro));color:var(--t,var(--herb));border-radius:999px;padding:2px 10px;font-weight:700}
 .ins .badge.paja{background:var(--paja-claro);color:var(--borrador)}
 .seg{display:inline-flex;border:1.5px solid var(--borde);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:#fff;min-height:44px;min-width:40px;padding:0 8px;font-weight:700;cursor:pointer;color:var(--tinta-2)}
@@ -286,3 +286,5 @@ table.t tr.agua td{color:var(--herb);font-style:italic}
 .ajus{color:var(--error,#b3261e);font-weight:800}
 .cambios{display:grid;gap:10px}.cb{border:1px solid var(--linea);border-radius:12px;padding:10px 14px;display:grid;gap:6px}
 .cb-f{display:grid;grid-template-columns:56px auto 1fr;gap:8px;align-items:center}.cb-f>:last-child{text-align:right}.cb-in{display:flex;gap:6px;align-items:center;white-space:nowrap}.cb-in input.in{width:92px;flex:0 0 92px;min-height:44px}
+/* Cinco categorías (21-dic-2026): en el celular las pestañas pasan a otra fila para que no quede ninguna escondida */
+@media (max-width:767px){.tabs{flex-wrap:wrap;overflow-x:visible}.tabs button{min-height:44px;padding:0 10px}}
