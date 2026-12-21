@@ -917,6 +917,12 @@ body{padding:0}
 .smod .solo{margin-bottom:12px}
 .smod .lab-form .small{margin:0}
 .lab .lnk svg{flex:none}
+.ptab .stb{all:unset;cursor:pointer;display:inline-flex;flex-direction:column;gap:2px;padding:6px 8px;margin:-6px -8px;border-radius:8px;min-height:32px;justify-content:center}
+.ptab .stb:hover{background:var(--brand-soft)}.ptab .stb:focus-visible{outline:3px solid var(--brand);outline-offset:1px}
+.ptab .stb:hover .st{text-decoration:underline}
+.ptab .stb-e{font-size:11.5px;color:#6B4FD8;font-weight:600;text-transform:none;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.sgrp{background:var(--brand-soft);color:var(--ink-2);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.sgrp .lnk{margin-left:auto}
 body.smopen .toast{position:fixed;z-index:90;max-width:560px;margin:0 auto}
 </style>
 
@@ -1272,6 +1278,9 @@ function filasFiltradas(){
 function tablaMeta(l){ var tot=l.reduce(function(s,r){return s+r.area;},0), pend=l.reduce(function(s,r){return s+r.pendLabs.length;},0);
   return l.length+(l.length===1?' suerte':' suertes')+' · '+ha(tot)+' ha · '+pend+(pend===1?' labor por hacer':' labores por hacer')+(V.q?' · “'+esc(V.q)+'”':''); }
 var COLS=[['ste','Suerte'],['area','Área',1],['corte','Siembra / corte'],['dias','Días',1],['rtipo','Tipo rot.'],['tipo','Soca / plantilla'],['za','Z. agro.'],[null,'1ra labor'],[null,'2da labor'],[null,'Fertilización'],['tec','Técnico'],['estado','Estado']];
+/* Celda de labor: se toca para asignar contratista(s) o ver esa labor en la ventana de la suerte */
+function tdg(r,g,e){ if(!r[g].length)return '<td>'+stc(e)+'</td>';
+  return '<td><button class="stb" data-grp="'+g+'" data-k="'+esc(r.k)+'" title="'+(puedeEditar()&&e.c!=='term'&&e.c!=='cerr'?'Asignar contratista':'Ver la labor')+'">'+stc(e)+(e.c==='asig'?'<small class="stb-e">'+esc(r[g].filter(function(x){return x.asig&&!hecha(x);}).map(function(x){return empL(x.asig.emp);}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', '))+'</small>':'')+'</button></td>'; }
 function stc(e){ return '<span class="st '+e.c+'"'+(e.tip?' title="'+esc(e.tip)+'"':'')+'>'+(e.dot?'<i class="dot '+e.dot+'"></i>':'')+esc(e.t)+'</span>'; }
 function tablaHTML(l){
   if(!l.length)return '<div class="empty">'+ic('buscar',48)+'<p>No hay suertes con esa búsqueda o filtro.</p><button class="chip" data-act="limpiar" style="margin:0 auto">Quitar filtros</button></div>';
@@ -1281,7 +1290,7 @@ function tablaHTML(l){
       return '<tr data-row="'+esc(r.k)+'"><td class="ste">'+esc(r.ste)+'<small>lote '+esc(r.lote)+(r.sector?' · '+esc(r.sector):'')+'</small></td>'+
         '<td class="n">'+ha(r.area)+'</td><td>'+fdate(r.corte)+(pl?' <small class="lbl-s">siembra</small>':'')+'</td><td class="n">'+r.dias+'</td>'+
         '<td>'+(r.rtipo||'—')+'</td><td><span class="pill '+(pl?'plantilla':'soca')+'">'+(pl?'Plantilla':'Soca')+'</span></td><td>'+esc(r.za||'')+'</td>'+
-        '<td>'+stc(estGrupo(r.R1))+'</td><td>'+stc(estGrupo(r.R2))+'</td><td>'+stc(celFert(r))+'</td>'+
+        tdg(r,'R1',estGrupo(r.R1))+tdg(r,'R2',estGrupo(r.R2))+tdg(r,'F',celFert(r))+
         '<td>'+(r.tec?esc(r.tec):'<span class="st na">—</span>')+'</td>'+
         '<td><span class="pill '+(r.estado==='TERMINADO'?'term':r.estado==='EN PROCESO'?'proc':'pend')+'">'+r.estado+'</span></td></tr>'; }).join('')+'</tbody></table></div>';
 }
@@ -1837,7 +1846,8 @@ function nombreLab(x){
   return 'Preparación';
 }
 function filaDe(k){ var l=filas(); for(var i=0;i<l.length;i++)if(l[i].k===k)return l[i]; return null; }
-function abrirSuerte(k){ V.sm={k:k,tab:V.sm&&V.sm.k===k?V.sm.tab:'prog',form:null}; SM.hidden=false; document.documentElement.style.overflow='hidden'; document.body.classList.add('smopen'); pintarSuerte(); }
+var GRP_N={R1:'Primera roturación',R2:'Segunda roturación',F:'Fertilización'};
+function abrirSuerte(k,grp){ V.sm={k:k,tab:grp?'prog':(V.sm&&V.sm.k===k?V.sm.tab:'prog'),form:null,grp:grp||null}; SM.hidden=false; document.documentElement.style.overflow='hidden'; document.body.classList.add('smopen'); pintarSuerte(); }
 function cerrarSuerte(){ if(!SM||SM.hidden)return; SM.hidden=true; V.sm=null; document.documentElement.style.overflow=''; document.body.classList.remove('smopen'); if(abierta&&V.screen==='pendientes')refreshPend(); }
 function pintarSuerte(){
   if(!V.sm)return; var r=filaDe(V.sm.k); if(!r){ cerrarSuerte(); return; }
@@ -1855,8 +1865,10 @@ function pintarSuerte(){
     h+='<div class="ssum"><b>'+esc(r.ste)+'</b><span class="sb ok">'+(pl?'Plantilla':'Soca')+'</span>'+(r.za?'<span class="sb za">'+esc(r.za)+'</span>':'')+'<span class="sb '+est+'">'+(r.estado==='EN PROCESO'?'Parcial':r.estado.toLowerCase())+' · '+r.nHechas+'/'+r.labs.length+'</span></div>'+
       '<div class="ssub">'+ic('calendario',16)+' '+(pl?'Siembra':'Corte')+': '+fdate(r.corte)+' · '+r.dias+' días · lote '+esc(r.lote)+(r.tec?' · '+esc(r.tec):'')+'</div>';
     if(!ed)h+='<div class="solo">Solo consulta: las labores las gestiona el Jefe de zona Norte.</div>';
-    h+=r.labs.map(function(x){ return tarjetaLab(x,ed); }).join('');
-    if(ed)h+=(V.sm.form&&V.sm.form.modo==='add')?formAgregar(r):'<button class="addlab" data-sm="add">'+ic('mas',18)+' Agregar labor</button>';
+    var labs=V.sm.grp?r[V.sm.grp]:r.labs;
+    if(V.sm.grp)h+='<div class="sgrp">Mostrando: <b>'+GRP_N[V.sm.grp]+'</b>'+(ed?' · asigne uno o varios contratistas (con «Repartir» divide el área)':'')+' <button class="lnk" data-sm="todas">Ver todas las labores ('+r.labs.length+')</button></div>';
+    h+=labs.map(function(x){ return tarjetaLab(x,ed); }).join('');
+    if(ed&&!V.sm.grp)h+=(V.sm.form&&V.sm.form.modo==='add')?formAgregar(r):'<button class="addlab" data-sm="add">'+ic('mas',18)+' Agregar labor</button>';
   }
   SM.innerHTML=h+'</div></div>';
 }
@@ -1914,6 +1926,7 @@ SM.addEventListener('click',function(ev){
   if(a==='cerrar'){ cerrarSuerte(); return; }
   if(a==='tab'){ V.sm.tab=b.getAttribute('data-v'); V.sm.form=null; pintarSuerte(); return; }
   if(a==='x'){ V.sm.form=null; pintarSuerte(); return; }
+  if(a==='todas'){ V.sm.grp=null; V.sm.form=null; pintarSuerte(); return; }
   if(!puedeEditar()){ toast('Solo consulta: las labores las gestiona el Jefe de zona Norte.'); return; }
   if(['edit','reasig','rep','reg','cerrar-f'].indexOf(a)>=0){ V.sm.form={id:id,modo:a==='cerrar-f'?'cerrar':a}; pintarSuerte(); return; }
   if(a==='add'){ V.sm.form={modo:'add',lab:'rot1'}; pintarSuerte(); return; }
@@ -1960,6 +1973,7 @@ document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-c
 /* Tabla de pendientes: ordenar por columna y tocar una suerte para abrir su ventana */
 document.addEventListener('click',function(ev){ if(!abierta)return; var th=ev.target.closest('.ptab th[data-sort]');
   if(th){ var c=th.getAttribute('data-sort'); if(V.pSort===c)V.pDir=-(V.pDir||1); else { V.pSort=c; V.pDir=(c==='dias'||c==='area')?-1:1; } refreshPend(); return; }
+  var gb=ev.target.closest('.ptab .stb[data-grp]'); if(gb){ abrirSuerte(gb.getAttribute('data-k'),gb.getAttribute('data-grp')); return; }
   var tr=ev.target.closest('.ptab tbody tr[data-row]'); if(tr)abrirSuerte(tr.getAttribute('data-row')); });
 document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&!SM.hidden)cerrarSuerte(); });
 })();
