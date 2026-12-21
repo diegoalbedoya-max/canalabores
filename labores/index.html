@@ -564,6 +564,360 @@ body{padding:0}
 .ptab td[data-item]:hover .st{text-decoration:underline}
 .ptab th:not([data-sort]){cursor:default}
 .ptab thead th{z-index:3}.ptab thead th:first-child{z-index:4}
+/* Ventana de la suerte (20-dic-2026) */
+.smod {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 25, 40, .45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.smod[hidden] {
+  display: none;
+}
+
+.smod-card {
+  background: var(--surface);
+  border-radius: 22px;
+  width: min(760px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+}
+
+.smod-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.smod-hd h2 {
+  margin: 0;
+  flex: 1;
+  font-family: var(--f-head);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.smod-hd > svg {
+  color: var(--ok);
+}
+
+.smod-tabs {
+  margin: 14px 20px 0;
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.smod-tabs button {
+  border: 0;
+  background: transparent;
+  border-radius: 11px;
+  padding: 10px;
+  font: 600 16px var(--f-body);
+  color: var(--ink-3);
+  cursor: pointer;
+  min-height: 44px;
+}
+.smod-tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ok);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+}
+
+.smod-bd {
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  flex: 1;
+}
+
+.ssum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.ssum b {
+  font-family: var(--f-head);
+  font-size: 26px;
+  color: var(--ink);
+}
+.ssub {
+  color: var(--ink-3);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.sb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.sb.term {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.sb.asig {
+  background: #F3F0FF;
+  color: #6B4FD8;
+}
+.sb.pend {
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+.sb.parc {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.sb.cerr {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.sb.za {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.sb.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.lab {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: var(--surface);
+}
+.lab.asig {
+  border-left-color: #6B4FD8;
+  background: #F8F6FF;
+}
+.lab.term {
+  border-left-color: var(--ok);
+}
+.lab.pend {
+  border-left-color: var(--warn);
+}
+.lab.cerr {
+  border-left-color: var(--bad);
+}
+
+.lab-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.lab-t {
+  font-family: var(--f-head);
+  font-size: 17px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+  flex: 1;
+  min-width: 160px;
+}
+.lab-ha {
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ok);
+  background: var(--ok-bg);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.lab-m {
+  color: var(--ink-3);
+  font-size: 13.5px;
+  margin-top: 4px;
+}
+
+.lab-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.lnk {
+  border: 0;
+  background: transparent;
+  font: 600 14px var(--f-body);
+  color: var(--brand);
+  padding: 6px 8px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.lnk:hover {
+  background: var(--surface-2);
+}
+.lnk.mor {
+  color: #6B4FD8;
+}
+.lnk.bad {
+  color: var(--bad);
+}
+.lnk.ok {
+  color: var(--ok);
+}
+
+.lab-form {
+  background: #EEF9F3;
+  border: 1px solid #CDEBDB;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 10px;
+  display: grid;
+  gap: 10px;
+}
+.fr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.fr label {
+  font-size: 14px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.in {
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  font: 16px var(--f-body);
+  background: var(--surface);
+  color: var(--ink);
+  flex: 1;
+  min-width: 120px;
+}
+
+.bx {
+  height: 46px;
+  border-radius: 10px;
+  padding: 0 16px;
+  font: 700 15px var(--f-body);
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.bx.ok {
+  background: var(--ok);
+  color: #fff;
+}
+.bx.pri {
+  background: var(--brand);
+  color: #fff;
+}
+.bx.mor {
+  background: #6B4FD8;
+  color: #fff;
+}
+.bx.warn {
+  background: #F6D3A8;
+  color: #6B3B00;
+  width: 100%;
+}
+.bx.gh {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.bx:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 16px;
+}
+.dl div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dl span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+.dl b {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.hist {
+  margin-top: 16px;
+}
+.hist h4 {
+  font-family: var(--f-head);
+  font-size: 15px;
+  color: var(--ink-2);
+  margin: 0 0 6px;
+}
+.hist div {
+  font-size: 14px;
+  color: var(--ink-2);
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.addlab {
+  width: 100%;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  background: transparent;
+  font: 600 15px var(--f-body);
+  color: var(--ink-2);
+  cursor: pointer;
+  margin-top: 4px;
+}
+.addlab:hover {
+  background: var(--surface-2);
+}
+
+@media (max-width: 600px) {
+  .smod {
+    padding: 0;
+    align-items: end;
+    place-items: end center;
+  }
+  .smod-card {
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+.smod .solo{margin-bottom:12px}
+.smod .lab-form .small{margin:0}
+.lab .lnk svg{flex:none}
+body.smopen .toast{position:fixed;z-index:90;max-width:560px;margin:0 auto}
 </style>
 
 <div class="stage">
@@ -609,6 +963,8 @@ var P = {
   pie:'<path d="M9 3c2 0 3 2 3 5s-1 5-1 7-1 3-3 3-3-1.5-3-4 1-3 1-6 1-5 3-5zM16 9c1.5 0 2.5 1.5 2.5 3.5S17.5 17 17 18.5 15.8 21 14.5 21 13 20 13 18.5s1-3 1-5 .5-4.5 2-4.5z"/>',
   salir:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   candado:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  cerrar:'<path d="M18 6 6 18M6 6l12 12"/>',
+  basura:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
   borrar:'<path d="M21 5H8l-6 7 6 7h13zM12 9l6 6M18 9l-6 6"/>',
   ruta:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
   regla:'<path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/>',
@@ -698,7 +1054,7 @@ var PROG0 = [
 /* ---------------- Estado ----------------
    Los datos viven en la base (tabla labores_datos, un documento por clave) y una copia en el equipo (nube.js).
    Mientras la base no tenga datos, se usan los de partida de los libros 2026. Solo el Jefe de zona Norte modifica. */
-var NB=window.NUBE, DOCS=['items','eventos','rules','lluvia','prog','meta'];
+var NB=window.NUBE, DOCS=['items','eventos','rules','lluvia','prog','meta','listas'];
 function clon(x){return JSON.parse(JSON.stringify(x));}
 /* Versión 2 de las labores (20-dic-2026): roturación y abono salen de los libros 2026 (bases ROT y FERT, una labor por suerte,
    con lo ya hecho y lo pendiente); malezas y preparación siguen de la lista de partida. */
@@ -717,8 +1073,8 @@ function construirItems(){
   ITEMS0.forEach(function(x){ if(x.labor==='mal'||x.labor==='prep')out.push(Object.assign(clon(x),{hecho:0,ciclo:x.ste+'|'+x.corte})); });
   return out;
 }
-function fresh(){return {items:construirItems(), rules:clon(RULES0), lluvia:{}, prog:clon(PROG0), eventos:[], meta:{itemsVer:ITEMS_VER}};}
-var S={items:[],rules:clon(RULES0),lluvia:{},prog:clon(PROG0),eventos:[],meta:{}};
+function fresh(){return {items:construirItems(), rules:clon(RULES0), lluvia:{}, prog:clon(PROG0), eventos:[], meta:{itemsVer:ITEMS_VER}, listas:{contratistas:clon(EMPRESAS)}};}
+var S={items:[],rules:clon(RULES0),lluvia:{},prog:clon(PROG0),eventos:[],meta:{},listas:{contratistas:[]}};
 /* Pasa la base de la versión 1 (36 labores de muestra) a la versión 2, sin perder malezas/preparación ni lo registrado */
 function migrarItems(){
   var nuevos=construirItems(), viejos={}; (S.items||[]).forEach(function(x){ viejos[x.id]=x; });
@@ -873,24 +1229,32 @@ function pendFiltered(){
   return list;
 }
 /* Filas: una por suerte y fecha de corte (ciclo), con roturación 1ra/2da y fertilización */
+var ORD_LAB={rot:0,fert:1,mal:2,prep:3};
+function ordenLabs(a,b){ return (ORD_LAB[a.labor]-ORD_LAB[b.labor])||((a.num||1)-(b.num||1))||String(a.id).localeCompare(String(b.id),'es',{numeric:true}); }
+function hecha(x){ return !!x.cerrada||x.pend<=0.1; }
 function filas(){
   var m={}, ord=[];
-  S.items.forEach(function(x){ if(x.labor!=='rot'&&x.labor!=='fert')return; var k=x.ciclo||(x.ste+'|'+x.corte);
-    if(!m[k]){ m[k]={k:k,ste:x.ste,lote:x.lote,area:x.area,corte:x.corte,tipo:x.tipo,za:x.za,rtipo:'',r1:null,r2:null,f1:null,f2:null}; ord.push(k); }
-    var r=m[k]; if(x.labor==='rot'){ r[x.num===2?'r2':'r1']=x; if(x.rtipo)r.rtipo=x.rtipo; if(x.tipo)r.tipo=x.tipo; } else { r[x.num===2?'f2':'f1']=x; r.tipo=x.tipo||r.tipo; if(x.area>r.area)r.area=x.area; } });
-  return ord.map(function(k){ var r=m[k]; r.dias=HOY-r.corte; r.tec=tecDe(r.lote); r.sector=sectorDe(r.lote);
-    var labs=[r.r1,r.r2,r.f1,r.f2].filter(Boolean), hechas=labs.filter(function(x){return x.pend<=0.1;}).length, alguna=labs.some(function(x){return (x.hecho||0)>0.1;});
-    r.estado=labs.length&&hechas===labs.length?'TERMINADO':(alguna?'EN PROCESO':'PENDIENTE');
-    r.pendLabs=labs.filter(function(x){return x.pend>0.1;}); return r; });
+  S.items.forEach(function(x){ var k=x.ciclo||(x.ste+'|'+x.corte);
+    if(!m[k]){ if(x.labor!=='rot'&&x.labor!=='fert'&&!x.manual)return; m[k]={k:k,ste:x.ste,lote:x.lote,area:x.area,corte:x.corte,tipo:x.tipo,za:x.za,rtipo:'',labs:[]}; ord.push(k); }
+    var r=m[k]; r.labs.push(x); if(x.labor==='rot'&&x.rtipo&&!x.parte&&!x.manual)r.rtipo=x.rtipo; if((x.labor==='rot'||x.labor==='fert')&&x.tipo)r.tipo=x.tipo; if(x.labor==='fert'&&!x.parte&&x.area>r.area)r.area=x.area; });
+  return ord.map(function(k){ var r=m[k]; r.labs.sort(ordenLabs); r.dias=HOY-r.corte; r.tec=tecDe(r.lote); r.sector=sectorDe(r.lote);
+    if(!r.rtipo&&r.labs.some(function(x){return x.labor==='rot';}))r.rtipo=r.labs.some(function(x){return x.labor==='rot'&&x.num===2;})?'DOBLE':'ÚNICA';
+    r.R1=r.labs.filter(function(x){return x.labor==='rot'&&x.num!==2;}); r.R2=r.labs.filter(function(x){return x.labor==='rot'&&x.num===2;}); r.F=r.labs.filter(function(x){return x.labor==='fert';});
+    var hechas=r.labs.filter(hecha).length, alguna=r.labs.some(function(x){return (x.hecho||0)>0.1||x.cerrada;});
+    r.nHechas=hechas; r.estado=r.labs.length&&hechas===r.labs.length?'TERMINADO':(alguna?'EN PROCESO':'PENDIENTE');
+    r.pendLabs=r.labs.filter(function(x){return !hecha(x);}); return r; });
 }
-function asignada(x){ return (S.prog||[]).some(function(g){ return g.ok&&g.ste===x.ste&&g.labor===x.labor&&(x.labor!=='rot'||(x.num===2)===/2da/.test(g.det||'')); }); }
-function estLab(x){ if(!x)return {c:'na',t:'—'}; if(x.pend<=0.1)return {c:'term',t:'TERMINADA'};
-  if(asignada(x))return {c:'asig',t:'ASIGNADA'}; var o=opp(x);
-  return {c:'pend',t:(x.hecho>0.1?'PARCIAL':'PENDIENTE'),dot:o.k==='na'?'':o.k,tip:o.t+(o.k==='na'?'':' · '+o.ddc+' días')+' · faltan '+ha(x.pend)+' ha'}; }
-function celFert(r){ if(!r.f1)return estLab(null); if(!r.f2)return estLab(r.f1); var a=estLab(r.f1), b=estLab(r.f2);
-  if(a.c==='term'&&b.c==='term')return a; if(a.c!=='term')return Object.assign({},a,{t:a.t+' 1ra'}); return Object.assign({},b,{t:b.t+' 2da'}); }
+function asignada(x){ return !!x.asig||(S.prog||[]).some(function(g){ return g.ok&&g.ste===x.ste&&g.labor===x.labor&&(x.labor!=='rot'||(x.num===2)===/2da/.test(g.det||'')); }); }
+function estLab(x){ if(!x)return {c:'na',t:'—'}; if(x.cerrada)return {c:'cerr',t:'NO REALIZADA'}; if(x.pend<=0.1)return {c:'term',t:'TERMINADA'};
+  var o=opp(x), tip=o.t+(o.k==='na'?'':' · '+o.ddc+' días')+' · faltan '+ha(x.pend)+' ha';
+  if(asignada(x))return {c:'asig',t:x.hecho>0.1?'ASIGNADA · PARCIAL':'ASIGNADA',tip:tip};
+  return {c:'pend',t:(x.hecho>0.1?'PARCIAL':'PENDIENTE'),dot:o.k==='na'?'':o.k,tip:tip}; }
+function estGrupo(l,fr){ if(!l.length)return estLab(null); var p=l.filter(function(x){return !hecha(x);});
+  if(!p.length)return l.every(function(x){return x.cerrada;})?estLab(l[0]):{c:'term',t:'TERMINADA'};
+  var e=estLab(p[0]); if(fr&&l.some(function(x){return x.num===2;}))e=Object.assign({},e,{t:e.t+(p[0].num===2?' 2da':' 1ra')}); return e; }
+function celFert(r){ return estGrupo(r.F,true); }
 function filaTexto(r){ return norm([r.ste,r.ste.replace('-',''),'lote '+r.lote,r.za,r.tipo,r.rtipo,r.tec,r.sector,r.estado,fdate(r.corte),iso(r.corte),r.dias+' dias',
-  estLab(r.r1).t,estLab(r.r2).t,celFert(r).t].join(' | ')); }
+  estGrupo(r.R1).t,estGrupo(r.R2).t,celFert(r).t,r.labs.map(function(x){return x.asig?x.asig.emp:'';}).join(' ')].join(' | ')); }
 function filasFiltradas(){
   var f=V.filter, est=V.pEst||'porhacer', l=filas();
   if(est==='porhacer')l=l.filter(function(r){return r.estado!=='TERMINADO';}); else if(est==='term')l=l.filter(function(r){return r.estado==='TERMINADO';});
@@ -908,8 +1272,6 @@ function filasFiltradas(){
 function tablaMeta(l){ var tot=l.reduce(function(s,r){return s+r.area;},0), pend=l.reduce(function(s,r){return s+r.pendLabs.length;},0);
   return l.length+(l.length===1?' suerte':' suertes')+' · '+ha(tot)+' ha · '+pend+(pend===1?' labor por hacer':' labores por hacer')+(V.q?' · “'+esc(V.q)+'”':''); }
 var COLS=[['ste','Suerte'],['area','Área',1],['corte','Siembra / corte'],['dias','Días',1],['rtipo','Tipo rot.'],['tipo','Soca / plantilla'],['za','Z. agro.'],[null,'1ra labor'],[null,'2da labor'],[null,'Fertilización'],['tec','Técnico'],['estado','Estado']];
-function tdl(x,e){ return '<td'+(x&&x.pend>0.1?' data-item="'+x.id+'"':'')+'>'+stc(e)+'</td>'; }
-function fPend(r){ return r.f1&&r.f1.pend>0.1?r.f1:(r.f2&&r.f2.pend>0.1?r.f2:null); }
 function stc(e){ return '<span class="st '+e.c+'"'+(e.tip?' title="'+esc(e.tip)+'"':'')+'>'+(e.dot?'<i class="dot '+e.dot+'"></i>':'')+esc(e.t)+'</span>'; }
 function tablaHTML(l){
   if(!l.length)return '<div class="empty">'+ic('buscar',48)+'<p>No hay suertes con esa búsqueda o filtro.</p><button class="chip" data-act="limpiar" style="margin:0 auto">Quitar filtros</button></div>';
@@ -919,7 +1281,7 @@ function tablaHTML(l){
       return '<tr data-row="'+esc(r.k)+'"><td class="ste">'+esc(r.ste)+'<small>lote '+esc(r.lote)+(r.sector?' · '+esc(r.sector):'')+'</small></td>'+
         '<td class="n">'+ha(r.area)+'</td><td>'+fdate(r.corte)+(pl?' <small class="lbl-s">siembra</small>':'')+'</td><td class="n">'+r.dias+'</td>'+
         '<td>'+(r.rtipo||'—')+'</td><td><span class="pill '+(pl?'plantilla':'soca')+'">'+(pl?'Plantilla':'Soca')+'</span></td><td>'+esc(r.za||'')+'</td>'+
-        tdl(r.r1,estLab(r.r1))+tdl(r.r2,estLab(r.r2))+tdl(fPend(r),celFert(r))+
+        '<td>'+stc(estGrupo(r.R1))+'</td><td>'+stc(estGrupo(r.R2))+'</td><td>'+stc(celFert(r))+'</td>'+
         '<td>'+(r.tec?esc(r.tec):'<span class="st na">—</span>')+'</td>'+
         '<td><span class="pill '+(r.estado==='TERMINADO'?'term':r.estado==='EN PROCESO'?'proc':'pend')+'">'+r.estado+'</span></td></tr>'; }).join('')+'</tbody></table></div>';
 }
@@ -1134,7 +1496,10 @@ function scrReglas(){
       '<div class="rb k-warn"><label for="r-'+r[0]+'-1">Normal</label><span class="rr">'+(v[0]+1)+' a</span><input id="r-'+r[0]+'-1" inputmode="numeric" data-rule="'+r[0]+'" data-i="1" value="'+v[1]+'"'+dis+' aria-label="'+r[1]+': normal hasta el día"><span class="rr">días</span></div>'+
       '<div class="rb k-bad"><span class="rl">Tardío</span><span class="rr">más de</span><span class="tv">'+v[1]+'</span><span class="rr">días</span></div>'+
       '</div></div>';}).join('')+'</div>'+
-    '<div class="small">Las reglas de malezas son una propuesta basada en el período crítico de competencia de Cenicaña. Preparación no tiene plazo en días.</div>';
+    '<div class="small">Las reglas de malezas son una propuesta basada en el período crítico de competencia de Cenicaña. Preparación no tiene plazo en días.</div>'+
+    '<div class="sect">Contratistas</div><div class="kpi"><div class="chips">'+contratistas().map(function(c){ return '<span class="chip" style="cursor:default">'+esc(empL(c))+(dis||c==='PROPIO'?'':' <button class="iconbtn" data-ct="del" data-v="'+esc(c)+'" aria-label="Quitar '+esc(empL(c))+'" style="width:28px;height:28px;margin:-4px -6px -4px 2px">'+ic('borrar',16)+'</button>')+'</span>'; }).join('')+'</div>'+
+    (dis?'':'<div class="fr" style="display:flex;gap:8px;margin-top:10px"><input class="in" id="ct-nuevo" placeholder="Nombre del contratista nuevo" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px"><button class="chip" data-ct="add">'+ic('mas',18)+'Agregar</button></div>')+
+    '<div class="small" style="margin-top:8px">Son los que aparecen al asignar una labor en la ventana de la suerte.</div></div>';
   return shell('Reglas', inner, {back:true});
 }
 
@@ -1450,15 +1815,153 @@ NB.conectar({
 });
 window.LAB={
   open:function(){ desdeNube(); bajarTecnicos(); abierta=true; phoneEl.hidden=false; V.stack=[]; V.screen='inicio'; render(); NB.sincronizar(); setTimeout(hashRoute,0); },
-  ocultar:function(){ abierta=false; phoneEl.hidden=true; if(!dashEl.hidden)closeDash(); },
+  ocultar:function(){ abierta=false; phoneEl.hidden=true; cerrarSuerte(); if(!dashEl.hidden)closeDash(); },
   refrescar:function(){ if(abierta)render(); }
 };
 window.addEventListener('hashchange', hashRoute);
-/* Tabla de pendientes: ordenar por columna y tocar una labor pendiente para registrarla */
+/* ---------------- Ventana de la suerte (20-dic-2026): Detalle y Programación de todas sus labores ----------------
+   Ver: todos. Asignar, registrar, editar, reasignar, repartir, cerrar sin realizar y agregar: solo el Jefe de zona Norte. */
+var SM=document.createElement('div'); SM.className='smod'; SM.hidden=true; SM.setAttribute('role','dialog'); SM.setAttribute('aria-modal','true'); document.body.appendChild(SM);
+var IMPL_FERT=TIPOS_FERT.map(function(t){return t[0];}), IMPL_MAL=['MANUAL','MECÁNICA','DRON'];
+function implDe(l){ return l==='rot'?IMPLEMENTOS.filter(function(m){return m!=='NO SE ROTURÓ';}):l==='fert'?IMPL_FERT:l==='mal'?IMPL_MAL:PREP_LAB; }
+function contratistas(){ var l=(S.listas&&S.listas.contratistas)||[]; return l.length?l:EMPRESAS; }
+function opcs(l,sel,vacio){ return (vacio?'<option value="">'+vacio+'</option>':'')+l.map(function(v){ return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(v==='PROPIO'?'Propio (Cavi)':cap(String(v).toLowerCase()))+'</option>'; }).join(''); }
+function serialDe(isoTxt){ var t=Date.parse(isoTxt+'T00:00:00Z'); return isNaN(t)?HOY:Math.round((t-Date.UTC(1899,11,30))/864e5); }
+function r2(n){ return Math.round(n*100)/100; }
+function numIn(id){ var e=SM.querySelector('#'+id); return e?parseFloat(String(e.value).replace(',','.')):NaN; }
+function valIn(id){ var e=SM.querySelector('#'+id); return e?String(e.value).trim():''; }
+function nombreLab(x){
+  if(x.labor==='rot')return (x.num===2?'Segunda':'Primera')+' roturación';
+  if(x.labor==='fert')return 'Fertilización'+(x.nv==='FRACCIONADA'||x.num===2?(x.num===2?' · 2da fracción':' · 1ra fracción'):'');
+  if(x.labor==='mal')return 'Malezas · '+(x.num===2?'2da':'1ra')+' aplicación';
+  return 'Preparación';
+}
+function filaDe(k){ var l=filas(); for(var i=0;i<l.length;i++)if(l[i].k===k)return l[i]; return null; }
+function abrirSuerte(k){ V.sm={k:k,tab:V.sm&&V.sm.k===k?V.sm.tab:'prog',form:null}; SM.hidden=false; document.documentElement.style.overflow='hidden'; document.body.classList.add('smopen'); pintarSuerte(); }
+function cerrarSuerte(){ if(!SM||SM.hidden)return; SM.hidden=true; V.sm=null; document.documentElement.style.overflow=''; document.body.classList.remove('smopen'); if(abierta&&V.screen==='pendientes')refreshPend(); }
+function pintarSuerte(){
+  if(!V.sm)return; var r=filaDe(V.sm.k); if(!r){ cerrarSuerte(); return; }
+  var ed=puedeEditar(), pl=r.tipo==='PLANTILLA', tab=V.sm.tab;
+  var h='<div class="smod-card"><div class="smod-hd">'+ic('lista',26)+'<h2>'+esc(r.ste)+'</h2><button class="iconbtn" data-sm="cerrar" aria-label="Cerrar">'+ic('cerrar',24)+'</button></div>'+
+    '<div class="smod-tabs" role="tablist"><button role="tab" data-sm="tab" data-v="det" aria-selected="'+(tab==='det')+'">Detalle</button><button role="tab" data-sm="tab" data-v="prog" aria-selected="'+(tab==='prog')+'">Programación</button></div><div class="smod-bd">';
+  if(tab==='det'){
+    var ids={}; r.labs.forEach(function(x){ ids[x.id]=x; });
+    var ev=(S.eventos||[]).filter(function(e){ return ids[e.item]; }).slice().reverse();
+    h+='<div class="dl">'+[['Suerte',r.ste],['Lote',r.lote],['Sector',r.sector||'—'],['Técnico',r.tec||'—'],['Área',ha(r.area)+' ha'],[pl?'Fecha de siembra':'Fecha de corte',fdate(r.corte)],['Días a hoy',r.dias],['Soca / plantilla',pl?'Plantilla':'Soca'],['Tipo de roturación',r.rtipo||'—'],['Zona agroecológica',r.za||'—'],['Estado',r.estado+' · '+r.nHechas+'/'+r.labs.length+' labores']].map(function(d){ return '<div><span>'+d[0]+'</span><b>'+esc(d[1])+'</b></div>'; }).join('')+'</div>'+
+      '<div class="hist"><h4>Registros en la app</h4>'+(ev.length?ev.map(function(e){ var x=ids[e.item];
+        return '<div><b>'+fdate(e.fecha)+'</b> · '+esc(nombreLab(x))+' · '+(e.cerrada?'cerrada sin realizar':ha(e.area)+' ha')+(e.empresa?' · '+esc(empL(e.empresa)):'')+(e.det?' · '+esc(cap(String(e.det).toLowerCase())):'')+(e.obs?' · «'+esc(e.obs)+'»':'')+(e.por?' · '+esc(e.por):'')+'</div>'; }).join(''):'<div>Todavía no hay registros hechos en la app para esta suerte. Lo realizado antes viene de los libros de Excel 2026.</div>')+'</div>';
+  } else {
+    var est=r.estado==='TERMINADO'?'term':r.estado==='EN PROCESO'?'parc':'pend';
+    h+='<div class="ssum"><b>'+esc(r.ste)+'</b><span class="sb ok">'+(pl?'Plantilla':'Soca')+'</span>'+(r.za?'<span class="sb za">'+esc(r.za)+'</span>':'')+'<span class="sb '+est+'">'+(r.estado==='EN PROCESO'?'Parcial':r.estado.toLowerCase())+' · '+r.nHechas+'/'+r.labs.length+'</span></div>'+
+      '<div class="ssub">'+ic('calendario',16)+' '+(pl?'Siembra':'Corte')+': '+fdate(r.corte)+' · '+r.dias+' días · lote '+esc(r.lote)+(r.tec?' · '+esc(r.tec):'')+'</div>';
+    if(!ed)h+='<div class="solo">Solo consulta: las labores las gestiona el Jefe de zona Norte.</div>';
+    h+=r.labs.map(function(x){ return tarjetaLab(x,ed); }).join('');
+    if(ed)h+=(V.sm.form&&V.sm.form.modo==='add')?formAgregar(r):'<button class="addlab" data-sm="add">'+ic('mas',18)+' Agregar labor</button>';
+  }
+  SM.innerHTML=h+'</div></div>';
+}
+function tarjetaLab(x,ed){
+  var e=estLab(x), f=V.sm.form&&V.sm.form.id===x.id?V.sm.form.modo:null, a=x.asig||null, o=opp(x);
+  var impl=a&&a.impl?a.impl:x.det, emp=a&&a.emp?a.emp:'';
+  var h='<div class="lab '+e.c+'"><div class="lab-hd"><span class="lab-t">'+esc(nombreLab(x))+(x.parte?' · parte':'')+'</span><span class="lab-ha">'+ha(x.area)+' ha</span><span class="sb '+e.c+'">'+esc(e.t)+'</span>'+
+    (ed&&x.manual&&!(x.hecho>0.1)&&!x.cerrada?'<button class="lnk bad" data-sm="borrar" data-id="'+x.id+'" aria-label="Quitar labor">'+ic('basura',18)+'</button>':'')+'</div>';
+  var m=[]; if(impl)m.push(cap(String(impl).toLowerCase())); if(emp)m.push(empL(emp));
+  if(x.hecho>0.1)m.push('hecho '+ha(x.hecho)+' ha'+(x.fecha?' ('+fdate(x.fecha)+')':''));
+  if(!hecha(x)){ m.push('faltan '+ha(x.pend)+' ha'); if(o.k!=='na')m.push(o.t+' · '+o.ddc+' días'); }
+  if(x.cerrada)m.push('Motivo: '+x.cerrada.motivo);
+  h+='<div class="lab-m">'+esc(m.join(' · '))+'</div>';
+  if(!ed||hecha(x))return h+'</div>';
+  var asig=asignada(x);
+  if(f==='edit'){
+    h+='<div class="lab-form"><div class="fr"><label for="sm-a">Área (ha)</label><input class="in" id="sm-a" inputmode="decimal" value="'+String(x.area).replace('.',',')+'"></div>'+
+      '<div class="fr"><select class="in" id="sm-i" aria-label="Implemento">'+opcs(implDe(x.labor),impl,'Implemento…')+'</select><select class="in" id="sm-e" aria-label="Contratista">'+opcs(contratistas(),emp,'Contratista…')+'</select></div>'+
+      '<div class="fr"><button class="bx pri" data-sm="g-edit" data-id="'+x.id+'">Guardar cambios</button><button class="bx gh" data-sm="x">Cancelar</button></div></div>';
+  } else if(f==='rep'){
+    h+='<div class="lab-form"><div class="small">Separa una parte del área pendiente ('+ha(x.pend)+' ha) para otro contratista o implemento.</div>'+
+      '<div class="fr"><label for="sm-a">Hectáreas de la parte nueva</label><input class="in" id="sm-a" inputmode="decimal" placeholder="Ej. 5,5"></div>'+
+      '<div class="fr"><select class="in" id="sm-e" aria-label="Contratista">'+opcs(contratistas(),'','Contratista…')+'</select><select class="in" id="sm-i" aria-label="Implemento">'+opcs(implDe(x.labor),impl,'Implemento…')+'</select></div>'+
+      '<div class="fr"><button class="bx mor" data-sm="g-rep" data-id="'+x.id+'">Repartir</button><button class="bx gh" data-sm="x">Cancelar</button></div></div>';
+  } else if(!asig||f==='reasig'){
+    h+='<div class="lab-form" style="background:var(--surface-2);border-color:var(--line)"><div class="fr"><select class="in" id="sm-e-'+x.id+'" aria-label="Contratista">'+opcs(contratistas(),emp,'Contratista…')+'</select>'+
+      '<select class="in" id="sm-i-'+x.id+'" aria-label="Implemento">'+opcs(implDe(x.labor),impl,'Implemento…')+'</select><button class="bx mor" data-sm="g-asig" data-id="'+x.id+'">'+ic('check',18)+(f==='reasig'?'Reasignar':'Asignar')+'</button>'+(f==='reasig'?'<button class="bx gh" data-sm="x">Cancelar</button>':'')+'</div></div>';
+  }
+  if(f!=='edit'&&f!=='rep'){
+    h+='<div class="lab-acts">'+(asig&&f!=='reasig'?'<button class="lnk" data-sm="edit" data-id="'+x.id+'">✎ Editar</button><button class="lnk mor" data-sm="reasig" data-id="'+x.id+'">⇄ Reasignar</button>':'')+
+      '<button class="lnk mor" data-sm="rep" data-id="'+x.id+'">⑂ Repartir</button>'+(f!=='reg'&&f!=='cerrar'?'<button class="lnk ok" data-sm="reg" data-id="'+x.id+'">'+ic('check',16)+' Registrar avance</button>':'')+
+      (f!=='cerrar'?'<button class="lnk bad" data-sm="cerrar-f" data-id="'+x.id+'">⊘ No se realizó (cerrar con motivo)</button>':'')+'</div>';
+    if(f==='reg'||f==='cerrar'||(asig&&!f)){
+      h+='<div class="lab-form">'+(f==='cerrar'?'':'<div class="fr"><label for="sm-a-'+x.id+'">Hectáreas</label><input class="in" id="sm-a-'+x.id+'" inputmode="decimal" value="'+String(x.pend).replace('.',',')+'"><button class="bx ok" data-sm="g-reg" data-id="'+x.id+'">'+ic('check',18)+'Registrar</button></div>'+
+        '<div class="fr"><label for="sm-f-'+x.id+'">Fecha de realización</label><input class="in" type="date" id="sm-f-'+x.id+'" value="'+iso(HOY)+'" max="'+iso(HOY)+'"></div>')+
+        '<div class="fr"><input class="in" id="sm-o-'+x.id+'" placeholder="Observación / motivo'+(f==='cerrar'?' (obligatorio)':' (obligatorio para cerrar)')+'"></div>'+
+        '<button class="bx warn" data-sm="g-cerrar" data-id="'+x.id+'">⊘ Cerrar sin realizar (0 ha · clima u otra razón)</button>'+(f?'<button class="bx gh" data-sm="x">Cancelar</button>':'')+'</div>';
+    }
+  }
+  return h+'</div>';
+}
+function formAgregar(r){
+  var f=V.sm.form, lab=f.lab||'rot1', l=lab.replace(/\d/,'');
+  var labs=[['rot1','Primera roturación'],['rot2','Segunda roturación'],['fert1','Fertilización'],['fert2','Fertilización · 2da fracción'],['mal1','Malezas · 1ra aplicación'],['mal2','Malezas · 2da aplicación'],['prep','Preparación']];
+  return '<div class="lab"><div class="lab-hd"><span class="lab-t">Agregar labor</span></div><div class="lab-form">'+
+    '<div class="fr"><select class="in" id="sm-lab" aria-label="Labor">'+labs.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===lab?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'+
+    '<div class="fr"><select class="in" id="sm-i" aria-label="Implemento o tipo">'+opcs(implDe(l),'','Implemento o tipo…')+'</select><label for="sm-a">Área (ha)</label><input class="in" id="sm-a" inputmode="decimal" value="'+String(r.area).replace('.',',')+'"></div>'+
+    '<div class="fr"><button class="bx pri" data-sm="g-add">'+ic('mas',18)+'Agregar</button><button class="bx gh" data-sm="x">Cancelar</button></div></div></div>';
+}
+function guardarSM(msg){ save(['items','eventos']); pintarSuerte(); if(msg)toast(msg); }
+SM.addEventListener('change',function(ev){ if(ev.target.id==='sm-lab'&&V.sm&&V.sm.form){ V.sm.form.lab=ev.target.value; pintarSuerte(); } });
+SM.addEventListener('click',function(ev){
+  if(ev.target===SM){ cerrarSuerte(); return; }
+  var b=ev.target.closest('[data-sm]'); if(!b||!V.sm)return; var a=b.getAttribute('data-sm'), id=b.getAttribute('data-id'), x=id?getItem(id):null;
+  if(a==='cerrar'){ cerrarSuerte(); return; }
+  if(a==='tab'){ V.sm.tab=b.getAttribute('data-v'); V.sm.form=null; pintarSuerte(); return; }
+  if(a==='x'){ V.sm.form=null; pintarSuerte(); return; }
+  if(!puedeEditar()){ toast('Solo consulta: las labores las gestiona el Jefe de zona Norte.'); return; }
+  if(['edit','reasig','rep','reg','cerrar-f'].indexOf(a)>=0){ V.sm.form={id:id,modo:a==='cerrar-f'?'cerrar':a}; pintarSuerte(); return; }
+  if(a==='add'){ V.sm.form={modo:'add',lab:'rot1'}; pintarSuerte(); return; }
+  var u=me().nombre, ahora=new Date().toISOString();
+  if(a==='g-asig'&&x){ var emp=valIn('sm-e-'+id), imp=valIn('sm-i-'+id);
+    if(!emp){ toast('Elija el contratista.'); return; }
+    x.asig={emp:emp,impl:imp||x.det||'',fecha:HOY,por:u}; if(imp&&x.labor!=='prep')x.det=imp; V.sm.form=null; guardarSM('Labor asignada a '+empL(emp)+'.'); return; }
+  if(a==='g-reg'&&x){ var area=numIn('sm-a-'+id), fe=serialDe(valIn('sm-f-'+id)), obs=valIn('sm-o-'+id);
+    if(!(area>0)){ toast('Escriba las hectáreas hechas.'); return; }
+    if(area>x.pend+0.001){ toast('No puede pasar de '+ha(x.pend)+' ha pendientes.'); return; }
+    if(fe<x.corte){ toast('La fecha no puede ser antes del '+(x.tipo==='PLANTILLA'?'siembra':'corte')+'.'); return; }
+    S.eventos.push({id:'e'+Date.now(), item:x.id, labor:x.labor, area:r2(area), det:(x.asig&&x.asig.impl)||x.det, empresa:(x.asig&&x.asig.emp)||'', obs:obs, fecha:fe, cuando:ahora, por:u, via:'ventana'});
+    x.pend=Math.max(0,r2(x.pend-area)); x.hecho=r2((x.hecho||0)+area); x.fecha=fe; V.sm.form=null; guardarSM('Registrado: '+ha(area)+' ha.'); return; }
+  if(a==='g-cerrar'&&x){ var mot=valIn('sm-o-'+id); if(mot.length<3){ toast('Escriba el motivo para cerrar sin realizar.'); var oi=SM.querySelector('#sm-o-'+id); if(oi)oi.focus(); return; }
+    S.eventos.push({id:'e'+Date.now(), item:x.id, labor:x.labor, area:0, cerrada:true, obs:mot, fecha:HOY, cuando:ahora, por:u, via:'ventana'});
+    x.cerrada={motivo:mot,fecha:HOY,por:u,ha:x.pend}; x.pend=0; V.sm.form=null; guardarSM('Labor cerrada sin realizar.'); return; }
+  if(a==='g-edit'&&x){ var na=numIn('sm-a'), ni=valIn('sm-i'), ne=valIn('sm-e');
+    if(!(na>0)){ toast('El área debe ser mayor que cero.'); return; }
+    if(na<(x.hecho||0)-0.001){ toast('El área no puede ser menor que lo ya hecho ('+ha(x.hecho)+' ha).'); return; }
+    x.pend=Math.max(0,r2(x.pend+(na-x.area))); x.area=r2(na); if(ni){ if(x.labor!=='prep')x.det=ni; if(x.asig)x.asig.impl=ni; }
+    if(ne){ x.asig=Object.assign(x.asig||{fecha:HOY,por:u,impl:ni||x.det},{emp:ne}); }
+    V.sm.form=null; guardarSM('Cambios guardados.'); return; }
+  if(a==='g-rep'&&x){ var pa=numIn('sm-a'), pe=valIn('sm-e'), pi=valIn('sm-i');
+    if(!(pa>0)||pa>=x.pend){ toast('La parte nueva debe ser mayor que 0 y menor que '+ha(x.pend)+' ha.'); return; }
+    if(!pe){ toast('Elija el contratista de la parte nueva.'); return; }
+    var n=0; while(getItem(x.id+'-p'+(++n))); var nu=clon(x); delete nu.cerrada;
+    Object.assign(nu,{id:x.id+'-p'+n, area:r2(pa), pend:r2(pa), hecho:0, fecha:null, parte:true, det:pi&&x.labor!=='prep'?pi:x.det, asig:{emp:pe,impl:pi||x.det,fecha:HOY,por:u}});
+    x.area=r2(x.area-pa); x.pend=r2(x.pend-pa); S.items.push(nu); V.sm.form=null; guardarSM('Labor repartida: '+ha(pa)+' ha a '+empL(pe)+'.'); return; }
+  if(a==='g-add'){ var r=filaDe(V.sm.k); if(!r)return; var lab=valIn('sm-lab')||'rot1', l=lab.replace(/\d/,''), num=/2$/.test(lab)?2:1, ar=numIn('sm-a'), im=valIn('sm-i');
+    if(!(ar>0)){ toast('Escriba el área de la labor.'); return; }
+    if(!im){ toast('Elija el implemento o tipo.'); return; }
+    var tipo=r.tipo||'SOCA';
+    S.items.push({id:'M'+Date.now(), labor:l, num:num, ste:r.ste, lote:r.lote, za:r.za, corte:r.corte, area:r2(ar), pend:r2(ar), hecho:0, fecha:null, det:im, tipo:tipo, finca:r.sector||'', ciclo:r.k, manual:true, nv:l==='fert'&&num===2?'FRACCIONADA':undefined, creada:{fecha:HOY,por:u}});
+    V.sm.form=null; guardarSM('Labor agregada.'); return; }
+  if(a==='borrar'&&x){ if(!confirm('¿Quitar «'+nombreLab(x)+'» de esta suerte?'))return; S.items=S.items.filter(function(y){return y.id!==x.id;}); guardarSM('Labor quitada.'); return; }
+});
+/* Lista de contratistas (pantalla Reglas) */
+document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-ct]'); if(!b||!abierta)return; if(!puedeEditar())return;
+  var l=contratistas().slice(), a=b.getAttribute('data-ct');
+  if(a==='add'){ var i=document.getElementById('ct-nuevo'), v=i?i.value.trim().toUpperCase():''; if(!v){ toast('Escriba el nombre del contratista.'); return; } if(l.indexOf(v)>=0){ toast('Ese contratista ya está.'); return; } l.push(v); }
+  else { var q=b.getAttribute('data-v'); if(q==='PROPIO'){ toast('Propio (Cavi) siempre queda en la lista.'); return; } l=l.filter(function(x){return x!==q;}); }
+  S.listas=Object.assign({},S.listas,{contratistas:l}); save(['listas']); render(); });
+
+/* Tabla de pendientes: ordenar por columna y tocar una suerte para abrir su ventana */
 document.addEventListener('click',function(ev){ if(!abierta)return; var th=ev.target.closest('.ptab th[data-sort]');
   if(th){ var c=th.getAttribute('data-sort'); if(V.pSort===c)V.pDir=-(V.pDir||1); else { V.pSort=c; V.pDir=(c==='dias'||c==='area')?-1:1; } refreshPend(); return; }
-  var td=ev.target.closest('.ptab td[data-item]'); if(!td)return; var x=getItem(td.getAttribute('data-item')); if(!x)return;
-  if(can('Registrar labores'))startRegistro(x); else toast('Solo consulta: los avances los registra el Jefe de zona Norte.'); });
+  var tr=ev.target.closest('.ptab tbody tr[data-row]'); if(tr)abrirSuerte(tr.getAttribute('data-row')); });
+document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&!SM.hidden)cerrarSuerte(); });
 })();
 </script>
 <script src="acceso.js"></script>
