@@ -303,3 +303,4 @@ table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
 .mapa-b i{width:16px;height:16px;border-radius:4px;background:var(--pc)}.mapa-b button[aria-pressed="true"]{background:var(--pc);color:#fff}.mapa-b button[aria-pressed="true"] i{background:#fff}
 .mapa-f{margin:6px 0;max-width:560px}.mapa-f figcaption{font-weight:700;margin-bottom:4px}
 .pz-l{display:grid;gap:8px;border-top:1px solid var(--linea);padding-top:8px}.pz-l .parte-h i{display:inline-flex;width:28px;height:28px;border-radius:7px;color:#fff;font-style:normal;font-weight:800;align-items:center;justify-content:center;margin-right:8px}
+.parte-c .btn,.paso>.btn[data-e="verpartes"]{justify-self:start}

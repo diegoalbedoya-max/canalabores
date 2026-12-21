@@ -362,13 +362,13 @@ function detHTML(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], h='';
   h+='<div class="firma">'+(d.origen==='excel'?'Tomada del Excel de formulaciones 2026 · área del OSA vigente':'Formuló: <b>'+esc(d.formulo||r.por||'—')+'</b>'+(d.t?' · guardada el '+esc(fechaHora(d.t)):''))+'</div></div>';
   return h; }
 function parteCaja(r){ var p=parteInfo(r); if(!p)return ''; var hs=r.vista?[]:hermanas(r.d.parte.g), fa=hs.length?faltaArea(hs.map(function(x){ return x.d; })):0;
-  return '<div class="parte-c"><b>'+esc(parteTxt(r))+'</b>'+(p.donde?'<span>Dónde va: <b>'+esc(p.donde)+'</b></span>':'')+mapasHTML(r)+(p.de>1?'<small>El resto del área lleva otra formulación.</small>':'')+(fa>0&&!r.parcial?'<small class="err">Quedan '+nf(fa,2)+' ha sin formular.</small>':'')+'</div>'; }
+  return '<div class="parte-c"><b>'+esc(parteTxt(r))+'</b>'+(puede()&&r.id&&!r.vista&&!r.parcial?'<button class="btn" data-d="dividir">'+I('lapiz')+' Editar el área de las partes</button>':'')+(p.donde?'<span>Dónde va: <b>'+esc(p.donde)+'</b></span>':'')+mapasHTML(r)+(p.de>1?'<small>El resto del área lleva otra formulación.</small>':'')+(fa>0&&!r.parcial?'<small class="err">Quedan '+nf(fa,2)+' ha sin formular.</small>':'')+'</div>'; }
 function ajustesHTML(d){ if(!ultAjuste(d))return ''; var l=d.ajustes.slice().reverse();
   return '<div class="ajuste"><b>Fórmula ajustada el '+esc(fdc(l[0].f))+'</b><ul>'+l[0].cambios.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
     (l.length>1?'<details><summary>Ajustes anteriores ('+(l.length-1)+')</summary>'+l.slice(1).map(function(a){ return '<p><b>'+esc(fdc(a.f))+':</b> '+esc(a.cambios.join('; '))+'</p>'; }).join('')+'</details>':'')+'</div>'; }
 function detalle(id){ var r=regDe(id); if(!r)return; var ed=puede();
   var v=velo(cab(esc(TIPOS[r.tipo].t),'')+detHTML(r)+'<div class="acc acc-det"><button class="btn pri ancho" data-d="enviar">'+I('compartir')+' Compartir o descargar</button>'+
-    (ed&&esMezcla(r.tipo)?'<button class="btn" data-d="aplic" title="Cambiar dron, manual o litros de agua">'+I('agua')+' Cambiar aplicación</button>':'')+(ed&&r.tipo!=='siembra'?'<button class="btn" data-d="dividir" title="Una formulación para una parte del área y otra para el resto">'+I('dividir')+(r.d.parte&&hermanas(r.d.parte.g).length>1?' Cambiar las partes':' Dividir por área')+'</button>':'')+(ed?'<button class="btn" data-d="tec">'+I('persona')+' Técnico</button><button class="btn" data-d="copiar" title="Crea una fórmula nueva igual a esta, con fecha de hoy, para cambiar lo que haga falta">'+I('copiar')+' Repetir fórmula</button><button class="btn" data-d="editar">'+I('lapiz')+' Editar</button><button class="btn mal" data-d="borrar">'+I('borrar')+' Borrar</button>':'')+'</div>','ancha');
+    (ed&&esMezcla(r.tipo)?'<button class="btn" data-d="aplic" title="Cambiar dron, manual o litros de agua">'+I('agua')+' Cambiar aplicación</button>':'')+(ed&&r.tipo!=='siembra'?'<button class="btn" data-d="dividir" title="Una formulación para una parte del área y otra para el resto">'+I('dividir')+(r.d.parte&&hermanas(r.d.parte.g).length>1?' Editar áreas y mapa':' Dividir por área')+'</button>':'')+(ed?'<button class="btn" data-d="tec">'+I('persona')+' Técnico</button><button class="btn" data-d="copiar" title="Crea una fórmula nueva igual a esta, con fecha de hoy, para cambiar lo que haga falta">'+I('copiar')+' Repetir fórmula</button><button class="btn" data-d="editar">'+I('lapiz')+' Editar</button><button class="btn mal" data-d="borrar">'+I('borrar')+' Borrar</button>':'')+'</div>','ancha');
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-d]'); if(!b)return; var a=b.getAttribute('data-d');
     if(a==='enviar'){ menuEnviar([id]); return; }
     v.remove(); if(a==='aplic'){ cambiarAplic(id); return; } if(a==='tec'){ asignarTec(id); return; } if(a==='dividir'){ abrirEditor({id:id,dividir:true}); return; } if(a==='copiar')abrirEditor({copiaDe:id}); if(a==='editar')abrirEditor({id:id}); if(a==='borrar')borrar(id); }); }
@@ -388,12 +388,14 @@ function dVacio(t){ var d={fecha:hoyISO(),nombre:'',formulo:quien(),nota:'',suer
 function abrirEditor(o){ o=o||{};
   if(o.borrador){ ED=leer(KB,null); if(!ED){ render(); return; } if(ED.partes)ED.d=ED.partes[ED.pa||0].d; }
   else if(o.id){ var r=regDe(o.id); if(!r)return; ED={id:o.id,tipo:r.tipo,d:o.d?clon(o.d):clon(r.d),d0:clon(r.d),paso:o.d?3:4,orig:JSON.stringify([r.d.productos,r.d.filas,r.d.trat,r.d.agua,r.d.suertes])};
-    if(r.d.parte&&hermanas(r.d.parte.g).length>1)cargarPartes(); else if(o.dividir)dividirEd(); if(o.dividir)ED.paso=1; }
+    if(r.d.parte&&hermanas(r.d.parte.g).length>1)cargarPartes(); else if(o.dividir)dividirEd(); if(o.dividir){ ED.paso=1; ED.irPartes=true; } }
   else if(o.copiaDe){ var c=regDe(o.copiaDe); if(!c)return; var d=clon(c.d); d.fecha=hoyISO(); d.nombre=d.nombre?d.nombre+' (copia)':''; d.formulo=quien(); delete d.t; delete d.u; delete d.origen; delete d.lotes; delete d.ajustes; delete d.parte; (d.suertes||[]).forEach(function(s){ if(s.areaT!=null){ s.area=s.areaT; delete s.areaT; } });
     ED={tipo:c.tipo,d:d,paso:1,copia:{nombre:nombreDe(c),fecha:c.d.fecha}}; }
   else ED={tipo:o.tipo||null,d:o.tipo?dVacio(o.tipo):null,paso:0};
   if(!edEl){ edEl=document.createElement('div'); edEl.className='ed'; document.body.appendChild(edEl); enlazarEd(); }
-  edEl.hidden=false; fijarFondo(); renderEd(); }
+  edEl.hidden=false; fijarFondo(); renderEd(); verPartes(); }
+/* Baja hasta las partes: la lista de suertes queda arriba y no las deja ver */
+function verPartes(){ if(!ED||!ED.irPartes)return; delete ED.irPartes; var h=edEl.querySelector('#partes-t'); if(!h)return; var t=edEl.querySelector('.ed-fecha'); edEl.scrollTop+=h.getBoundingClientRect().top-edEl.getBoundingClientRect().top-(t?t.offsetHeight:0)-70; }
 /* --- Partes en el editor: ED.partes=[{id,d,d0}], ED.pa = la que se está llenando (ED.d apunta a ella) --- */
 function acondNuevo(d){ var a=CFG.productos.filter(function(p){ return p.acond&&!p.inactivo; })[0], sug=M.acondPara(CFG,d.agua); return a&&sug!=null?[{n:a.n,dosis:sug,u:a.u||'cc',acond:true,sug:sug}]:[]; }
 function activarParte(i){ ED.pa=i; ED.d=ED.partes[i].d; ED.otro=false; ED.act=null; ED.acondPuesto=true; }
@@ -410,7 +412,10 @@ function cargarPartes(){ var hs=hermanas(ED.d.parte.g), pa=0; ED.g=ED.d.parte.g;
   ED.partes=hs.map(function(r,j){ if(r.id===ED.id){ pa=j; return {id:r.id,d:ED.d,d0:ED.d0}; } return {id:r.id,d:clon(r.d),d0:clon(r.d)}; });
   ED.partes.forEach(function(p){ p.d.suertes.forEach(function(s){ if(!ED.d.suertes.some(function(x){ return x.k===s.k; })){ var y=clon(s); y.area=0; ED.d.suertes.push(y); } }); });
   ED.mapa={}; MZ={modo:'pintar',p:2,ant:[]}; hs.forEach(function(r,j){ var mm=r.d.parte.mapa||{}; Object.keys(mm).forEach(function(k){ if(!ED.mapa[k])ED.mapa[k]={u:true,pz:clon(mm[k]).map(function(q){ var i=-1; hs.forEach(function(x,z){ if(x.d.parte.n===q.p)i=z; }); q.p=i+1; return q; })}; }); });
-  activarParte(pa); sincPartes(); }
+  activarParte(pa); sincPartes();
+  Object.keys(ED.mapa).forEach(function(k){ var pz=ED.mapa[k].pz; if(pz.some(function(q){ return q.a!=null; }))return; var ha=ED.partes.map(function(p){ var s=p.d.suertes.filter(function(x){ return x.k===k; })[0]; return s?M.num(s.area)||0:0; });
+    var geo=ha.map(function(x,j){ return pz.reduce(function(y,q){ return y+(q.p===j+1?areaPol(q.r):0); },0); }), fc=facMapa(k,pz); if(!ha.some(function(x,j){ return Math.abs(x-geo[j]*fc)>0.02; })||ha.some(function(x,j){ return (x>0)!==(geo[j]>0); }))return;
+    ha.forEach(function(x,j){ var l=pz.filter(function(q){ return q.p===j+1; }), t=0; l.forEach(function(q,z){ q.a=z===l.length-1?M.red(x-t,2):M.red(x*areaPol(q.r)/geo[j],2); t+=q.a; }); }); }); }
 /* Las partes comparten las mismas suertes (con 0 ha donde no aplica) y el nombre */
 function sincPartes(){ if(!ED||!ED.partes)return; var ps=ED.partes, base=ED.d.suertes, nuevas={};
   base.forEach(function(s){ if(s.areaT==null){ s.areaT=M.num(s.area)||0; nuevas[s.k]=1; if(ED.pa!==0)s.area=0; } });
@@ -475,7 +480,7 @@ function quitarParte(j){ var ps=ED.partes, p=ps[j], fin=function(){ if(p.id)(ED.
     renderEd(); };
   if(!p.id){ fin(); return; } preguntar('¿Quitar la Parte '+(j+1)+'?','Esa parte ya estaba guardada. Se borra del historial cuando guarde, y sus hectáreas pasan a la Parte 1.','Quitar','Cancelar',fin,null,true); }
 function partesHTML(){ var ps=ED.partes, ss=ps[0].d.suertes, val=function(x){ return esc(x==null?'':String(x).replace('.',',')); };
-  return '<h3>Área dividida en '+ps.length+' partes</h3><div class="elegidas">'+ss.map(function(s,i){ var f=M.red((M.num(s.areaT)||0)-repartido(s.k),2);
+  return '<h3 id="partes-t">Área dividida en '+ps.length+' partes</h3><div class="elegidas">'+ss.map(function(s,i){ var f=M.red((M.num(s.areaT)||0)-repartido(s.k),2);
       return '<div class="eleg"><span><b>Lote '+esc(s.lote)+' · '+esc(s.hdaCorta||'')+'</b><small>'+(f>0?'<span class="err">Faltan '+nf(f,2)+' ha por repartir</span>':'Área total de la suerte, toda repartida')+(SUK[s.k]&&Math.abs(SUK[s.k].area-(M.num(s.areaT)||0))>0.011?' · OSA: '+nf(SUK[s.k].area,2)+' ha':'')+'</small></span><input class="in num" id="pt-'+i+'" inputmode="decimal" data-ptot="'+i+'" value="'+val(s.areaT)+'" aria-label="Área total en ha"><button class="ibt" data-e="squitar" data-i="'+i+'" aria-label="Quitar">'+I('cerrar')+'</button></div>'+mapaEdHTML(s,i); }).join('')+'</div>'+
     ps.map(function(p,j){ return '<div class="parte-e" style="--t:'+pcol(j+1)+'"><div class="parte-t"><b>Parte '+(j+1)+' · '+nf(sumaParte(p.d),2)+' ha</b>'+(j?'<button class="lnk" data-e="parno" data-i="'+j+'">Quitar parte</button>':'')+'</div>'+
       p.d.suertes.map(function(s,i){ return '<label class="parte-h"><span>Lote '+esc(s.lote)+'</span><input class="in num" id="pa-'+j+'-'+i+'" inputmode="decimal" data-pha="'+i+'" data-pj="'+j+'" value="'+val(s.area)+'" aria-label="Hectáreas del lote '+esc(s.lote)+' en la parte '+(j+1)+'"><span>ha</span></label>'; }).join('')+
@@ -537,7 +542,7 @@ function pasoHTML0(){ var t=ED.tipo, d=ED.d, p=ED.paso;
   if(p===3&&t==='siembra')return tratHTML();
   if(p===3)return productosHTML();
   if(p===4&&ED.partes){ var fp=faltantes(), fr=faltaArea(ED.partes.map(function(x){ return x.d; }));
-    return '<h2>Revisar · '+ED.partes.length+' partes</h2>'+(fp.length?'<div class="banda" style="margin:0">'+I('alerta')+'<div>'+fp.map(esc).join('<br>')+'</div></div>':'<p class="ayuda" style="margin:0">Se guardan '+ED.partes.length+' fórmulas unidas, una por parte.</p>')+
+    return '<h2>Revisar · '+ED.partes.length+' partes</h2><button class="btn" data-e="verpartes">'+I('lapiz')+' Editar el área de las partes</button>'+(fp.length?'<div class="banda" style="margin:0">'+I('alerta')+'<div>'+fp.map(esc).join('<br>')+'</div></div>':'<p class="ayuda" style="margin:0">Se guardan '+ED.partes.length+' fórmulas unidas, una por parte.</p>')+
       (fr>0?'<div class="banda" style="margin:0">'+I('alerta')+'<div>Quedan '+nf(fr,2)+' ha sin formular. Puede guardar así, o volver al paso Suertes para repartirlas.</div></div>':'')+avisoOsa()+
       ED.partes.map(function(x){ return '<div class="card">'+detHTML({vista:true,tipo:t,d:limpiaP(x.d)})+'</div>'; }).join(''); }
   if(p===4&&t==='herbicida'&&d.etapa==='ambas'){ var fa=faltantes(), ds=dividirAmbas(d);
@@ -724,7 +729,7 @@ function enlazarEd(){
     if(b.hasAttribute('data-met2')){ d.metodo=b.getAttribute('data-met2'); renderEd(); return; }
     if(b.hasAttribute('data-pu')){ d.productos[+b.getAttribute('data-pu')].u=b.getAttribute('data-u'); renderParcial(); return; }
     if(b.hasAttribute('data-trat')){ var k=b.getAttribute('data-trat'); if(k==='no'){ d.trat=null; ED.tratOtro=false; } else if(k==='otro'){ ED.tratOtro=true; d.trat={n:'',cant:null,u:'g',paq:null}; } else { ED.tratOtro=false; d.trat=clon(CFG.trat[+k]); } renderEd(); return; }
-    if(e==='salir'){ salirEd(); return; } if(e==='dividir'){ dividirEd(); renderEd(); return; } if(e==='mzp'){ MZ.p=i; MZ.modo='pintar'; renderEd(); return; } if(e==='mzcor'){ MZ.modo=MZ.modo==='cortar'?'pintar':'cortar'; renderEd(); return; }
+    if(e==='salir'){ salirEd(); return; } if(e==='dividir'){ dividirEd(); renderEd(); return; } if(e==='verpartes'){ ED.paso=1; ED.irPartes=true; renderEd(); verPartes(); return; } if(e==='mzp'){ MZ.p=i; MZ.modo='pintar'; renderEd(); return; } if(e==='mzcor'){ MZ.modo=MZ.modo==='cortar'?'pintar':'cortar'; renderEd(); return; }
     if(e==='mzdes'){ var de=MZ.ant.pop(); if(de&&ED.partes){ ED.mapa[de[0]]=JSON.parse(de[1]); ED.partes.forEach(function(p,j){ p.d.suertes.forEach(function(s){ if(s.k===de[0]){ s.area=de[2][j]||0; if(de[3]!=null)s.areaT=de[3]; } }); }); } renderEd(); return; }
     if(e==='mzini'){ var sm=ED.partes[0].d.suertes[i]; var oi=SUK[sm.k], Ti=oi&&oi.area>0?oi.area:sm.areaT; delete ED.mapa[sm.k]; MZ.ant=[]; MZ.modo='pintar'; ED.partes.forEach(function(p,j){ p.d.suertes[i].areaT=Ti; p.d.suertes[i].area=j?0:Ti; }); renderEd(); return; } if(e==='parte'){ activarParte(i); renderEd(); return; } if(e==='parno'){ quitarParte(i); return; }
     if(e==='parmas'){ var np=parteNueva(ED.partes[0].d); np.suertes.forEach(function(s){ s.area=0; }); ED.partes.push({d:np}); renderEd(); return; }
