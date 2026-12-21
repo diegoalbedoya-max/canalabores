@@ -270,7 +270,7 @@ table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
 .grado{white-space:nowrap}
 
 /* Etapa del herbicida (13-dic-2026) */
-.et-tog{display:grid;gap:8px;background:var(--herb-claro);border:1px solid var(--herb);border-radius:12px;padding:10px}
+.et-tog{display:grid;gap:8px;background:var(--tc,var(--herb-claro));border:1px solid var(--t,var(--herb));border-radius:12px;padding:10px}
 .seg-et{display:flex;width:100%}
 .seg-et button{flex:1;min-height:44px;font-weight:700}
 
@@ -288,3 +288,17 @@ table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
 .cb-f{display:grid;grid-template-columns:56px auto 1fr;gap:8px;align-items:center}.cb-f>:last-child{text-align:right}.cb-in{display:flex;gap:6px;align-items:center;white-space:nowrap}.cb-in input.in{width:92px;flex:0 0 92px;min-height:44px}
 /* Cinco categorías (21-dic-2026): en el celular las pestañas pasan a otra fila para que no quede ninguna escondida */
 @media (max-width:767px){.tabs{flex-wrap:wrap;overflow-x:visible}.tabs button{min-height:44px;padding:0 10px}}
+/* Dividir por área (21-dic-2026) */
+.parte-c{border:2px solid var(--t);border-radius:12px;padding:10px 14px;display:grid;gap:2px}.parte-c>b{color:var(--t);font-size:18px}.parte-c small{color:var(--tinta-2);font-size:15px}.parte-c small.err,.eleg .err{color:var(--error,#b3261e);font-weight:700}
+.parte-l{color:var(--t);font-weight:700;font-size:15px}
+.parte-e{border:1.5px solid var(--t);border-radius:12px;background:#fff;padding:12px;display:grid;gap:10px}
+.parte-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;color:var(--t)}
+.parte-h{display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center;font-weight:600}
+.et-tog .seg-et{flex-wrap:wrap}
+/* Mapa de la suerte (21-dic-2026) */
+.mapa-e{border:1.5px solid var(--linea);border-radius:12px;background:#fff;padding:12px;display:grid;gap:8px}
+.mapa-s{display:block;width:100%;height:auto;background:#f4f7f4;border-radius:10px;-webkit-user-select:none;user-select:none}
+.mapa-s [data-pz]{cursor:pointer}.mapa-s[data-cortar]{touch-action:none;cursor:crosshair;outline:3px dashed #1c2a20;outline-offset:-3px}.mapa-s[data-cortar] [data-pz]{cursor:crosshair}
+.mapa-b{display:flex;flex-wrap:wrap;gap:8px}.mapa-b button{flex:1 1 auto;min-height:46px;border:2px solid var(--pc);border-radius:10px;background:#fff;color:var(--pc);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;cursor:pointer}
+.mapa-b i{width:16px;height:16px;border-radius:4px;background:var(--pc)}.mapa-b button[aria-pressed="true"]{background:var(--pc);color:#fff}.mapa-b button[aria-pressed="true"] i{background:#fff}
+.mapa-f{margin:6px 0;max-width:560px}.mapa-f figcaption{font-weight:700;margin-bottom:4px}

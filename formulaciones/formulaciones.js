@@ -42,6 +42,7 @@ function I(n,c){ var P={
   compartir:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   herbicida:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M12 17c0-3 2-5 4-6"/>', abono:'<path d="M6 7l2-3h8l2 3v13H6z"/><path d="M6 7h12M10 12h4"/>',
   bioestimulacion:'<path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15z"/><path d="M4 21c3-6 7-9 11-11"/>',
+  dividir:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M13 5v14"/>',
   siembra:'<path d="M12 21V8M12 8c0-3 2-5 5-5 0 3-2 5-5 5zM12 12c0-3-2-5-5-5 0 3 2 5 5 5z"/>', agua:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   ok:'<path d="M5 12l5 5L20 7"/>', persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>', atras:'<path d="M15 6l-6 6 6 6"/>', sig:'<path d="M9 6l6 6-6 6"/>'
   }; return '<svg class="i'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[n]||'')+'</svg>'; }
@@ -104,7 +105,52 @@ function calc(tipo,d){ return esMezcla(tipo)?M.calcHerbicida(d):tipo==='abono'?M
 function fincaDe(f){ var o=f&&f.k&&SUK[f.k]; return o?o.hdaCorta:(f&&f.finca||''); }
 function suertesDe(tipo,d){ if(tipo==='siembra')return (d.filas||[]).map(function(f){ return {k:f.k,hdaCorta:fincaDe(f),lote:f.suerte,tablon:f.tablon,area:f.area,variedad:f.variedad}; }); return d.suertes||[]; }
 function lotesTxt(tipo,d){ var l=suertesDe(tipo,d).map(function(s){ return s.lote; }); if(!l.length&&d.lotes)l=d.lotes; var u=[]; l.forEach(function(x){ if(u.indexOf(x)<0)u.push(x); }); return u; }
-function nombreDe(r){ var d=r.d; if(d.nombre)return d.nombre; var l=lotesTxt(r.tipo,d); return (r.tipo==='siembra'?'Siembra ':'Fórmula ')+(l.length?y_(l.map(String)):'sin suertes'); }
+/* Dividir por área (21-dic-2026): cada parte es una fórmula con su propia mezcla; van unidas por d.parte.g.
+   d.parte={g,n,de,donde}; en cada suerte, area = lo de esta parte y areaT = área completa de la suerte */
+function hermanas(g){ return registros().filter(function(r){ return r.d.parte&&r.d.parte.g===g; }).sort(function(a,b){ return a.d.parte.n-b.d.parte.n; }); }
+function parteInfo(r){ var p=r&&r.d&&r.d.parte; if(!p)return null; var n=p.n, de=p.de;
+  if(r.id&&!r.vista){ var hs=hermanas(p.g), i=-1; hs.forEach(function(x,j){ if(x.id===r.id)i=j; }); if(i>=0){ n=i+1; de=hs.length; } }
+  var a=0, t=0; (r.d.suertes||[]).forEach(function(s){ var x=M.num(s.area)||0; a+=x; t+=M.num(s.areaT)||x; });
+  return {n:n,de:de,donde:String(p.donde||'').trim(),a:M.red(a,2),t:M.red(t,2),corta:de>1?'Parte '+n+' de '+de:'Parte del área'}; }
+function parteTxt(r){ var p=parteInfo(r); return p?p.corta+' · '+nf(p.a,2)+' de '+nf(p.t,2)+' ha':''; }
+/* --- Mapa de la suerte (solo para dividir por área; 21-dic-2026) ---
+   d.parte.mapa = {claveSuerte:[{r:[[x,y]…], p:parte}]}. Solo hay mapa si el dibujo coincide con el OSA (10 % o menos). */
+var PCOL=['#1F5F99','#C8590B','#6A3D9A','#1B7A43','#A3195B','#5C5C00'];
+function pcol(n){ return PCOL[(Math.max(1,n)-1)%PCOL.length]; }
+function areaPol(a){ var s=0; a.forEach(function(p,i){ var q=a[(i+1)%a.length]; s+=p[0]*q[1]-q[0]*p[1]; }); return Math.abs(s)/2/10000; }
+function geoDe(k){ var o=SUK[k], G=window.SUERTES_GEO||[]; if(!o||!(o.area>0))return null; var l=G.filter(function(g){ return M.norm(g.s)===M.norm(String(o.lote))&&g.c===String(o.suerte||''); }); if(l.length!==1)return null;
+  var a=l[0].r.reduce(function(x,p){ return x+areaPol(p); },0); return Math.abs(a-o.area)/o.area<=0.1?l[0]:null; }
+function dentro(p,a){ var c=false; for(var i=0,j=a.length-1;i<a.length;j=i++){ if((a[i][1]>p[1])!==(a[j][1]>p[1])&&p[0]<(a[j][0]-a[i][0])*(p[1]-a[i][1])/(a[j][1]-a[i][1])+a[i][0])c=!c; } return c; }
+function dSeg(p,a,b){ var x=b[0]-a[0], y=b[1]-a[1], L=x*x+y*y, t=L?Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/L)):0; return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y); }
+/* Punto interior más alejado del borde: ahí va el letrero */
+function centroPol(a){ var b=cajaPol([a]), m=null, md=-1, N=16; for(var i=1;i<N;i++)for(var j=1;j<N;j++){ var p=[b[0]+(b[2]-b[0])*i/N,b[1]+(b[3]-b[1])*j/N]; if(!dentro(p,a))continue; var d=1e9; for(var k=0;k<a.length;k++)d=Math.min(d,dSeg(p,a[k],a[(k+1)%a.length])); if(d>md){ md=d; m=p; } }
+  return m||[(b[0]+b[2])/2,(b[1]+b[3])/2]; }
+function cajaPol(l){ var b=[1e9,1e9,-1e9,-1e9]; l.forEach(function(a){ a.forEach(function(p){ b[0]=Math.min(b[0],p[0]); b[1]=Math.min(b[1],p[1]); b[2]=Math.max(b[2],p[0]); b[3]=Math.max(b[3],p[1]); }); }); return b; }
+/* Lado izquierdo (sg=1) o derecho (sg=-1) de la recta A-B */
+function medio(a,A,B,sg){ var f=function(p){ return sg*((B[0]-A[0])*(p[1]-A[1])-(B[1]-A[1])*(p[0]-A[0])); }, o=[]; a.forEach(function(p,i){ var q=a[(i+1)%a.length], u=f(p), v=f(q); if(u>=0)o.push(p); if((u>0&&v<0)||(u<0&&v>0)){ var t=u/(u-v); o.push([M.red(p[0]+(q[0]-p[0])*t,1),M.red(p[1]+(q[1]-p[1])*t,1)]); } }); return o; }
+/* Se corta el pedazo que la línea atraviesa casi de lado a lado */
+function cruza(a,A,B){ var L=Math.hypot(B[0]-A[0],B[1]-A[1]); if(L<5)return false; var tot=0, den=0, b=cajaPol([a]), R=Math.hypot(b[2]-b[0],b[3]-b[1])+L, u=[(B[0]-A[0])/L,(B[1]-A[1])/L], n=600;
+  for(var i=0;i<=n;i++){ var t=-R+(2*R+L)*i/n; if(dentro([A[0]+u[0]*t,A[1]+u[1]*t],a)){ tot++; if(t>=0&&t<=L)den++; } } return tot>0&&den/tot>=0.6; }
+/* Ancho libre (m) a la altura del letrero */
+function anchoPol(a,c){ var b=cajaPol([a]), st=(b[2]-b[0])/80||1, x0=c[0], x1=c[0]; while(x0>b[0]&&dentro([x0-st,c[1]],a))x0-=st; while(x1<b[2]&&dentro([x1+st,c[1]],a))x1+=st; return 2*Math.min(c[0]-x0,x1-c[0]); }
+/* Letreros y dibujo comunes para pantalla, imagen y PDF */
+function mapaListo(pz,n){ return !!pz&&pz.length>0&&pz.some(function(x){ return x.p===n; }); }
+function encaje(pz,W,H,m){ var b=cajaPol(pz.map(function(x){ return x.r; })), e=Math.min((W-2*m)/(b[2]-b[0]||1),(H-2*m)/(b[3]-b[1]||1)), ox=(W-(b[2]-b[0])*e)/2, oy=(H-(b[3]-b[1])*e)/2;
+  return {e:e,f:function(p){ return [ox+(p[0]-b[0])*e,oy+(b[3]-p[1])*e]; },inv:function(p){ return [b[0]+(p[0]-ox)/e,b[3]-(p[1]-oy)/e]; }}; }
+function altoMapa(pz,W,mx,m){ var b=cajaPol(pz.map(function(x){ return x.r; })); return Math.round(Math.max(mx*0.45,Math.min(mx,(W-2*m)*(b[3]-b[1])/(b[2]-b[0]||1)+2*m))); }
+/* o: {sel:true (editor), propia:n (reporte)} */
+function mapaSVG(pz,o){ var W=640, H=altoMapa(pz,W,480,26), E0=encaje(pz,W,H,26);
+  return '<svg class="mapa-s" viewBox="0 0 '+W+' '+H+'" '+(o.at||'')+' role="img" aria-label="Mapa de la suerte">'+pz.map(function(x,i){ var on=!o.propia||x.p===o.propia, c=x.p?pcol(x.p):'#8a938c'; return '<polygon points="'+x.r.map(function(p){ return E0.f(p).map(function(v){ return v.toFixed(1); }).join(); }).join(' ')+'" fill="'+c+'" fill-opacity="'+(on?0.88:0.16)+'" stroke="'+(on?'#fff':c)+'" stroke-width="3" stroke-linejoin="round"'+(o.sel?' data-pz="'+i+'"':'')+'/>'; }).join('')+
+    pz.map(function(x){ var ce=centroPol(x.r), c=E0.f(ce), an=anchoPol(x.r,ce)*E0.e, on=!o.propia||x.p===o.propia, ar=areaPol(x.r); if(ar*E0.e*E0.e<0.18)return ''; return '<text x="'+c[0].toFixed(0)+'" y="'+(c[1]+(o.fac?-2:8)).toFixed(0)+'" text-anchor="middle" fill="'+(on?'#fff':pcol(x.p))+'" font-size="24" font-weight="800" pointer-events="none">'+(x.p?(an<92?'P'+x.p:'Parte '+x.p):'')+(o.fac&&an>70?'<tspan x="'+c[0].toFixed(0)+'" dy="26" font-size="21" font-weight="600">'+nf(ar*o.fac,2)+' ha</tspan>':'')+'</text>'; }).join('')+
+    '<g transform="translate('+(W-24)+',30)" pointer-events="none"><path d="M0,-20 L8,4 L0,-2 L-8,4 Z" fill="#1c2a20"/><text y="24" text-anchor="middle" font-size="18" font-weight="800" fill="#1c2a20">N</text></g><line class="corte" stroke="#111" stroke-width="5" stroke-dasharray="12 7" stroke-linecap="round" visibility="hidden"/></svg>'; }
+/* Mapas de una parte guardada: solo si se pintó y esta parte tiene al menos un pedazo */
+function mapasDe(r){ var p=r.d.parte; if(!p||!p.mapa)return []; return (r.d.suertes||[]).filter(function(s){ return mapaListo(p.mapa[s.k],p.n); }).map(function(s){ return {s:s,pz:p.mapa[s.k]}; }); }
+function mapasHTML(r){ var l=mapasDe(r); return l.map(function(m){ return '<figure class="mapa-f">'+(l.length>1||(r.d.suertes||[]).length>1?'<figcaption>Lote '+esc(m.s.lote)+'</figcaption>':'')+mapaSVG(m.pz,{propia:r.d.parte.n})+'</figure>'; }).join(''); }
+/* Hectáreas de las suertes que ninguna parte cubre */
+function faltaArea(ds){ var t={}, a={}; ds.forEach(function(d){ (d.suertes||[]).forEach(function(s){ t[s.k]=Math.max(t[s.k]||0,M.num(s.areaT)||M.num(s.area)||0); a[s.k]=(a[s.k]||0)+(M.num(s.area)||0); }); });
+  return M.red(Object.keys(t).reduce(function(x,k){ return x+Math.max(0,t[k]-a[k]); },0),2); }
+function nombreDe(r){ var p=parteInfo(r); return nombreBase(r)+(p?' · '+p.corta:''); }
+function nombreBase(r){ var d=r.d; if(d.nombre)return d.nombre; var l=lotesTxt(r.tipo,d); return (r.tipo==='siembra'?'Siembra ':'Fórmula ')+(l.length?y_(l.map(String)):'sin suertes'); }
 function metodoTxt(d){ var m=d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual'; return m+(d.metodo==='manual'?' · bomba de espalda':''); }
 /* Ajustes de una fórmula ya guardada (13-dic-2026): se conserva la fecha de formulación y queda el registro de qué cambió */
 function aplTxt(d){ return (d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' '+nf(d.agua,0)+' L'; }
@@ -124,7 +170,9 @@ function difAjuste(tipo,a,b){ var o=[], N=function(p){ return M.norm(String(p.n|
       if(ch.length)o.push(x.n+' '+ch.join(' · ')+u); });
     Object.keys(pa).forEach(function(k){ if(!pb[k])o.push('se quitó '+pa[k].n); });
     var ks=function(d){ return (d.suertes||[]).map(function(x){ return x.k+'='+M.num(x.area); }).sort().join(); };
-    if(ks(a)!==ks(b)){ var aa=calc(tipo,a).area, ab=calc(tipo,b).area; o.push(Math.abs(aa-ab)>0.005?'área '+nf(aa,2)+' → '+nf(ab,2)+' ha':'cambiaron las suertes'); } }
+    if(ks(a)!==ks(b)){ var aa=calc(tipo,a).area, ab=calc(tipo,b).area; o.push(Math.abs(aa-ab)>0.005?'área '+nf(aa,2)+' → '+nf(ab,2)+' ha':'cambiaron las suertes'); }
+    var do_=function(d){ return String(d.parte&&d.parte.donde||'').trim(); }; if(do_(a)!==do_(b)&&do_(b))o.push('va en: '+do_(b));
+    if(a.parte&&a.parte.mapa&&b.parte&&b.parte.mapa&&JSON.stringify(a.parte.mapa)!==JSON.stringify(b.parte.mapa))o.push('cambió la zona marcada en el mapa'); }
   else { if(JSON.stringify(a.filas||[])!==JSON.stringify(b.filas||[]))o.push('cambiaron los datos de siembra');
     if(M.num(a.volunt)!==M.num(b.volunt)&&!(vacio(a.volunt)&&vacio(b.volunt)))o.push('voluntarios '+V(a.volunt)+' → '+V(b.volunt)+' %');
     if(JSON.stringify(a.trat||null)!==JSON.stringify(b.trat||null))o.push('cambió el tratamiento de semilla'); }
@@ -192,7 +240,7 @@ function listaTecnicos(){ var o={}; Object.keys(TR).forEach(function(k){ o[TR[k]
 function partir(r,tec){ var d=clon(r.d), ok=function(s){ return (tecS(s).t||SINTEC)===tec; }, n0=suertesDe(r.tipo,r.d).length;
   if(r.tipo==='siembra')d.filas=(d.filas||[]).filter(function(f){ return ok({k:f.k,hdaCorta:fincaDe(f),lote:f.suerte}); });
   else d.suertes=(d.suertes||[]).filter(ok);
-  var n=suertesDe(r.tipo,d).length; if(n<n0){ d.nombreOrig=nombreDe(r); d.nombre=(r.tipo==='siembra'?'Siembra ':'Fórmula ')+y_(lotesTxt(r.tipo,d).map(String)); }
+  var n=suertesDe(r.tipo,d).length; if(n<n0){ d.nombreOrig=nombreBase(r); d.nombre=(r.tipo==='siembra'?'Siembra ':'Fórmula ')+y_(lotesTxt(r.tipo,d).map(String)); }
   return {id:r.id,tipo:r.tipo,d:d,pend:r.pend,por:r.por,act:r.act,tec:tec,parcial:n<n0?{n:n,de:n0}:null}; }
 function tecHTML(r){ var l=tecsDe(r); return l.map(function(t){ return t===SINTEC?'<span class="sin-tec">'+SINTEC+'</span>':esc(t); }).join(', '); }
 
@@ -261,7 +309,7 @@ function tarjeta(r){ var c=calc(r.tipo,r.d), ed=puede(), sel=SEL&&SEL.indexOf(r.
     '<div class="fecha-f">'+I('cal')+'<div class="tx"><small>Formulada'+(ultAjuste(r.d)?' · <span class="ajus">Ajustada '+esc(fdc(ultAjuste(r.d).f))+'</span>':'')+(r.pend?' · <span class="pend">'+I('reloj','s')+' Por subir</span>':'')+'</small><b>'+esc(fdl(r.d.fecha))+'</b></div>'+(SEL?'':'<span class="chip-t">'+I(r.tipo,'s')+TIPOS[r.tipo].t.toUpperCase()+'</span>')+'</div>'+
     '<h3>'+esc(nombreDe(r))+'</h3>'+
     '<div class="como">'+I(esMezcla(r.tipo)?'agua':r.tipo,'s')+esc(comoTxt(r))+'</div>'+
-    '<div class="donde"><b>'+esc(areaTxt(r,c))+'</b><small>'+esc(dondeTxt(r))+'</small></div>'+
+    '<div class="donde"><b>'+esc(areaTxt(r,c))+'</b><small>'+esc(dondeTxt(r))+'</small></div>'+(r.d.parte?'<div class="parte-l">'+esc(parteTxt(r))+(parteInfo(r).donde?' · '+esc(parteInfo(r).donde):'')+'</div>':'')+
     '<div class="que">'+esc(queTxt(r,c))+'</div>'+
     '<div class="tec-rc">'+I('persona','s')+'<span>'+(r.parcial?'Solo '+esc(r.tec)+' · '+r.parcial.n+' de '+r.parcial.de+' suertes':tecHTML(r))+'</span>'+(ed&&!SEL&&tecsDe(r).indexOf(SINTEC)>=0?'<button class="lnk" data-asig="'+esc(r.id)+'">Poner técnico</button>':'')+'</div>'+
     '<div class="pie-rc"><span class="quien">'+(r.d.origen==='excel'?'Tomada del Excel 2026':'Formuló: '+esc(r.d.formulo||r.por||'—'))+'</span>'+
@@ -279,7 +327,7 @@ function tablaSuertes(tipo,d){ var s=suertesDe(tipo,d); if(tipo==='siembra')retu
     '<tr class="suma"><td colspan="5">Total · '+s.length+(s.length===1?' suerte':' suertes')+'</td><td class="r">'+nf(M.areaDe(s),2)+'</td></tr></tbody></table></div>'; }
 function detHTML(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], h='';
   h+='<div class="det tipo-'+r.tipo+'"><div class="fecha-f">'+I('cal')+'<div class="tx"><small>Fecha de formulación</small><b>'+esc(fdLarga(d.fecha))+'</b></div><span class="chip-t">'+I(r.tipo,'s')+esc(tipoTit(r).toUpperCase())+'</span></div>'+
-    '<p class="nom">'+esc(nombreDe(r))+'</p>'+ajustesHTML(d)+'<div class="caja-t">'+I('persona','s')+' Técnico: '+tecHTML(r)+'</div>';
+    '<p class="nom">'+esc(nombreDe(r))+'</p>'+parteCaja(r)+ajustesHTML(d)+'<div class="caja-t">'+I('persona','s')+' Técnico: '+tecHTML(r)+'</div>';
   if(esMezcla(r.tipo)){
     h+='<div class="caja-t">'+I('agua','s')+' '+esc(metodoTxt(d))+' · '+nf(d.agua,0)+' L de agua por ha → '+nf(c.aguaTotal,0)+' L para '+nf(c.area,2)+' ha</div>';
     h+='<h3>Suertes</h3>'+tablaSuertes(r.tipo,d);
@@ -313,17 +361,19 @@ function detHTML(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], h='';
   if(d.nota)h+='<h3>Observaciones</h3><p style="margin:0;white-space:pre-wrap">'+esc(d.nota)+'</p>';
   h+='<div class="firma">'+(d.origen==='excel'?'Tomada del Excel de formulaciones 2026 · área del OSA vigente':'Formuló: <b>'+esc(d.formulo||r.por||'—')+'</b>'+(d.t?' · guardada el '+esc(fechaHora(d.t)):''))+'</div></div>';
   return h; }
+function parteCaja(r){ var p=parteInfo(r); if(!p)return ''; var hs=r.vista?[]:hermanas(r.d.parte.g), fa=hs.length?faltaArea(hs.map(function(x){ return x.d; })):0;
+  return '<div class="parte-c"><b>'+esc(parteTxt(r))+'</b>'+(p.donde?'<span>Dónde va: <b>'+esc(p.donde)+'</b></span>':'')+mapasHTML(r)+(p.de>1?'<small>El resto del área lleva otra formulación.</small>':'')+(fa>0&&!r.parcial?'<small class="err">Quedan '+nf(fa,2)+' ha sin formular.</small>':'')+'</div>'; }
 function ajustesHTML(d){ if(!ultAjuste(d))return ''; var l=d.ajustes.slice().reverse();
   return '<div class="ajuste"><b>Fórmula ajustada el '+esc(fdc(l[0].f))+'</b><ul>'+l[0].cambios.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
     (l.length>1?'<details><summary>Ajustes anteriores ('+(l.length-1)+')</summary>'+l.slice(1).map(function(a){ return '<p><b>'+esc(fdc(a.f))+':</b> '+esc(a.cambios.join('; '))+'</p>'; }).join('')+'</details>':'')+'</div>'; }
 function detalle(id){ var r=regDe(id); if(!r)return; var ed=puede();
   var v=velo(cab(esc(TIPOS[r.tipo].t),'')+detHTML(r)+'<div class="acc acc-det"><button class="btn pri ancho" data-d="enviar">'+I('compartir')+' Compartir o descargar</button>'+
-    (ed&&esMezcla(r.tipo)?'<button class="btn ancho" data-d="aplic">'+I('agua')+' Cambiar aplicación ('+(r.tipo==='bioestimulacion'?'dron / agua':'dron / manual / agua')+')</button>':'')+(ed?'<button class="btn" data-d="tec">'+I('persona')+' Técnico</button><button class="btn" data-d="copiar" title="Crea una fórmula nueva igual a esta, con fecha de hoy, para cambiar lo que haga falta">'+I('copiar')+' Repetir fórmula</button><button class="btn" data-d="editar">'+I('lapiz')+' Editar</button><button class="btn mal" data-d="borrar">'+I('borrar')+' Borrar</button>':'')+'</div>','ancha');
+    (ed&&esMezcla(r.tipo)?'<button class="btn" data-d="aplic" title="Cambiar dron, manual o litros de agua">'+I('agua')+' Cambiar aplicación</button>':'')+(ed&&r.tipo!=='siembra'?'<button class="btn" data-d="dividir" title="Una formulación para una parte del área y otra para el resto">'+I('dividir')+(r.d.parte&&hermanas(r.d.parte.g).length>1?' Cambiar las partes':' Dividir por área')+'</button>':'')+(ed?'<button class="btn" data-d="tec">'+I('persona')+' Técnico</button><button class="btn" data-d="copiar" title="Crea una fórmula nueva igual a esta, con fecha de hoy, para cambiar lo que haga falta">'+I('copiar')+' Repetir fórmula</button><button class="btn" data-d="editar">'+I('lapiz')+' Editar</button><button class="btn mal" data-d="borrar">'+I('borrar')+' Borrar</button>':'')+'</div>','ancha');
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-d]'); if(!b)return; var a=b.getAttribute('data-d');
     if(a==='enviar'){ menuEnviar([id]); return; }
-    v.remove(); if(a==='aplic'){ cambiarAplic(id); return; } if(a==='tec'){ asignarTec(id); return; } if(a==='copiar')abrirEditor({copiaDe:id}); if(a==='editar')abrirEditor({id:id}); if(a==='borrar')borrar(id); }); }
+    v.remove(); if(a==='aplic'){ cambiarAplic(id); return; } if(a==='tec'){ asignarTec(id); return; } if(a==='dividir'){ abrirEditor({id:id,dividir:true}); return; } if(a==='copiar')abrirEditor({copiaDe:id}); if(a==='editar')abrirEditor({id:id}); if(a==='borrar')borrar(id); }); }
 function borrar(id){ var r=regDe(id); if(!r)return;
-  preguntar('¿Borrar la '+nombreDe(r)+'?','Formulada el '+fdc(r.d.fecha)+'. Se quita del historial.','Borrar','Cancelar',function(){
+  preguntar('¿Borrar la '+nombreDe(r)+'?','Formulada el '+fdc(r.d.fecha)+'. Se quita del historial.'+(r.d.parte&&hermanas(r.d.parte.g).length>1?' Las otras partes no se borran.':''),'Borrar','Cancelar',function(){
     var copia=clon(r.d); NB.borrarRegistro(id,r.tipo); recalcular(); render();
     toast('Fórmula borrada','Deshacer',function(){ NB.guardarRegistro(id,r.tipo,copia); recalcular(); render(); }); },null,true); }
 
@@ -336,26 +386,107 @@ function dVacio(t){ var d={fecha:hoyISO(),nombre:'',formulo:quien(),nota:'',suer
   if(t==='siembra'){ d.filas=[]; d.volunt=CFG.volunt; d.trat=clon(CFG.trat[0]); }
   return d; }
 function abrirEditor(o){ o=o||{};
-  if(o.borrador){ ED=leer(KB,null); if(!ED){ render(); return; } }
-  else if(o.id){ var r=regDe(o.id); if(!r)return; ED={id:o.id,tipo:r.tipo,d:o.d?clon(o.d):clon(r.d),d0:clon(r.d),paso:o.d?3:4,orig:JSON.stringify([r.d.productos,r.d.filas,r.d.trat,r.d.agua,r.d.suertes])}; }
-  else if(o.copiaDe){ var c=regDe(o.copiaDe); if(!c)return; var d=clon(c.d); d.fecha=hoyISO(); d.nombre=d.nombre?d.nombre+' (copia)':''; d.formulo=quien(); delete d.t; delete d.u; delete d.origen; delete d.lotes;
+  if(o.borrador){ ED=leer(KB,null); if(!ED){ render(); return; } if(ED.partes)ED.d=ED.partes[ED.pa||0].d; }
+  else if(o.id){ var r=regDe(o.id); if(!r)return; ED={id:o.id,tipo:r.tipo,d:o.d?clon(o.d):clon(r.d),d0:clon(r.d),paso:o.d?3:4,orig:JSON.stringify([r.d.productos,r.d.filas,r.d.trat,r.d.agua,r.d.suertes])};
+    if(r.d.parte&&hermanas(r.d.parte.g).length>1)cargarPartes(); else if(o.dividir)dividirEd(); if(o.dividir)ED.paso=1; }
+  else if(o.copiaDe){ var c=regDe(o.copiaDe); if(!c)return; var d=clon(c.d); d.fecha=hoyISO(); d.nombre=d.nombre?d.nombre+' (copia)':''; d.formulo=quien(); delete d.t; delete d.u; delete d.origen; delete d.lotes; delete d.ajustes; delete d.parte; (d.suertes||[]).forEach(function(s){ if(s.areaT!=null){ s.area=s.areaT; delete s.areaT; } });
     ED={tipo:c.tipo,d:d,paso:1,copia:{nombre:nombreDe(c),fecha:c.d.fecha}}; }
   else ED={tipo:o.tipo||null,d:o.tipo?dVacio(o.tipo):null,paso:0};
   if(!edEl){ edEl=document.createElement('div'); edEl.className='ed'; document.body.appendChild(edEl); enlazarEd(); }
   edEl.hidden=false; fijarFondo(); renderEd(); }
+/* --- Partes en el editor: ED.partes=[{id,d,d0}], ED.pa = la que se está llenando (ED.d apunta a ella) --- */
+function acondNuevo(d){ var a=CFG.productos.filter(function(p){ return p.acond&&!p.inactivo; })[0], sug=M.acondPara(CFG,d.agua); return a&&sug!=null?[{n:a.n,dosis:sug,u:a.u||'cc',acond:true,sug:sug}]:[]; }
+function activarParte(i){ ED.pa=i; ED.d=ED.partes[i].d; ED.otro=false; ED.act=null; ED.acondPuesto=true; }
+function sumaParte(d){ return M.red((d.suertes||[]).reduce(function(x,s){ return x+(M.num(s.area)||0); },0),2); }
+function repartido(k,sin){ return M.red(ED.partes.reduce(function(x,p,j){ if(j===sin)return x; var s=p.d.suertes.filter(function(q){ return q.k===k; })[0]; return x+(s&&M.num(s.area)||0); },0),2); }
+function parteNueva(d){ var c=clon(d); ['t','u','origen','lotes','ajustes','parte','productos2'].forEach(function(k){ delete c[k]; }); c.nota=''; c.formulo=quien(); if(ED.id)c.fecha=hoyISO();
+  c.productos=esMezcla(ED.tipo)?acondNuevo(c):[]; return c; }
+function dividirEd(){ var d=ED.d; if(!(d.suertes||[]).length){ toast('Elija primero la suerte'); return; }
+  if(d.etapa==='ambas'){ toast('Para dividir, escoja solo preemergencia o solo posemergencia'); return; }
+  ED.g=d.parte&&d.parte.g||M.nuevoId(); d.suertes.forEach(function(s){ var a=M.num(s.area)||0; s.areaT=Math.max(M.num(s.areaT)||0,a); });
+  var n=parteNueva(d); n.suertes.forEach(function(s,i){ s.area=M.red(s.areaT-(M.num(d.suertes[i].area)||0),2); });
+  ED.partes=[{id:ED.id,d:d,d0:ED.d0},{d:n}]; ED.mapa={}; MZ={modo:'pintar',p:2,ant:[]}; activarParte(0); sincPartes(); }
+function cargarPartes(){ var hs=hermanas(ED.d.parte.g), pa=0; ED.g=ED.d.parte.g;
+  ED.partes=hs.map(function(r,j){ if(r.id===ED.id){ pa=j; return {id:r.id,d:ED.d,d0:ED.d0}; } return {id:r.id,d:clon(r.d),d0:clon(r.d)}; });
+  ED.partes.forEach(function(p){ p.d.suertes.forEach(function(s){ if(!ED.d.suertes.some(function(x){ return x.k===s.k; })){ var y=clon(s); y.area=0; ED.d.suertes.push(y); } }); });
+  ED.mapa={}; MZ={modo:'pintar',p:2,ant:[]}; hs.forEach(function(r,j){ var mm=r.d.parte.mapa||{}; Object.keys(mm).forEach(function(k){ if(!ED.mapa[k])ED.mapa[k]={u:true,pz:clon(mm[k]).map(function(q){ var i=-1; hs.forEach(function(x,z){ if(x.d.parte.n===q.p)i=z; }); q.p=i+1; return q; })}; }); });
+  activarParte(pa); sincPartes(); }
+/* Las partes comparten las mismas suertes (con 0 ha donde no aplica) y el nombre */
+function sincPartes(){ if(!ED||!ED.partes)return; var ps=ED.partes, base=ED.d.suertes, nuevas={};
+  base.forEach(function(s){ if(s.areaT==null){ s.areaT=M.num(s.area)||0; nuevas[s.k]=1; if(ED.pa!==0)s.area=0; } });
+  ps.forEach(function(p,j){ if(p.d!==ED.d){ var viejas=p.d.suertes||[]; p.d.suertes=base.map(function(s){ var x=viejas.filter(function(q){ return q.k===s.k; })[0]; if(x){ x.areaT=s.areaT; return x; } var y=clon(s); y.area=nuevas[s.k]&&j===0?s.areaT:0; return y; });
+      p.d.nombre=ED.d.nombre; if(!ED.id)p.d.fecha=ED.d.fecha; }
+    p.d.parte=Object.assign(p.d.parte||{donde:''},{g:ED.g,n:j+1,de:ps.length}); p.d.parte.donde=p.d.parte.donde||''; }); }
+function limpiaP(d){ var c=clon(d); if(ED&&ED.partes){ c.suertes=(c.suertes||[]).filter(function(s){ return M.num(s.area)>0; }); var m={}, hay=false;
+    c.suertes.forEach(function(s){ var x=(ED.mapa||{})[s.k]; if(x&&x.u){ m[s.k]=clon(x.pz); hay=true; } }); if(hay)c.parte.mapa=m; else delete c.parte.mapa; } return c; }
+/* Mapa en el editor: ED.mapa[k]={pz,u}; u = ya lo pintaron (si no, solo se escribieron las hectáreas) */
+var MZ={modo:'pintar',p:2,ant:[]};
+function mapaDe(k){ ED.mapa=ED.mapa||{}; if(ED.mapa[k])return ED.mapa[k]; var g=geoDe(k); if(!g)return null; return ED.mapa[k]={pz:g.r.map(function(a){ return {r:a,p:1}; }),u:false}; }
+function guardaMapa(k){ MZ.ant.push([k,JSON.stringify(ED.mapa[k]),ED.partes.map(function(p){ var s=p.d.suertes.filter(function(x){ return x.k===k; })[0]; return s?s.area:0; })]); if(MZ.ant.length>30)MZ.ant.shift(); }
+function facMapa(k,pz){ var s=ED.partes[0].d.suertes.filter(function(x){ return x.k===k; })[0], g=pz.reduce(function(x,q){ return x+areaPol(q.r); },0); return g?(M.num(s.areaT)||0)/g:0; }
+/* Las hectáreas salen del mapa, llevadas al área de la suerte; la diferencia de redondeo va a la parte más grande */
+function haMapa(k){ var m=ED.mapa[k], fc=facMapa(k,m.pz), ps=ED.partes, v=ps.map(function(p,j){ return M.red(m.pz.reduce(function(x,q){ return x+(q.p===j+1?areaPol(q.r):0); },0)*fc,2); }), T=0, mx=0;
+  v.forEach(function(x,j){ T+=x; if(x>v[mx])mx=j; }); ps.forEach(function(p,j){ var s=p.d.suertes.filter(function(x){ return x.k===k; })[0]; if(!s)return; s.area=j===mx?M.red(v[j]+(M.num(s.areaT)||0)-T,2):v[j]; }); }
+function pintarPz(k,i){ var m=ED.mapa[k], q=m&&m.pz[i]; if(!q)return; if(MZ.p>ED.partes.length)MZ.p=ED.partes.length; if(q.p===MZ.p&&m.u)return; guardaMapa(k); q.p=MZ.p; m.u=true; haMapa(k); renderEd(); }
+function cortar(k,A,B){ var m=ED.mapa[k], out=[], n=0; m.pz.forEach(function(q){ if(!cruza(q.r,A,B)){ out.push(q); return; } var a=medio(q.r,A,B,1), b=medio(q.r,A,B,-1); if(a.length<3||b.length<3||areaPol(a)<0.03||areaPol(b)<0.03){ out.push(q); return; } n++; out.push({r:a,p:q.p},{r:b,p:q.p}); });
+  if(!n){ toast('Trace la línea de lado a lado del pedazo que quiere cortar'); renderEd(); return; } guardaMapa(k); m.pz=out; MZ.modo='pintar'; toast('Pedazo cortado. Ahora toque el que va en la Parte '+MZ.p); renderEd(); }
+function mapaEdHTML(s,i){ var m=mapaDe(s.k); if(!m)return '<p class="ayuda" style="margin:0">El lote '+esc(s.lote)+' no tiene un dibujo confiable: escriba las hectáreas de cada parte.</p>'; if(MZ.p>ED.partes.length)MZ.p=ED.partes.length;
+  var man=!m.u&&ED.partes.some(function(p,j){ return j>0&&M.num(p.d.suertes[i].area)>0; }), pz=man?m.pz.map(function(q){ return {r:q.r,p:0}; }):m.pz, cor=MZ.modo==='cortar';
+  return '<div class="mapa-e"><b>Mapa del lote '+esc(s.lote)+'</b><div class="mapa-b" role="group" aria-label="Parte que va a marcar">'+ED.partes.map(function(p,j){ return '<button data-e="mzp" data-i="'+(j+1)+'" aria-pressed="'+(!cor&&MZ.p===j+1)+'" style="--pc:'+pcol(j+1)+'"><i></i>Parte '+(j+1)+'</button>'; }).join('')+'<button data-e="mzcor" aria-pressed="'+cor+'" style="--pc:#1c2a20">'+I('dividir')+' Cortar</button></div>'+
+    '<p class="ayuda" style="margin:0">'+(cor?'Trace con el dedo una línea <b>de lado a lado</b> del pedazo que quiere cortar.':'Toque los pedazos que van en la <b>Parte '+MZ.p+'</b>. Las hectáreas se calculan solas.')+'</p>'+
+    mapaSVG(pz,{sel:true,fac:facMapa(s.k,pz),at:'data-mapa="'+esc(s.k)+'"'+(cor?' data-cortar="1"':'')})+
+    (m.u&&ED.partes.some(function(p,j){ var g=pz.reduce(function(x,q){ return x+(q.p===j+1?areaPol(q.r):0); },0)*facMapa(s.k,pz); return Math.abs(g-(M.num(p.d.suertes[i].area)||0))>0.1; })?'<p class="err" style="margin:0">Las hectáreas escritas no coinciden con lo pintado en el mapa. Revise antes de guardar.</p>':'')+
+    '<div class="fila-b">'+(MZ.ant.length?'<button class="lnk" data-e="mzdes">Deshacer</button>':'')+(m.u||m.pz.length!==((geoDe(s.k)||{r:m.pz}).r.length)?'<button class="lnk" data-e="mzini" data-i="'+i+'">Empezar el mapa de nuevo</button>':'')+'</div></div>'; }
+/* Trazar la línea de corte con el dedo o el mouse */
+function enlazarMapa(){ var T=null, pt=function(ev,sv){ var b=sv.getBoundingClientRect(), v=sv.viewBox.baseVal; return [(ev.clientX-b.left)*v.width/b.width,(ev.clientY-b.top)*v.height/b.height]; };
+  edEl.addEventListener('pointerdown',function(ev){ var sv=ev.target.closest&&ev.target.closest('svg[data-cortar]'); if(!sv||!ED)return; ev.preventDefault(); T={sv:sv,a:pt(ev,sv),id:ev.pointerId}; T.b=T.a; try{ sv.setPointerCapture(ev.pointerId); }catch(e){} });
+  edEl.addEventListener('pointermove',function(ev){ if(!T||ev.pointerId!==T.id)return; T.b=pt(ev,T.sv); var l=T.sv.querySelector('.corte'); [['x1',T.a[0]],['y1',T.a[1]],['x2',T.b[0]],['y2',T.b[1]],['visibility','visible']].forEach(function(z){ l.setAttribute(z[0],z[1]); }); });
+  edEl.addEventListener('pointerup',function(ev){ if(!T||ev.pointerId!==T.id)return; var t=T, k=t.sv.getAttribute('data-mapa'), v=t.sv.viewBox.baseVal, m=ED&&ED.mapa&&ED.mapa[k]; T=null; if(!m)return; var e=encaje(m.pz,v.width,v.height,26); cortar(k,e.inv(t.a),e.inv(t.b)); });
+  edEl.addEventListener('pointercancel',function(){ if(T){ T=null; renderEd(); } });
+  edEl.addEventListener('click',function(ev){ var g=ev.target.closest&&ev.target.closest('[data-pz]'); if(!g||!ED||!ED.partes||MZ.modo!=='pintar')return; pintarPz(g.closest('svg').getAttribute('data-mapa'),+g.getAttribute('data-pz')); }); }
+/* Cambia las ha de una parte; el resto se pone solo en la última. Nunca se pasa del área de la suerte */
+function ponerHa(j,i,v){ var ps=ED.partes, u=ps.length-1, s=ps[j].d.suertes[i], T=M.num(s.areaT)||0, otras=repartido(s.k,j); v=v==null?0:M.red(v,2);
+  if(j!==u)otras=M.red(otras-(M.num(ps[u].d.suertes[i].area)||0),2);
+  if(v<0||v+otras>T+0.001){ toast('Se pasa del área: el lote '+s.lote+' tiene '+nf(T,2)+' ha y para esta parte quedan '+nf(Math.max(0,T-otras),2)+' ha'); return; }
+  s.area=v; if(j!==u)ps[u].d.suertes[i].area=M.red(T-otras-v,2); }
+function ponerTotal(i,v){ var ps=ED.partes, u=ps.length-1, s=ps[u].d.suertes[i], otras=repartido(s.k,u); v=M.red(v||0,2);
+  if(!(v>0)||v<otras-0.001){ toast('El área del lote '+s.lote+' no puede ser menor que lo ya repartido ('+nf(otras,2)+' ha)'); return; }
+  ps.forEach(function(p){ p.d.suertes[i].areaT=v; }); s.area=M.red(v-otras,2); }
+function quitarParte(j){ var ps=ED.partes, p=ps[j], fin=function(){ if(p.id)(ED.quitadas=ED.quitadas||[]).push(p.id);
+    p.d.suertes.forEach(function(s,i){ var x=ps[0].d.suertes[i]; x.area=M.red((M.num(x.area)||0)+(M.num(s.area)||0),2); }); ps.splice(j,1); Object.keys(ED.mapa||{}).forEach(function(k){ ED.mapa[k].pz.forEach(function(q){ if(q.p===j+1)q.p=1; else if(q.p>j+1)q.p--; }); }); MZ.ant=[]; activarParte(0);
+    if(ps.length===1){ ED.d.suertes.forEach(function(s){ s.area=s.areaT; delete s.areaT; }); delete ED.d.parte; ED.mapa=null; ED.id=ps[0].id; ED.d0=ps[0].d0; ED.partes=null; }
+    renderEd(); };
+  if(!p.id){ fin(); return; } preguntar('¿Quitar la Parte '+(j+1)+'?','Esa parte ya estaba guardada. Se borra del historial cuando guarde, y sus hectáreas pasan a la Parte 1.','Quitar','Cancelar',fin,null,true); }
+function partesHTML(){ var ps=ED.partes, ss=ps[0].d.suertes, val=function(x){ return esc(x==null?'':String(x).replace('.',',')); };
+  return '<h3>Área dividida en '+ps.length+' partes</h3><div class="elegidas">'+ss.map(function(s,i){ var f=M.red((M.num(s.areaT)||0)-repartido(s.k),2);
+      return '<div class="eleg"><span><b>Lote '+esc(s.lote)+' · '+esc(s.hdaCorta||'')+'</b><small>'+(f>0?'<span class="err">Faltan '+nf(f,2)+' ha por repartir</span>':'Área total de la suerte, toda repartida')+'</small></span><input class="in num" id="pt-'+i+'" inputmode="decimal" data-ptot="'+i+'" value="'+val(s.areaT)+'" aria-label="Área total en ha"><button class="ibt" data-e="squitar" data-i="'+i+'" aria-label="Quitar">'+I('cerrar')+'</button></div>'+mapaEdHTML(s,i); }).join('')+'</div>'+
+    ps.map(function(p,j){ return '<div class="parte-e" style="--t:'+pcol(j+1)+'"><div class="parte-t"><b>Parte '+(j+1)+' · '+nf(sumaParte(p.d),2)+' ha</b>'+(j?'<button class="lnk" data-e="parno" data-i="'+j+'">Quitar parte</button>':'')+'</div>'+
+      p.d.suertes.map(function(s,i){ return '<label class="parte-h"><span>Lote '+esc(s.lote)+'</span><input class="in num" id="pa-'+j+'-'+i+'" inputmode="decimal" data-pha="'+i+'" data-pj="'+j+'" value="'+val(s.area)+'" aria-label="Hectáreas del lote '+esc(s.lote)+' en la parte '+(j+1)+'"><span>ha</span></label>'; }).join('')+
+      '<label class="fl"><span>¿Dónde va? (opcional)</span><input class="in" id="pd-'+j+'" data-pdonde="'+j+'" value="'+esc(p.d.parte.donde)+'" placeholder="Ej.: tablones 1 a 4, lado del callejón"></label></div>'; }).join('')+
+    '<p class="ayuda" style="margin:0">Marque el mapa o escriba las hectáreas de la Parte 1; el resto se pone solo en la última parte. En los pasos siguientes llena los productos de cada una.</p><button class="btn" data-e="parmas">'+I('mas2')+' Agregar otra parte</button>'; }
+function partesBar(){ return '<div class="et-tog"><div class="seg seg-et" role="group" aria-label="Parte">'+ED.partes.map(function(p,j){ return '<button data-e="parte" data-i="'+j+'" aria-pressed="'+(ED.pa===j)+'">Parte '+(j+1)+' · '+nf(sumaParte(p.d),2)+' ha</button>'; }).join('')+'</div><p class="ayuda" style="margin:0">Está llenando la <b>Parte '+(ED.pa+1)+'</b>'+(ED.d.parte.donde?' ('+esc(ED.d.parte.donde)+')':'')+'. Cada parte tiene su propia mezcla.</p></div>'; }
+function guardarPartes(){ var ids=[], t=ED.tipo, cambios=0; ED.partes.forEach(function(p,j){ var d=limpiaP(p.d); d.productos=(d.productos||[]).filter(function(x){ return String(x.n||'').trim(); });
+    var id=p.id||M.nuevoId()+'p'+(j+1); ids.push(id); if(p.id&&p.d0){ conAjuste(p.d0,d,t); if(JSON.stringify(d)===JSON.stringify(p.d0))return; }
+    d.t=new Date().toISOString(); d.u=quien(); NB.guardarRegistro(id,t,clon(d)); cambios++; });
+  (ED.quitadas||[]).forEach(function(id){ NB.borrarRegistro(id,t); });
+  var nom=nombreBase({tipo:t,d:ED.partes[0].d}), n=ids.length, editada=!!ED.id; escribir(KB,null); recalcular(); cerrarEd();
+  var v=velo('<div style="text-align:center;display:grid;gap:10px;justify-items:center"><span style="color:var(--ok)">'+I('ok')+'</span><h2>'+n+' partes guardadas</h2><p style="margin:0">'+esc(nom)+'</p><ul class="aj-l" style="text-align:left;margin:0">'+ids.map(function(id){ var r=regDe(id), p=parteInfo(r); return '<li>'+esc(parteTxt(r)+(p.donde?' · '+p.donde:''))+'</li>'; }).join('')+'</ul>'+
+    (editada?'<p class="ayuda" style="margin:0">La que ya estaba guardada lleva el aviso «Fórmula ajustada» para que el técnico bote la anterior.</p>':'')+
+    '<button class="btn pri ancho" data-s="img">'+I('compartir')+' Compartir o descargar las '+n+' partes</button><button class="btn ancho" data-s="ver">Ver en el historial</button></div>','centro');
+  v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-s]'); if(!b)return; v.remove(); if(b.getAttribute('data-s')==='img')menuEnviar(ids); else { U.tab=t; U.q=''; render(); } }); }
 function cerrarEd(){ if(edEl){ edEl.hidden=true; edEl.innerHTML=''; } fijarFondo(); ED=null; render(); }
 function guardarBorrador(){ if(ED&&ED.d&&!ED.id)escribir(KB,ED); }
 function salirEd(){ if(!ED||!ED.d||(ED.paso===0&&!ED.d.nombre)){ escribir(KB,null); cerrarEd(); return; }
   preguntar('¿Salir sin guardar?',ED.id?'Los cambios de esta fórmula se pierden.':'El borrador queda en este equipo para continuarlo después.','Salir sin guardar','Seguir editando',function(){ if(ED.id)escribir(KB,null); else guardarBorrador(); cerrarEd(); }); }
-function renderEd(){
+function renderEd(){ sincPartes();
   var t=ED.tipo, d=ED.d, P=pasosDe(t||'herbicida'), h='';
   h+='<div class="ed-top"><button class="hb" data-e="salir">'+I('atras')+' <span class="solo-c">Salir</span></button><h1>'+(ED.id?'Editar':'Nueva')+(t?' · '+TIPOS[t].t.toLowerCase():' formulación')+'</h1></div>';
-  if(d)h+='<div class="ed-fecha">'+I('cal')+'<span class="tx">Fecha de formulación: <b>'+esc(fdl(d.fecha))+'</b></span><label class="sr" for="e-fecha">Cambiar fecha</label><input type="date" id="e-fecha" value="'+esc(d.fecha||'')+'" max="'+hoyISO()+'"></div>';
+  if(d)h+='<div class="ed-fecha">'+I('cal')+'<span class="tx">Fecha de formulación'+(ED.partes&&ED.id?' (Parte '+(ED.pa+1)+')':'')+': <b>'+esc(fdl(d.fecha))+'</b></span><label class="sr" for="e-fecha">Cambiar fecha</label><input type="date" id="e-fecha" value="'+esc(d.fecha||'')+'" max="'+hoyISO()+'"></div>';
   if(ED.copia)h+='<div class="banda" style="background:var(--herb-claro);border-color:var(--herb);margin:10px auto 0;max-width:1192px">'+I('copiar')+'<span>Repetición de «'+esc(ED.copia.nombre)+'» (formulada el '+esc(fdc(ED.copia.fecha))+'). La nueva queda con fecha de hoy, '+esc(fdc(hoyISO()))+'.</span></div>';
   h+='<nav class="pasos" aria-label="Pasos">'+P.map(function(n,i){ return '<button data-paso="'+i+'"'+(i===ED.paso?' aria-current="step"':'')+(i<ED.paso?' class="hecho"':'')+(t||i===0?'':' disabled')+'><i>'+(i+1)+'</i><span>'+n+'</span></button>'; }).join('')+'</nav>';
   h+='<div class="ed-cuerpo'+(t?' tipo-'+t:'')+'"><section class="paso">'+pasoHTML()+'</section>'+(t&&d?'<aside class="resumen card">'+resumenHTML()+'</aside>':'')+'</div>';
   var ult=ED.paso===P.length-1;
-  h+='<div class="ed-acc">'+(ED.paso>0?'<button class="btn" data-e="atras">'+I('atras')+' Atrás</button>':'')+(ult?(puede()?'<button class="btn pri" data-e="guardar">'+I('ok')+' Guardar formulación</button>':''):(t?'<button class="btn pri" data-e="sig">Siguiente '+I('sig')+'</button>':''))+'</div>';
+  h+='<div class="ed-acc">'+(ED.paso>0?'<button class="btn" data-e="atras">'+I('atras')+' Atrás</button>':'')+(ult?(puede()?'<button class="btn pri" data-e="guardar">'+I('ok')+' Guardar formulación</button>':''):(t?'<button class="btn pri" data-e="sig">Siguiente'+(ED.partes&&ED.paso===3&&ED.pa<ED.partes.length-1?': Parte '+(ED.pa+2):'')+' '+I('sig')+'</button>':''))+'</div>';
   h+='<datalist id="dl-prod">'+CFG.productos.filter(function(p){ return (p.t===(LETRA[t]||'h')||(p.acond&&esMezcla(t)))&&!p.inactivo; }).map(function(p){ return '<option value="'+esc(p.n)+'">'; }).join('')+'<option value="'+OTRO_P+'">'+'</datalist>';
   var y=edEl.scrollTop; pintar(edEl,h); edEl.scrollTop=y; guardarBorrador(); }
 /* Al cambiar dosis, bultos o unidad: solo se actualizan totales y resumen, sin redibujar las casillas
@@ -367,7 +498,7 @@ function renderParcial(){ if(!edEl||!ED)return; var tmp=document.createElement('
     if(x&&y){ if(x.innerHTML!==y.innerHTML)x.innerHTML=y.innerHTML; } else if(x)x.remove(); else if(y)el.appendChild(y); }); });
   var nu=edEl.querySelector('.paso .nut'), nn=tmp.querySelector('.nut'); if(nu&&nn)nu.innerHTML=nn.innerHTML;
   var rs=edEl.querySelector('.resumen'); if(rs)rs.innerHTML=resumenHTML(); guardarBorrador(); }
-function resumenHTML(){ var t=ED.tipo, d=ED.d, c=calc(t,d), h='<h2>Resumen</h2>';
+function resumenHTML(){ var t=ED.tipo, d=limpiaP(ED.d), c=calc(t,d), h='<h2>Resumen'+(ED.partes?' · Parte '+(ED.pa+1):'')+'</h2>';
   var rr=function(a,b){ return '<div class="rr"><span>'+a+'</span><b>'+b+'</b></div>'; };
   h+=rr('Formulada',esc(fdc(d.fecha)));
   if(t==='siembra'){ h+=rr('Lotes',(d.filas||[]).length)+rr('Área',nf(c.tot.area,2)+' ha')+rr('Paquetes',nf(c.tot.total,0)); if(c.trat&&!c.trat.falta)h+=rr(esc(c.trat.n),nf(c.trat.total,0,2)+' '+esc(c.trat.u)+(c.trat.mayor?' = '+nf(c.trat.mayor.v,2)+' '+c.trat.mayor.u:'')); return h; }
@@ -375,7 +506,8 @@ function resumenHTML(){ var t=ED.tipo, d=ED.d, c=calc(t,d), h='<h2>Resumen</h2>'
   if(esMezcla(t)){ h+=rr('Agua',(d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' '+nf(d.agua,0)+' L/ha'); c.productos.forEach(function(p){ h+=rr(esc(p.n),esc(totU(p.total,p.u))); }); h+=rr('Agua total',nf(c.aguaTotal,0)+' L'); }
   else { c.productos.forEach(function(p){ h+=rr(esc(p.n),nf(p.total,0)+' bultos'); }); h+=rr('N · P₂O₅ · K₂O · S (kg/ha)',c.nut.map(function(x){ return nf(x,0); }).join(' · ')); }
   return h; }
-function pasoHTML(){ var t=ED.tipo, d=ED.d, p=ED.paso;
+function pasoHTML(){ return (ED.partes&&(ED.paso===0||ED.paso===2||ED.paso===3)?partesBar():'')+pasoHTML0(); }
+function pasoHTML0(){ var t=ED.tipo, d=ED.d, p=ED.paso;
   if(p===0){ var h='<h2>¿Qué va a formular?</h2><div class="ops">'+Object.keys(TIPOS).map(function(k){ return '<button class="op tipo tipo-'+k+'" data-tipo="'+k+'" aria-pressed="'+(t===k)+'"'+(ED.id&&t!==k?' disabled':'')+'><b>'+I(k)+TIPOS[k].t+'</b><small>'+TIPOS[k].ayuda+'</small></button>'; }).join('')+'</div>';
     if(t)h+='<label class="fl"><span>Nombre de la fórmula</span><input class="in" id="e-nombre" value="'+esc(d.nombre)+'" placeholder="'+(t==='siembra'?'Ej.: Siembra Lucerna 607':'Ej.: Fórmula 247, 264 y 265')+'"><span class="ayuda">Si lo deja vacío se pone solo con los lotes: «'+esc(nombreDe({tipo:t,d:Object.assign({},d,{nombre:''})}))+'».</span></label>'+
       '<label class="fl"><span>Formuló</span><input class="in" id="e-formulo" value="'+esc(d.formulo)+'"></label>'+
@@ -387,17 +519,23 @@ function pasoHTML(){ var t=ED.tipo, d=ED.d, p=ED.paso;
   if(p===2&&t==='siembra')return siembraHTML();
   if(p===3&&t==='siembra')return tratHTML();
   if(p===3)return productosHTML();
+  if(p===4&&ED.partes){ var fp=faltantes(), fr=faltaArea(ED.partes.map(function(x){ return x.d; }));
+    return '<h2>Revisar · '+ED.partes.length+' partes</h2>'+(fp.length?'<div class="banda" style="margin:0">'+I('alerta')+'<div>'+fp.map(esc).join('<br>')+'</div></div>':'<p class="ayuda" style="margin:0">Se guardan '+ED.partes.length+' fórmulas unidas, una por parte.</p>')+
+      (fr>0?'<div class="banda" style="margin:0">'+I('alerta')+'<div>Quedan '+nf(fr,2)+' ha sin formular. Puede guardar así, o volver al paso Suertes para repartirlas.</div></div>':'')+
+      ED.partes.map(function(x){ return '<div class="card">'+detHTML({vista:true,tipo:t,d:limpiaP(x.d)})+'</div>'; }).join(''); }
   if(p===4&&t==='herbicida'&&d.etapa==='ambas'){ var fa=faltantes(), ds=dividirAmbas(d);
     return '<h2>Revisar · dos fórmulas</h2>'+(fa.length?'<div class="banda" style="margin:0">'+I('alerta')+'<div>'+fa.map(esc).join('<br>')+'</div></div>':'<p class="ayuda" style="margin:0">Se guardan dos fórmulas: preemergencia y posemergencia, con las mismas suertes.</p>')+
       ds.map(function(x){ return '<div class="card">'+detHTML({tipo:t,d:x})+'</div>'; }).join(''); }
   if(p===4){ var falt=faltantes(), r={id:ED.id,tipo:t,d:d};
     return '<h2>Revisar</h2>'+(falt.length?'<div class="banda" style="margin:0">'+I('alerta')+'<div>'+falt.map(esc).join('<br>')+'</div></div>':'<p class="ayuda" style="margin:0">Así queda la recomendación (y así sale en la imagen y el PDF).</p>')+'<div class="card">'+detHTML(r)+'</div>'; }
   return ''; }
-function faltantes(){ var t=ED.tipo, d=ED.d, f=[];
+function faltantes(){ if(!ED.partes)return faltantes0(); if(!(ED.d.suertes||[]).length)return ['Elija al menos una suerte'];
+  var act=ED.d, f=[]; ED.partes.forEach(function(p,j){ ED.d=p.d; if(!(sumaParte(p.d)>0))f.push('Parte '+(j+1)+': escriba sus hectáreas (paso Suertes)'); if((p.d.productos||[]).some(function(x){ return String(x.n||'').trim(); })&&!p.d.productos.some(function(x){ return !x.acond&&String(x.n||'').trim(); }))f.push('Parte '+(j+1)+': solo tiene el acondicionador, agregue los productos'); faltantes0().forEach(function(x){ f.push('Parte '+(j+1)+': '+x.charAt(0).toLowerCase()+x.slice(1)); }); }); ED.d=act; return f; }
+function faltantes0(){ var t=ED.tipo, d=ED.d, f=[];
   if(!d.fecha)f.push('Falta la fecha de formulación');
   if(t==='siembra'){ if(!(d.filas||[]).length)f.push('Elija al menos un lote para sembrar'); (d.filas||[]).forEach(function(x){ if(!(M.num(x.area)>0))f.push('Falta el área del lote '+x.suerte); }); return f; }
   if(!(d.suertes||[]).length)f.push('Elija al menos una suerte');
-  (d.suertes||[]).forEach(function(s){ if(!(M.num(s.area)>0))f.push('Falta el área de la suerte '+s.lote); });
+  if(!ED.partes)(d.suertes||[]).forEach(function(s){ if(!(M.num(s.area)>0))f.push('Falta el área de la suerte '+s.lote); });
   var ps=(d.productos||[]).filter(function(x){ return String(x.n||'').trim(); }); if(!ps.length)f.push('Agregue al menos un producto');
   ps.forEach(function(x){ if(esMezcla(t)&&!(M.num(x.dosis)>0))f.push('Falta la dosis de '+x.n); if(t==='abono'&&!(M.num(x.b1)>=0)&&!(d.apl2&&M.num(x.b2)>=0))f.push('Faltan los bultos de '+x.n); });
   if(esMezcla(t)&&!(M.num(d.agua)>0))f.push('Falta el agua por hectárea');
@@ -418,9 +556,10 @@ function selectorHTML(){ var d=ED.d, t=ED.tipo, elegidas=t==='siembra'?selSiembr
     '<select class="sel" id="s-hda"><option value="">Todas las haciendas</option>'+Object.keys(hdas).sort().map(function(x){ return '<option'+(SQ.hda===x?' selected':'')+'>'+esc(x)+'</option>'; }).join('')+'</select></div>'+
     (SQ.hda?'<button class="lnk" data-e="todashda">Marcar todas las de '+esc(SQ.hda)+' ('+l.length+')</button>':'')+
     '<div class="lst">'+(l.length?l.slice(0,300).map(function(s){ var on=!!ks[s.k]; return '<label class="s'+(on?' on':'')+'"><input type="checkbox" data-sk="'+esc(s.k)+'"'+(on?' checked':'')+'><span><b>Lote '+esc(s.lote)+(s.suerte?' · Suerte '+esc(s.suerte):'')+'</b><small>'+esc(s.hdaCorta)+' · '+nf(s.area,2)+' ha · '+esc(s.variedad||'')+'</small></span></label>'; }).join('')+(l.length>300?'<p class="ayuda" style="padding:8px">Hay '+l.length+' suertes: busque para ver menos.</p>':''):'<p class="ayuda" style="padding:12px">Ninguna suerte con «'+esc(SQ.q)+'».</p>')+'</div>';
-  h+='<div class="suma-s"><span>'+elegidas.length+(elegidas.length===1?' suerte':' suertes')+' · '+nf(M.areaDe(elegidas),2)+' ha</span></div>';
-  if(t!=='siembra'&&elegidas.length)h+='<div class="elegidas">'+elegidas.map(function(s,i){ var o=SUK[s.k];
-    return '<div class="eleg"><span><b>Lote '+esc(s.lote)+' · '+esc(s.hdaCorta||'')+'</b><small>'+(o&&Math.abs(o.area-M.num(s.area))>0.001?'OSA: '+nf(o.area,2)+' ha · <button class="lnk" data-e="areaosa" data-i="'+i+'">Usar la del OSA</button>':(s.fuera?'No está en el OSA vigente':'Área a aplicar'))+'</small></span><input class="in num" inputmode="decimal" data-sarea="'+i+'" value="'+esc(s.area==null?'':String(s.area).replace('.',','))+'" aria-label="Área a aplicar en ha"><button class="ibt" data-e="squitar" data-i="'+i+'" aria-label="Quitar">'+I('cerrar')+'</button></div>'; }).join('')+'</div>';
+  h+='<div class="suma-s"><span>'+elegidas.length+(elegidas.length===1?' suerte':' suertes')+' · '+nf(ED.partes?elegidas.reduce(function(x,s){ return x+(M.num(s.areaT)||0); },0):M.areaDe(elegidas),2)+' ha</span></div>';
+  if(ED.partes)h+=partesHTML();
+  else if(t!=='siembra'&&elegidas.length)h+='<div class="elegidas">'+elegidas.map(function(s,i){ var o=SUK[s.k];
+    return '<div class="eleg"><span><b>Lote '+esc(s.lote)+' · '+esc(s.hdaCorta||'')+'</b><small>'+(o&&Math.abs(o.area-M.num(s.area))>0.001?'OSA: '+nf(o.area,2)+' ha · <button class="lnk" data-e="areaosa" data-i="'+i+'">Usar la del OSA</button>':(s.fuera?'No está en el OSA vigente':'Área a aplicar'))+'</small></span><input class="in num" inputmode="decimal" data-sarea="'+i+'" value="'+esc(s.area==null?'':String(s.area).replace('.',','))+'" aria-label="Área a aplicar en ha"><button class="ibt" data-e="squitar" data-i="'+i+'" aria-label="Quitar">'+I('cerrar')+'</button></div>'; }).join('')+'</div><button class="btn" data-e="dividir">'+I('dividir')+' Dividir por área (una mezcla para cada parte)</button>';
   h+='<button class="btn" data-e="amano">'+I('mas2')+' Escribir una suerte a mano</button></div>';
   return h; }
 function selSiembra(){ var v={}, out=[]; (ED.d.filas||[]).forEach(function(f){ if(!v[f.k]){ v[f.k]=1; out.push({k:f.k,lote:f.suerte,hdaCorta:fincaDe(f),area:f.area}); } }); return out; }
@@ -442,7 +581,7 @@ function metodoHTML(){ var d=ED.d, c=calc('herbicida',d), otro=!esForma(ED.tipo,
   var op=function(m,a,tit,sub){ var on=!otro&&d.metodo===m&&d.agua==a; return '<button class="op" data-met="'+m+'" data-agua="'+a+'" aria-pressed="'+on+'"><b>'+tit+'</b><small>'+sub+'</small></button>'; };
   var opE=function(e,tit,sub){ return '<button class="op op-et" data-et="'+e+'" aria-pressed="'+(d.etapa===e)+'"><b>'+tit+'</b><small>'+sub+'</small></button>'; };
   var h=ED.tipo!=='herbicida'?'':'<h2>¿Preemergencia o posemergencia?</h2><div class="ops">'+opE('pre','Preemergencia','Antes de que nazcan las malezas')+opE('pos','Posemergencia','Sobre malezas ya nacidas')+
-    (ED.id?'':opE('ambas','Ambas','Las dos para las mismas suertes: se llenan los productos de cada una y quedan como dos fórmulas'))+'</div>'+
+    (ED.id||ED.partes?'':opE('ambas','Ambas','Las dos para las mismas suertes: se llenan los productos de cada una y quedan como dos fórmulas'))+'</div>'+
     (ED.id&&!d.etapa?'<p class="ayuda" style="margin:0">Esta fórmula no tiene la etapa indicada (viene del Excel). Puede dejarla así o escogerla.</p>':'');
   h+='<h2>¿Cómo se va a aplicar?</h2><div class="ops">'+formas(ED.tipo).map(function(x){ return op(x[0],x[1],x[2],x[3]); }).join('')+
     '<button class="op" data-met="otro" aria-pressed="'+otro+'"><b>Otro volumen</b><small>'+otroTxt(ED.tipo)+'</small></button></div>';
@@ -529,7 +668,7 @@ function tratHTML(){ var d=ED.d, c=calc('siembra',d), t=d.trat, esCat=t&&CFG.tra
 
 function irPaso(p){ var t=ED.tipo; if(!t)return; ED.paso=Math.max(0,Math.min(pasosDe(t).length-1,p)); renderEd(); edEl.scrollTop=0; }
 /* Productos escritos a mano que no están en el catálogo: al guardar se ofrece agregarlos a la lista (13-dic-2026) */
-function productosNuevos(){ var d=ED.d, t=ED.tipo, vistos={}, l=(d.productos||[]).concat(d.etapa==='ambas'?(d.productos2||[]):[]);
+function productosNuevos(){ var d=ED.d, t=ED.tipo, vistos={}, l=ED.partes?ED.partes.reduce(function(x,p){ return x.concat(p.d.productos||[]); },[]):(d.productos||[]).concat(d.etapa==='ambas'?(d.productos2||[]):[]);
   return l.filter(function(p){ var n=String(p.n||'').trim(), k=M.norm(n); var c=prodCat(t,n); if(!n||vistos[k]||(c&&(c.t===LETRA[t]||c.acond||t!=='bioestimulacion')))return false; vistos[k]=1; return true; })
     .map(function(p){ return t==='abono'?{n:String(p.n).trim(),t:'a',g:(p.g||[0,0,0,0]).slice()}:{n:String(p.n).trim(),t:LETRA[t]||'h',u:p.u||'L'}; }); }
 function agregarCat(nv){ var cfg=M.config(E&&E.config); cfg.productos=cfg.productos.concat(nv); NB.guardarConfig(cfg); recalcular();
@@ -539,6 +678,7 @@ function guardarEd(listo){ var f=faltantes(); if(f.length){ toast(f[0]); return;
     preguntar(nv.length===1?'¿Agregar «'+nom[0]+'» a la lista de productos?':'¿Agregar '+y_(nom)+' a la lista de productos?',
       'No está'+(nv.length>1?'n':'')+' en la lista desplegable. Si lo'+(nv.length>1?'s':'')+' agrega, aparece'+(nv.length>1?'n':'')+' en las próximas fórmulas'+(ED.tipo==='abono'?' con el grado que puso':' con la unidad que usó')+'.',
       'Sí, agregar','No, solo en esta fórmula',function(){ agregarCat(nv); guardarEd(true); },function(){ guardarEd(true); }); return; } }
+  if(ED.partes){ guardarPartes(); return; }
   if(ED.tipo==='herbicida'&&ED.d.etapa==='ambas'){ var ids=[], ds=dividirAmbas(ED.d), nom=nombreDe({tipo:'herbicida',d:ds[0]}), fec=ds[0].fecha;
     ds.forEach(function(x){ x.productos=x.productos.filter(function(p){ return String(p.n||'').trim(); }); var id=M.nuevoId()+x.etapa; x.t=new Date().toISOString(); x.u=quien(); NB.guardarRegistro(id,'herbicida',clon(x)); ids.push(id); });
     escribir(KB,null); recalcular(); cerrarEd();
@@ -548,7 +688,7 @@ function guardarEd(listo){ var f=faltantes(); if(f.length){ toast(f[0]); return;
   var d=ED.d, t=ED.tipo; d.productos&&(d.productos=d.productos.filter(function(p){ return String(p.n||'').trim(); }));
   if(t==='siembra')delete d.suertes;
   var dif=ED.id&&ED.d0?conAjuste(ED.d0,d,t):[];
-  var fin=function(){ var id=ED.id||M.nuevoId(); d.t=new Date().toISOString(); d.u=quien(); NB.guardarRegistro(id,t,clon(d)); escribir(KB,null); recalcular(); var nuevo=!ED.id; cerrarEd(); if(dif.length){ ajusteListo(id,{tipo:t,d:d},dif); return; }
+  var fin=function(){ var id=ED.id||M.nuevoId(); d.t=new Date().toISOString(); d.u=quien(); NB.guardarRegistro(id,t,clon(d)); (ED.quitadas||[]).forEach(function(q){ NB.borrarRegistro(q,t); }); escribir(KB,null); recalcular(); var nuevo=!ED.id; cerrarEd(); if(dif.length){ ajusteListo(id,{tipo:t,d:d},dif); return; }
     var v=velo('<div style="text-align:center;display:grid;gap:10px;justify-items:center"><span style="color:var(--ok)">'+I('ok')+'</span><h2>Formulación guardada</h2><p style="margin:0">'+esc(nombreDe({tipo:t,d:d}))+' · formulada el '+esc(fdc(d.fecha))+'</p>'+
       '<button class="btn pri ancho" data-s="img">'+I('img')+' Descargar imagen para WhatsApp</button><button class="btn ancho" data-s="ver">Ver en el historial</button></div>','centro');
     v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-s]'); if(!b)return; v.remove(); if(b.getAttribute('data-s')==='img')vistaPrevia([id],'img'); else { U.tab=t; U.q=''; render(); } }); };
@@ -556,7 +696,7 @@ function guardarEd(listo){ var f=faltantes(); if(f.length){ toast(f[0]); return;
 function num0(v){ var n=M.num(v); return isNaN(n)?null:n; }
 function enlazarEd(){
   edEl.addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b||b.disabled||!ED)return; var d=ED.d, i=+b.getAttribute('data-i'), e=b.getAttribute('data-e');
-    if(b.hasAttribute('data-tipo')){ var t=b.getAttribute('data-tipo'); if(ED.tipo!==t){ var viejo=ED.d; ED.tipo=t; ED.acondPuesto=false; ED.act=null; ED.otro=false; ED.d=dVacio(t); if(viejo){ ED.d.fecha=viejo.fecha; ED.d.nombre=viejo.nombre; ED.d.nota=viejo.nota; ED.d.formulo=viejo.formulo; } } irPaso(1); return; }
+    if(b.hasAttribute('data-tipo')){ var t=b.getAttribute('data-tipo'); if(ED.tipo!==t){ var viejo=ED.d; ED.tipo=t; ED.partes=null; ED.acondPuesto=false; ED.act=null; ED.otro=false; ED.d=dVacio(t); if(viejo){ ED.d.fecha=viejo.fecha; ED.d.nombre=viejo.nombre; ED.d.nota=viejo.nota; ED.d.formulo=viejo.formulo; } } irPaso(1); return; }
     if(b.hasAttribute('data-paso')){ irPaso(+b.getAttribute('data-paso')); return; }
     if(b.hasAttribute('data-et')){ var v=b.getAttribute('data-et'), act=ED.act||'pre';
       if(v==='ambas'){ if(d.etapa!=='ambas'){ d.productos2=[]; ED.act=d.etapa==='pos'?'pos':'pre'; } }
@@ -567,7 +707,13 @@ function enlazarEd(){
     if(b.hasAttribute('data-met2')){ d.metodo=b.getAttribute('data-met2'); renderEd(); return; }
     if(b.hasAttribute('data-pu')){ d.productos[+b.getAttribute('data-pu')].u=b.getAttribute('data-u'); renderParcial(); return; }
     if(b.hasAttribute('data-trat')){ var k=b.getAttribute('data-trat'); if(k==='no'){ d.trat=null; ED.tratOtro=false; } else if(k==='otro'){ ED.tratOtro=true; d.trat={n:'',cant:null,u:'g',paq:null}; } else { ED.tratOtro=false; d.trat=clon(CFG.trat[+k]); } renderEd(); return; }
-    if(e==='salir'){ salirEd(); return; } if(e==='sig'){ irPaso(ED.paso+1); return; } if(e==='atras'){ irPaso(ED.paso-1); return; } if(e==='guardar'){ guardarEd(); return; }
+    if(e==='salir'){ salirEd(); return; } if(e==='dividir'){ dividirEd(); renderEd(); return; } if(e==='mzp'){ MZ.p=i; MZ.modo='pintar'; renderEd(); return; } if(e==='mzcor'){ MZ.modo=MZ.modo==='cortar'?'pintar':'cortar'; renderEd(); return; }
+    if(e==='mzdes'){ var de=MZ.ant.pop(); if(de&&ED.partes){ ED.mapa[de[0]]=JSON.parse(de[1]); ED.partes.forEach(function(p,j){ p.d.suertes.forEach(function(s){ if(s.k===de[0])s.area=de[2][j]||0; }); }); } renderEd(); return; }
+    if(e==='mzini'){ var sm=ED.partes[0].d.suertes[i]; delete ED.mapa[sm.k]; MZ.ant=[]; MZ.modo='pintar'; ED.partes.forEach(function(p,j){ p.d.suertes[i].area=j?0:p.d.suertes[i].areaT; }); renderEd(); return; } if(e==='parte'){ activarParte(i); renderEd(); return; } if(e==='parno'){ quitarParte(i); return; }
+    if(e==='parmas'){ var np=parteNueva(ED.partes[0].d); np.suertes.forEach(function(s){ s.area=0; }); ED.partes.push({d:np}); renderEd(); return; }
+    if(e==='sig'&&ED.partes&&ED.paso===1){ var kp=-1; ED.partes.forEach(function(p,j){ if(kp<0&&!(p.d.productos||[]).some(function(x){ return !x.acond&&String(x.n||'').trim(); }))kp=j; }); activarParte(kp<0?0:kp); }
+    if(e==='sig'&&ED.partes&&ED.paso===3&&ED.pa<ED.partes.length-1){ activarParte(ED.pa+1); irPaso(2); return; }
+    if(e==='sig'){ irPaso(ED.paso+1); return; } if(e==='atras'){ irPaso(ED.paso-1); return; } if(e==='guardar'){ guardarEd(); return; }
     if(e==='todashda'){ SU.filter(function(s){ return s.hdaCorta===SQ.hda; }).forEach(function(s){ marcar(s.k,true); }); renderEd(); return; }
     if(e==='squitar'){ d.suertes.splice(i,1); renderEd(); return; }
     if(e==='areaosa'){ var s=d.suertes[i], o=SUK[s.k]; if(o)s.area=o.area; renderEd(); return; }
@@ -589,6 +735,8 @@ function enlazarEd(){
     if(x.id==='e-apl2'){ d.apl2=x.checked; renderEd(); return; }
     if(x.id==='e-agua'){ ponerAgua(d.metodo,num0(x.value)); renderEd(); return; }
     if(x.id==='e-volunt'){ d.volunt=num0(x.value); renderEd(); return; }
+    if(x.hasAttribute('data-pha')){ ponerHa(+x.getAttribute('data-pj'),+x.getAttribute('data-pha'),num0(x.value)); renderEd(); return; }
+    if(x.hasAttribute('data-ptot')){ ponerTotal(+x.getAttribute('data-ptot'),num0(x.value)); renderEd(); return; }
     if(x.hasAttribute('data-sarea')){ d.suertes[+x.getAttribute('data-sarea')].area=num0(x.value); renderEd(); return; }
     if(x.hasAttribute('data-pn')){ if(x.value===OTRO_P||(x.dataset.mano&&!x.value.trim()))return; var k=+x.getAttribute('data-pn'), p=d.productos[k], cat=prodCat(ED.tipo,x.value); p.n=cat?cat.n:x.value.trim();
       if(esMezcla(ED.tipo)){ if(cat){ p.u=cat.u||p.u; p.acond=!!cat.acond; if(cat.acond){ p.sug=M.acondPara(CFG,d.agua); if(p.dosis==null)p.dosis=p.sug; } } renderEd(); }
@@ -605,7 +753,9 @@ function enlazarEd(){
     if(x.hasAttribute('data-pn')&&x.value===OTRO_P){ x.value=''; x.removeAttribute('list'); x.placeholder='Escriba el producto'; x.dataset.mano='1';
       x.addEventListener('blur',function vuelve(){ x.removeEventListener('blur',vuelve); setTimeout(function(){ if(!x.isConnected)return; x.setAttribute('list','dl-prod'); x.placeholder='Producto'; delete x.dataset.mano; },300); }); return; }
     if(x.id==='s-q'){ SQ.q=x.value; clearTimeout(tq); tq=setTimeout(function(){ renderEd(); },250); return; }
+    if(x.hasAttribute('data-pdonde')){ ED.partes[+x.getAttribute('data-pdonde')].d.parte.donde=x.value; guardarBorrador(); return; }
     if(x.id==='e-nombre'){ ED.d.nombre=x.value; guardarBorrador(); } if(x.id==='e-formulo'){ ED.d.formulo=x.value; guardarBorrador(); } if(x.id==='e-nota'){ ED.d.nota=x.value; guardarBorrador(); } });
+  enlazarMapa();
   edEl.addEventListener('keydown',function(ev){ if(ev.key==='Enter'&&ev.target.matches('input.in'))ev.target.blur(); });
 }
 
@@ -687,6 +837,14 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
       t.F(26,400); al.forEach(function(l,i){ t.T(l,ML+30,y+128+i*36,RV.ink,'left',CW-60); }); }); }
   /* Nombre */
   MED.F(44,800); var nl=MED.wrap(nombreDe(r),CW).slice(0,3); add(nl.length*54+24,function(t,g,y){ t.F(44,800); nl.forEach(function(s,i){ t.T(s,ML,y+58+i*54,RV.ink); }); });
+  /* Parte del área */
+  var pI=parteInfo(r); if(pI){ MED.F(28,700); var pl=pI.donde?MED.wrap('Dónde va: '+pI.donde,CW-60).slice(0,3):[]; add(110+pl.length*38,function(t,g,y){ t.RR(ML,y+10,CW,88+pl.length*38,14,'#fff',T.col,3); t.F(34,800); t.T(pI.corta.toUpperCase()+' · '+nf(pI.a,2)+' DE '+nf(pI.t,2)+' HA',ML+30,y+52,T.col,'left',CW-60);
+      t.F(28,700); pl.forEach(function(l,i){ t.T(l,ML+30,y+90+i*38,RV.ink,'left',CW-60); }); t.F(21,400); t.T(pI.de>1?'El resto del área lleva otra formulación: no use esta mezcla en toda la suerte.':'Esta mezcla no es para toda la suerte.',ML+30,y+82+pl.length*38,RV.mute,'left',CW-60); }); }
+  /* Mapa de la suerte con la parte marcada */
+  if(pI)mapasDe(r).forEach(function(m){ var hm=altoMapa(m.pz,CW,360,24), nP=r.d.parte.n; add(hm+76,function(t,g,y){ t.RR(ML,y+10,CW,hm+56,14,'#F4F7F4','#C9D3CB',2); t.F(24,800); t.T('Lote '+m.s.lote+': aplique solo en la zona de color fuerte',ML+24,y+44,RV.ink,'left',CW-100); var e=encaje(m.pz,CW,hm,24), y0=y+54;
+      m.pz.forEach(function(q){ var on=q.p===nP; g.beginPath(); q.r.forEach(function(p,i){ var z=e.f(p); if(i)g.lineTo(ML+z[0],y0+z[1]); else g.moveTo(ML+z[0],y0+z[1]); }); g.closePath(); g.globalAlpha=on?1:0.15; g.fillStyle=pcol(q.p); g.fill(); g.globalAlpha=1; g.lineWidth=3; g.lineJoin='round'; g.strokeStyle=on?'#fff':pcol(q.p); g.stroke(); });
+      m.pz.forEach(function(q){ if(areaPol(q.r)*e.e*e.e<0.35)return; var ce=centroPol(q.r), z=e.f(ce), on=q.p===nP, an=anchoPol(q.r,ce)*e.e-10; t.F(on?26:22,on?800:600); (on?['PARTE '+pI.n,'P'+pI.n]:['Otra fórmula','Otra']).some(function(x){ if(t.W(x)>an)return false; t.T(x,ML+z[0],y0+z[1]+9,on?'#fff':RV.ink,'center'); return true; }); });
+      g.fillStyle=RV.ink; g.beginPath(); g.moveTo(MR-34,y+24); g.lineTo(MR-24,y+52); g.lineTo(MR-34,y+45); g.lineTo(MR-44,y+52); g.closePath(); g.fill(); t.F(20,800); t.T('N',MR-34,y+74,RV.ink,'center'); }); });
   /* Método */
   if(esMezcla(r.tipo))add(136,function(t,g,y){ t.RR(ML,y+10,CW,114,14,T.claro); g.fillStyle=T.col; g.fillRect(ML,y+10,10,114); t.F(36,800); var m=d.metodo==='dron'?'DRON':d.metodo==='tractor'?'TRACTOR':'MANUAL · BOMBA DE ESPALDA'; t.T(m,ML+34,y+58,T.col);
     t.F(28,700); t.T(nf(d.agua,0)+' L de agua por hectárea · '+nf(c.aguaTotal,0)+' L en total',ML+34,y+102,RV.ink,'left',CW-60); });
@@ -707,7 +865,7 @@ function bloques(r){ var d=r.d, c=calc(r.tipo,d), T=TIPOS[r.tipo], B=[], add=fun
   add(156,function(t,g,y){ var w=(CW-2*20)/3; cif.forEach(function(x,i){ var X=ML+i*(w+20); t.RR(X,y+14,w,128,18,RV.soft); t.F(48,800); t.T(x[0],X+w/2,y+80,RV.green,'center',w-20); t.F(22,400); t.T(x[1],X+w/2,y+118,RV.mute,'center',w-20); }); });
   /* Suertes */
   if(r.tipo!=='siembra'){ sec('Suertes',c.suertes.length+' · '+nf(c.area,2)+' ha');
-    c.suertes.forEach(function(s){ add(56,function(t,g,y){ t.RR(ML,y+10,8,36,4,T.col); fila([{s:sectorS(s)||'—',x:ML+20,ww:300},{s:'Lote '+s.lote+(s.suerte?' · '+s.suerte:''),x:ML+320,ww:300,w:700},{s:s.variedad||'',x:ML+620,ww:220,sz:22,col:RV.mute},{s:nf(s.area,2)+' ha',x:ML+840,ww:144,r:true,w:700}],y+38,t); t.HL(ML+20,y+54,CW-20); }); }); }
+    c.suertes.forEach(function(s){ add(56,function(t,g,y){ t.RR(ML,y+10,8,36,4,T.col); fila([{s:sectorS(s)||'—',x:ML+20,ww:300},{s:'Lote '+s.lote+(s.suerte?' · '+s.suerte:''),x:ML+320,ww:300,w:700},{s:s.variedad||'',x:ML+620,ww:pI?130:220,sz:22,col:RV.mute},pI?{s:nf(s.area,2)+' de '+nf(s.areaT==null?s.area:s.areaT,2)+' ha',x:ML+750,ww:234,r:true,w:700}:{s:nf(s.area,2)+' ha',x:ML+840,ww:144,r:true,w:700}],y+38,t); t.HL(ML+20,y+54,CW-20); }); }); }
   /* Productos */
   var cabP=function(cols){ add(60,function(t,g,y){ t.RR(ML,y+6,CW,48,12,RV.soft); cols.forEach(function(k){ t.F(21,700); t.T(k.s,k.r?k.x+k.ww-8:k.x+8,y+38,RV.green,k.r?'right':'left',k.ww-14); }); },true); };
   if(esMezcla(r.tipo)){ sec('Productos · total a sacar',nf(c.area,2)+' ha');
@@ -803,7 +961,8 @@ function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Her
   L.push(rs.every(function(r){ return r.tipo==='siembra'; })?'Este mensaje contiene paquetes para siembra y fungicida requerido:':'Este mensaje contiene fórmulas de:');
   tipos.forEach(function(t){ var de=rs.filter(function(r){ return r.tipo===t; });
     (t==='herbicida'?['pre','pos','']:['']).forEach(function(e){ var g=t==='herbicida'?de.filter(function(r){ return etapaDe(r)===e; }):de; if(!g.length)return;
-      L.push(TT[t]+(e?' '+ETAPAS[e].toLowerCase():'')+' · suertes '+suertesTxt(g)+' · formulada'+(g.length>1?'s':'')+' '+y_(g.map(function(r){ return fdc(r.d.fecha); }).filter(function(x,i,a){ return a.indexOf(x)===i; }))); }); });
+      L.push(TT[t]+(e?' '+ETAPAS[e].toLowerCase():'')+' · suertes '+suertesTxt(g)+' · formulada'+(g.length>1?'s':'')+' '+y_(g.map(function(r){ return fdc(r.d.fecha); }).filter(function(x,i,a){ return a.indexOf(x)===i; })));
+      g.filter(function(r){ return r.d.parte; }).forEach(function(r){ var p=parteInfo(r); L.push('   • '+(rs.length>1?nombreBase(r)+' · ':'')+parteTxt(r)+(p.donde?': '+p.donde:'')+(esMezcla(t)?' ('+aplTxt(r.d)+')':'')); }); }); });
   rs.filter(function(r){ return r.tipo==='abono'&&r.d.apl2; }).forEach(function(r){ var c=calc('abono',r.d), ps=c.productos.filter(function(p){ return p.b2!=null&&p.tot2; });
     if(!ps.length)return;
     L.push(''); L.push('⚠️ *SEGUNDA FRACCIÓN DE ABONO · '+suertesTxt([r])+'*: esta parte NO se aplica ahora. Tome nota para la próxima aplicación (2da Manual): '+ps.map(function(p){ return p.n+' '+nf(p.tot2,0)+' bultos'; }).join(', ')+'.'); });
@@ -811,13 +970,13 @@ function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Her
 function aRegistros(l){ return l.map(function(x){ return typeof x==='string'?regDe(x):x; }).filter(Boolean); }
 /* Botón único «Compartir o descargar»: enviar por WhatsApp (celular) o descargar, imagen o PDF */
 function puedeCompartir(){ try{ return !!(navigator.canShare&&window.File&&navigator.canShare({files:[new File([new Blob(['x'])],'a.png',{type:'image/png'})]})); }catch(e){ return false; } }
-function menuEnviar(ids,opt){ opt=opt||{}; var sh=puedeCompartir();
+function menuEnviar(ids,opt){ opt=opt||{}; var sh=puedeCompartir(), una=ids.length===1&&typeof ids[0]==='string'&&!opt.tec?regDe(ids[0]):null, todas=una&&una.d.parte?hermanas(una.d.parte.g).map(function(x){ return x.id; }):[];
   function op(a,ic,t,sub){ return '<button class="op-env" data-m="'+a+'">'+I(ic)+'<span><b>'+t+'</b><small>'+sub+'</small></span></button>'; }
-  var v=velo(cab('Compartir o descargar','El mensaje para WhatsApp va listo para buscar las suertes')+'<div class="ops-env">'+
+  var v=velo(cab('Compartir o descargar','El mensaje para WhatsApp va listo para buscar las suertes')+(todas.length>1?'<label class="sw"><input type="checkbox" id="env-p" checked> Enviar las '+todas.length+' partes juntas</label>':'')+'<div class="ops-env">'+
     (sh?op('share-img','compartir','Enviar imagen','Abre WhatsApp u otra app con la imagen y el mensaje')+op('share-pdf','compartir','Enviar PDF','Abre WhatsApp u otra app con el PDF y el mensaje'):'')+
     op('png','img','Descargar imagen','Queda guardada en el equipo')+op('pdf','pdf','Descargar PDF','Hoja carta, para imprimir o guardar')+
     op('ver','ojo','Ver antes y copiar el mensaje','Vista previa con el texto para WhatsApp')+'</div>','centro');
-  v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-m]'); if(!b)return; var m=b.getAttribute('data-m'); v.remove();
+  v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-m]'); if(!b)return; var m=b.getAttribute('data-m'), cp=v.querySelector('#env-p'); if(cp&&cp.checked)ids=todas; v.remove();
     var o=Object.assign({},opt);
     if(m==='share-img'){ o.auto='share'; vistaPrevia(ids,'img',o); } else if(m==='share-pdf'){ o.auto='share'; vistaPrevia(ids,'pdf',o); }
     else if(m==='png'){ o.auto='png'; vistaPrevia(ids,'img',o); } else if(m==='pdf'){ o.auto='pdf'; vistaPrevia(ids,'pdf',o); } else vistaPrevia(ids,'img',o); }); }
