@@ -108,13 +108,16 @@ function js(v){ return v===undefined?'':JSON.stringify(v); }
 function pendientes(ST){
   var B=base(), ops=[];
   var cos=ST.cosechas||{}, ed=ST.edits||{}, p27=ST.ppto27||{};
+  /* Solo se borra en la base lo que el usuario borró a propósito (ST.borrar). Si a este equipo le «falta» algo
+     (pestaña vieja, datos de antes), no se borra: la base lo devuelve al bajar. (2026-12-20, cosecha 601) */
+  var br=ST.borrar||{}, bc=br.cos||{}, be=br.ed||{}, bp=br.p27||{};
   Object.keys(cos).forEach(function(k){ if(B.cos[k]!==js(cos[k]))ops.push({t:'cos',k:k,d:cos[k]}); });
-  Object.keys(B.cos).forEach(function(k){ if(!(k in cos))ops.push({t:'cosX',k:k}); });
+  Object.keys(B.cos).forEach(function(k){ if(!(k in cos)&&bc[k])ops.push({t:'cosX',k:k}); });
   var vistos={};
   Object.keys(ed).forEach(function(k){ Object.keys(ed[k]||{}).forEach(function(f){ var id=k+'\u0001'+f; vistos[id]=1; if(B.ed[id]!==js(ed[k][f]))ops.push({t:'ed',k:k,f:f,d:ed[k][f]}); }); });
-  Object.keys(B.ed).forEach(function(id){ if(!vistos[id]){ var p=id.split('\u0001'); ops.push({t:'edX',k:p[0],f:p[1]}); } });
+  Object.keys(B.ed).forEach(function(id){ if(!vistos[id]&&be[id]){ var p=id.split('\u0001'); ops.push({t:'edX',k:p[0],f:p[1]}); } });
   Object.keys(p27).forEach(function(k){ if(B.p27[k]!==js(p27[k]))ops.push({t:'p27',k:k,d:p27[k]}); });
-  Object.keys(B.p27).forEach(function(k){ if(!(k in p27))ops.push({t:'p27X',k:k}); });
+  Object.keys(B.p27).forEach(function(k){ if(!(k in p27)&&bp[k])ops.push({t:'p27X',k:k}); });
   (ST.log||[]).forEach(function(x){ var id=idLog(x); if(!B.log[id])ops.push({t:'log',id:id,d:x}); });
   if(ST.ind&&firmaInd(ST.ind)!==B.ind)ops.push({t:'ind',d:ST.ind});
   return ops;
@@ -228,6 +231,9 @@ function combinar(ST,R){
     else if(op.t==='p27')N.ppto27[op.k]=op.d; else if(op.t==='p27X')delete N.ppto27[op.k];
     else if(op.t==='log')N.log.push(op.d); else if(op.t==='ind')N.ind=op.d;
   });
+  /* Las intenciones de borrar que siguen pendientes se conservan; las ya cumplidas se olvidan */
+  N.borrar={cos:{},ed:{},p27:{}}; var br0=ST.borrar||{};
+  pend.forEach(function(op){ if(op.t==='cosX')N.borrar.cos[op.k]=(br0.cos||{})[op.k]; else if(op.t==='edX'){ var id=op.k+'\u0001'+op.f; N.borrar.ed[id]=(br0.ed||{})[id]; } else if(op.t==='p27X')N.borrar.p27[op.k]=(br0.p27||{})[op.k]; });
   N.log.sort(function(a,b){ return String(b.t).localeCompare(String(a.t)); });
   escribir(KB,B);
   return N;
