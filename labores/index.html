@@ -1342,7 +1342,7 @@ function fiso(s){var p=s.split('-');return (+p[2])+' '+MES3[+p[1]-1]+' '+p[0];}
 function pendListHTML(list){return list.length?list.map(card).join(''):'<div class="empty">'+ic('buscar',48)+'<p>No hay labores con esa búsqueda o fecha.</p><button class="chip" data-act="limpiar" style="margin:0 auto">Quitar filtros</button></div>';}
 function vistaTabla(){ return V.filter!=='mal'&&V.filter!=='prep'; }
 function refreshPend(){ var m=document.getElementById('pendMeta'), b=document.getElementById('pendList'), c=document.getElementById('qClear');
-  if(vistaTabla()){ var t=filasFiltradas(); if(m)m.innerHTML=tablaMeta(t); if(b)b.innerHTML=tablaHTML(t); }
+  if(vistaTabla()){ var t=filasFiltradas(), pw=document.querySelector('.ptw'), sl=pw?pw.scrollLeft:0; if(m)m.innerHTML=tablaMeta(t); if(b)b.innerHTML=tablaHTML(t); pw=document.querySelector('.ptw'); if(pw&&sl)pw.scrollLeft=sl; }
   else { var l=pendFiltered(); if(m)m.innerHTML=pendMeta(l); if(b)b.innerHTML=pendListHTML(l); }
   if(c)c.hidden=!V.q; }
 function scrPendientes(){
@@ -1563,8 +1563,9 @@ function scrSync(){
 
 /* ---------------- Render y eventos ---------------- */
 var screenEl=document.getElementById('screen');
+/* Al redibujar la misma pantalla se conserva el desplazamiento (vertical y el lateral de la tabla), para que no salte arriba */
 function render(){
-  var s=V.screen, h;
+  var s=V.screen, h, c0=document.querySelector('.content'), st=c0?c0.scrollTop:0, p0=document.querySelector('.ptw'), sl=p0?p0.scrollLeft:0, wy=window.scrollY||0, igual=render._s===s;
   HOY=hoySerial();
   if(s==='inicio') h=scrInicio();
   else if(s==='pendientes') h=scrPendientes();
@@ -1579,6 +1580,8 @@ function render(){
   else if(s==='sync') h=scrSync();
   else h=scrInicio();
   screenEl.innerHTML=h;
+  if(igual){ var c1=document.querySelector('.content'), p1=document.querySelector('.ptw'); if(c1&&st)c1.scrollTop=st; if(p1&&sl)p1.scrollLeft=sl; if((window.scrollY||0)!==wy)window.scrollTo(0,wy); }
+  render._s=s;
 }
 
 function startRegistro(item){ V.draft=newDraft(item); V.step=item?2:0; if(V.screen!=='registro')V.stack.push(V.screen); V.screen='registro'; render(); }
