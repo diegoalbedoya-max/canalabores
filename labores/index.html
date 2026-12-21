@@ -924,8 +924,9 @@ body{padding:0}
 .sgrp{background:var(--brand-soft);color:var(--ink-2);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .sgrp .lnk{margin-left:auto}
 .ptab .cg{display:flex;align-items:center;gap:6px}
-.ptab .cg-b{display:inline-flex;gap:4px}
-.ptab .cgb{border:1px solid var(--line);background:var(--surface);color:var(--brand);font:600 12px var(--f-body);border-radius:8px;padding:5px 8px;cursor:pointer;white-space:nowrap;min-height:30px}
+.ptab .cg-b{display:inline-flex;flex-direction:column;gap:3px}
+.ptab .cgb{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--brand);font:600 11px var(--f-body);border-radius:7px;padding:2px 7px;cursor:pointer;white-space:nowrap;min-height:24px;line-height:1.1}
+.ptab .cgb svg{width:12px;height:12px}
 .ptab .cgb.mor{color:#6B4FD8}.ptab .cgb:hover{background:var(--surface-2)}
 .cpop{position:fixed;z-index:70;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.2);min-width:220px;max-width:280px;max-height:min(420px,70vh);overflow:auto;padding:6px}
 .cpop[hidden]{display:none}
