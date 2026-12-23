@@ -86,6 +86,12 @@ function subir(){
       var n=q.length; escribir(KC,cola().slice(n)); rech=n; return rech; });
 }
 
+/* De dónde nacen las labores (solo lectura): Cosechas preliminares y OSA del Inventario, y suertes del Resumen APS */
+function fuentes(){ return api('GET','/rest/v1/osa_cargas?actual=eq.true&select=id,cols&limit=1').then(function(c){ c=c&&c[0]; if(!c)throw error(404,null,'Sin OSA');
+  return Promise.all([todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=k,fila&order=i'),todas('/rest/v1/cosechas?select=k,datos&order=k'),todas('/rest/v1/historial?select=k,datos&order=id.desc'),
+    todas('/rest/v1/correcciones?select=k,campo,datos&order=k,campo'),todas('/rest/v1/aps_suertes?select=datos&borrada=eq.false&order=id')]).then(function(x){
+      return {cols:c.cols,filas:x[0],cosechas:x[1],historial:x[2],edits:x[3],aps:x[4].map(function(r){return r.datos;})}; }); }); }
+
 var APc=null, ocupado=false, otraVez=false, temporizador=null, estadoRed='';
 function avisar(e){ estadoRed=e; try{ if(APc&&APc.estado)APc.estado(e,cola().length); }catch(x){} }
 function guardarE(){ escribir(KE,E); }
@@ -130,7 +136,7 @@ window.NUBE={
   pendientes:function(){ return cola().length; },
   estadoRed:function(){ return estadoRed; },
   estado:function(){ return E; },
-  guardar:guardar,
+  guardar:guardar, fuentes:fuentes,
   olvidar:function(){ escribir(KE,null); escribir(KC,[]); E=null; }
 };
 })();
