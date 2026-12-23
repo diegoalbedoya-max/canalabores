@@ -119,7 +119,7 @@ function cierreDe(anio){ return (ST.cierres||[]).filter(function(c){return c.ani
 function lucro(s){ return typeof s.fc==='number'?hoyRef()-s.fc:null; }
 function visibles(){ return ST.suertes.filter(enAlcance); }
 function enProceso(list,z){ return list.filter(function(s){return s.labor!==SEMBRADA&&(!z||s.zona===z);}).sort(function(a,b){var la=lucro(a),lb=lucro(b); return (lb==null?-1:lb)-(la==null?-1:la)||String(a.lote).localeCompare(String(b.lote),'es',{numeric:true});}); }
-function sembradas(list,z){ return list.filter(function(s){return s.labor===SEMBRADA&&(!z||s.zona===z);}).sort(function(a,b){return String(a.sector).localeCompare(String(b.sector))||String(a.lote).localeCompare(String(b.lote),'es',{numeric:true});}); }
+function sembradas(list,z){ return list.filter(function(s){return s.labor===SEMBRADA&&(!z||s.zona===z);}).sort(function(a,b){return (typeof b.fs==='number'?b.fs:-1)-(typeof a.fs==='number'?a.fs:-1)||String(a.lote).localeCompare(String(b.lote),'es',{numeric:true});}); }
 function areaDe(list){ return r2(list.reduce(function(t,s){var a=num(s.area);return t+(isNaN(a)?0:a);},0)); }
 /* Área de una labor para gráficas y la hoja «Por labor»: en Siembra en proceso solo cuenta lo que falta por sembrar;
    en Sembrada se suma lo ya sembrado de las siembras en proceso (así las filas cuadran con el resumen por zona). */
@@ -527,7 +527,7 @@ function imagenCanvas(){
   var list=visibles(), R=resumen(list), W=620, S=2, pad=18, rowH=26;
   var esc_=escalaLucro(enProceso(list).map(lucro));
   var blocks=ZONAS.map(function(z){return {z:z,det:enProceso(list,z),sem:sembradas(list,z)};});
-  var H=84+16+360; blocks.forEach(function(b){ H+=34+22+Math.max(b.det.length,1)*rowH+16+22+Math.ceil(Math.max(b.sem.length,1)/2)*20+18; }); H+=30;
+  var H=84+16+360; blocks.forEach(function(b){ H+=34+22+Math.max(b.det.length,1)*rowH+16+22+Math.ceil(Math.max(b.sem.length,1)/2)*21+44; }); H+=30;
   var cv=document.createElement('canvas'); cv.width=W*S; cv.height=H*S; var c=cv.getContext('2d'); c.scale(S,S);
   var F='"Atkinson Hyperlegible", "Segoe UI", Arial, sans-serif', FH='"Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif';
   c.fillStyle='#fff'; c.fillRect(0,0,W,H);
@@ -593,10 +593,17 @@ function imagenCanvas(){
       c.font=(s.labor===SURCADA||s.labor===SIEMBRA?'700 ':'')+'13px '+F; var lt=s.labor; if(s.labor===SIEMBRA){ var av=avance(s); lt='Siembra '+(av?nf(av.ha,2)+' ha · '+av.pct+'%':'(sin área)'); } while(c.measureText(lt).width>LABW&&lt.length>4)lt=lt.slice(0,-2)+'…'; c.fillText(lt,X.lab,y);
       c.font='12.5px '+F; c.fillStyle='#4A574E'; c.fillText(typeof s.fc==='number'?fdmy(s.fc).slice(0,6)+fdmy(s.fc).slice(8):'—',X.co,y);
       if(lu!=null){ c.fillStyle=esc_(lu); c.fillRect(W-pad-44,y-16,44,21); c.fillStyle='#15201A'; c.font='700 14px '+F; c.textAlign='center'; c.fillText(String(lu),W-pad-22,y); c.textAlign='left'; } });
-    y+=16+16; c.fillStyle='#1E7F3C'; c.font='700 15px '+FH; c.fillText('Sembradas Zona '+b.z+': '+b.sem.length+' suertes · '+nf(areaDe(b.sem),2)+' ha',pad,y); y+=6;
+    y+=16+16; c.fillStyle='#1E7F3C'; c.font='700 15px '+FH; c.fillText('Sembradas Zona '+b.z+': '+b.sem.length+' suertes · '+nf(areaDe(b.sem),2)+' ha — más reciente primero',pad,y); y+=6;
     c.font='12.5px '+F; c.fillStyle='#4A574E';
     if(!b.sem.length){ y+=20; c.fillText('Ninguna',pad,y); }
-    for(var i=0;i<b.sem.length;i+=2){ y+=20; [b.sem[i],b.sem[i+1]].forEach(function(s,j){ if(!s)return; c.fillText('• '+s.lote+' '+String(s.sector).slice(0,16)+' · '+nf(num(s.area),2)+' ha',pad+j*(W/2-pad/2),y); }); }
+    /* Sembradas en tabla a dos columnas (23-dic-2026): se lee la columna izquierda completa y luego la derecha */
+    if(b.sem.length){ var gs=24, ws=(W-2*pad-gs)/2, xs=[pad,pad+ws+gs]; y+=18; c.font='700 11px '+F; c.fillStyle='#6F7B72';
+      xs.slice(0,b.sem.length>1?2:1).forEach(function(x){ c.textAlign='left'; c.fillText('Lote',x,y); c.fillText('Suerte Ing.',x+38,y); c.fillText('Sector',x+103,y); c.textAlign='right'; c.fillText('Área',x+214,y); c.fillText('Siembra',x+ws,y); }); c.textAlign='left'; y+=4;
+      for(var i=0,mitad=Math.ceil(b.sem.length/2);i<mitad;i++){ y+=21; [b.sem[i],b.sem[i+mitad]].forEach(function(s,j){ if(!s)return; var x=xs[j];
+        if(i%2===0){ c.fillStyle='#F2F8F3'; c.fillRect(x-5,y-15,ws+10,21); }
+        c.fillStyle='#15201A'; c.font='700 13px '+F; c.fillText(s.lote,x,y); c.font='12px '+F; c.fillText(String(s.suerte||'—'),x+38,y);
+        var se=String(s.sector||''); while(c.measureText(se).width>80&&se.length>3)se=se.slice(0,-2)+'…'; c.fillText(se,x+103,y);
+        c.textAlign='right'; c.fillText(nf(num(s.area),2),x+214,y); c.fillStyle='#4A574E'; c.fillText(typeof s.fs==='number'?fdmy(s.fs).slice(0,6)+fdmy(s.fs).slice(8):'—',x+ws,y); c.textAlign='left'; }); } }
     y+=18; });
   y+=10; c.fillStyle='#6F7B72'; c.font='11.5px '+F; c.fillText('Días lucro = días desde el corte. Verde: menos días · rojo: más días (sembrar primero).',pad,y);
   var Hf=Math.min(H,Math.ceil(y+16)), out=document.createElement('canvas'); out.width=W*S; out.height=Hf*S; out.getContext('2d').drawImage(cv,0,0); return out;
