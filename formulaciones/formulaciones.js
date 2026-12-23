@@ -10,6 +10,7 @@ var MESESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','S
 var DIAS=['dom','lun','mar','mié','jue','vie','sáb'], DIASL=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 var TIPOS={herbicida:{t:'Herbicida',pl:'Herbicidas',ayuda:'Mezcla para controlar malezas',col:'#0B5E8A',claro:'#E3F1FA'},
   bioestimulacion:{t:'Bioestimulación',pl:'Fórmulas de bioestimulación',ayuda:'Bioestimulantes para la caña, usualmente con dron',col:'#6A3D9A',claro:'#F1E9F9'},
+  insecticida:{t:'Insecticida',pl:'Insecticidas',ayuda:'Mezcla para controlar plagas, usualmente con dron',col:'#A12A5E',claro:'#FBE8F0'},
   abono:{t:'Abono',pl:'Abonos',ayuda:'Bultos por hectárea',col:'#8A5A00',claro:'#FDF0D0'},
   siembra:{t:'Siembra',pl:'Siembra',ayuda:'Paquetes de semilla',col:'#13692A',claro:'#E3F4E6'}};
 var KU='canalabores-formulaciones-ui', KB='canalabores-formulaciones-borrador';
@@ -42,6 +43,7 @@ function I(n,c){ var P={
   compartir:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   herbicida:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M12 17c0-3 2-5 4-6"/>', abono:'<path d="M6 7l2-3h8l2 3v13H6z"/><path d="M6 7h12M10 12h4"/>',
   bioestimulacion:'<path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15z"/><path d="M4 21c3-6 7-9 11-11"/>',
+  insecticida:'<path d="M8 9h8v6a4 4 0 0 1-8 0z"/><path d="M9 9a3 3 0 0 1 6 0M12 9v10M10 6 8 3M14 6l2-3M8 11 4 9M8 14H3M8 17l-4 3M16 11l4-2M16 14h5M16 17l4 3"/>',
   dividir:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M13 5v14"/>',
   siembra:'<path d="M12 21V8M12 8c0-3 2-5 5-5 0 3-2 5-5 5zM12 12c0-3-2-5-5-5 0 3 2 5 5 5z"/>', agua:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   ok:'<path d="M5 12l5 5L20 7"/>', persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>', atras:'<path d="M15 6l-6 6 6 6"/>', sig:'<path d="M9 6l6 6-6 6"/>'
@@ -57,15 +59,16 @@ function fijarFondo(){ var hay=!!document.querySelector('.velo')||!!(edEl&&!edEl
   else if(!hay&&FONDO_Y!==null){ var y=FONDO_Y; FONDO_Y=null; b.style.position=b.style.top=b.style.left=b.style.right=b.style.overflow=''; window.scrollTo(0,y); } }
 new MutationObserver(fijarFondo).observe(document.body,{childList:true});
 /* Bioestimulación (21-dic-2026): igual que herbicida (método, agua, acondicionador, dosis por ha) pero sin pre/posemergencia */
-function esMezcla(t){ return t==='herbicida'||t==='bioestimulacion'; }
+/* Insecticida (23-dic-2026): igual, con Dron 20 L por defecto; conserva la aplicación manual */
+function esMezcla(t){ return t==='herbicida'||t==='bioestimulacion'||t==='insecticida'; }
 /* Formas de aplicación con botón propio. Bioestimulación: solo dron (20, 30 o 40 L), sin bomba de espalda */
-function formas(t){ var dr=function(a){ return ['dron',a,'Dron',a+' L de agua por ha']; }; return t==='bioestimulacion'?[dr(20),dr(30),dr(40)]:[['manual',200,'Manual · bomba de espalda','200 L de agua por ha'],dr(30),dr(40)]; }
+function formas(t){ var man=['manual',200,'Manual · bomba de espalda','200 L de agua por ha'], dr=function(a){ return ['dron',a,'Dron',a+' L de agua por ha']; }; return t==='bioestimulacion'?[dr(20),dr(30),dr(40)]:t==='insecticida'?[dr(20),dr(30),dr(40),man]:[man,dr(30),dr(40)]; }
 function esForma(t,m,a){ return formas(t).some(function(x){ return x[0]===m&&x[1]===M.num(a); }); }
 function metodosDe(t,m){ return [['manual','Manual'],['dron','Dron'],['tractor','Tractor']].filter(function(x){ return t!=='bioestimulacion'||x[0]!=='manual'||m==='manual'; }); }
 function otroTxt(t){ return t==='bioestimulacion'?'Dron o tractor con otro volumen de agua':'Manual, dron o tractor con otro volumen de agua'; }
 /* Tabla del acondicionador para mostrar; en bioestimulación por regla de tres desde 30 L → 51 cc (20 L → 34 cc) */
-function tablaAcond(t){ return (t==='bioestimulacion'?formas(t).map(function(x){ return {agua:x[1],dosis:M.acondPara(CFG,x[1])}; }):CFG.acond).map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(' · '); }
-var LETRA={herbicida:'h',bioestimulacion:'b',abono:'a'};
+function tablaAcond(t){ return (t!=='herbicida'?formas(t).map(function(x){ return {agua:x[1],dosis:M.acondPara(CFG,x[1])}; }):CFG.acond).map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(' · '); }
+var LETRA={herbicida:'h',bioestimulacion:'b',insecticida:'i',abono:'a'};
 /* Producto del catálogo: primero el de la misma categoría; si no está, el de otra */
 function prodCat(t,n){ var k=M.norm(n), l=CFG.productos.filter(function(p){ return p.t===LETRA[t]&&M.norm(p.n)===k; }); return l[0]||M.producto(CFG,n); }
 /* Etapa del herbicida (13-dic-2026): preemergencia o posemergencia; «ambas» solo mientras se formula */
@@ -267,9 +270,9 @@ function parche(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.call(
   if(ancla!==keep)parche(ancla,bc[ib],keep); }
 function render(){
   if(!ABIERTO)return;
-  var ed=puede(), who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', todos=registros().filter(function(r){ return !U.tec||tecsDe(r).indexOf(U.tec)>=0; }), l=filtrados(), cuentas={todas:todos.length,herbicida:0,bioestimulacion:0,abono:0,siembra:0};
+  var ed=puede(), who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', todos=registros().filter(function(r){ return !U.tec||tecsDe(r).indexOf(U.tec)>=0; }), l=filtrados(), cuentas={todas:todos.length,herbicida:0,bioestimulacion:0,insecticida:0,abono:0,siembra:0};
   todos.forEach(function(r){ cuentas[r.tipo]++; });
-  var h='<header class="top"><h1>🧪 Formulaciones<small><span class="solo-c">Herbicidas, bioestimulación, abonos y semilla · </span>Zona Norte<span class="solo-c">'+(E&&E.osa&&E.osa.fecha?' · OSA '+esc(fdc(M.isoDe(E.osa.fecha))):'')+(who?' · '+esc(who):'')+'</span> · <button class="red" data-a="red" id="red"></button></small></h1>'+
+  var h='<header class="top"><h1>🧪 Formulaciones<small><span class="solo-c">Herbicidas, bioestimulación, insecticidas, abonos y semilla · </span>Zona Norte<span class="solo-c">'+(E&&E.osa&&E.osa.fecha?' · OSA '+esc(fdc(M.isoDe(E.osa.fecha))):'')+(who?' · '+esc(who):'')+'</span> · <button class="red" data-a="red" id="red"></button></small></h1>'+
     (ed?'<button class="hb pri solo-desk" data-a="nueva">＋ Nueva</button>':'')+
     '<button class="hb solo-desk" data-a="portec" title="Imagen o PDF con las fórmulas de un técnico">👷 Por técnico</button>'+
     '<button class="hb solo-desk" data-a="descargar" title="Elegir fórmulas para la imagen o el PDF">⬇ Descargar</button>'+
@@ -281,7 +284,7 @@ function render(){
   var bor=leer(KB,null); if(ed&&bor&&bor.d)h+='<div class="banda">'+I('lapiz')+'<span style="flex:1">Tiene un borrador de '+esc(TIPOS[bor.tipo]?TIPOS[bor.tipo].t.toLowerCase():'fórmula')+(bor.d.nombre?' «'+esc(bor.d.nombre)+'»':'')+'.</span><button class="btn sec" data-a="borrador">Continuar</button><button class="lnk" data-a="sinborrador">Descartar</button></div>';
   h+='<main class="wrap">';
   if(SEL)h+='<div class="banda" style="margin:0 0 12px;background:var(--verde-claro);border-color:var(--verde)"><b style="flex:1">'+SEL.length+(SEL.length===1?' elegida':' elegidas')+' para el reporte · toque las tarjetas</b><button class="btn" data-a="selno">Cancelar</button><button class="btn" data-a="selpdf"'+(SEL.length?'':' disabled')+'>'+I('pdf')+' PDF</button><button class="btn pri" data-a="selimg"'+(SEL.length?'':' disabled')+'>'+I('img')+' Imagen</button></div>';
-  h+='<div class="tabs" role="group" aria-label="Tipo">'+[['todas','Todas'],['herbicida','Herbicidas'],['bioestimulacion','Bioestimulación'],['abono','Abonos'],['siembra','Siembra']].map(function(t){
+  h+='<div class="tabs" role="group" aria-label="Tipo">'+[['todas','Todas'],['herbicida','Herbicidas'],['bioestimulacion','Bioestimulación'],['insecticida','Insecticidas'],['abono','Abonos'],['siembra','Siembra']].map(function(t){
     return '<button class="'+(t[0]!=='todas'?'tipo-'+t[0]:'')+'" data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+(t[0]!=='todas'?I(t[0]):'')+t[1]+' <span>'+cuentas[t[0]]+'</span></button>'; }).join('')+'</div>';
   h+='<div class="busca"><label class="campo-q">'+I('lupa')+'<input id="f-q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar por suerte, hacienda, fórmula o producto" value="'+esc(U.q)+'" aria-label="Buscar">'+(U.q?'<button data-a="qno" aria-label="Borrar búsqueda">'+I('cerrar','s')+'</button>':'')+'</label>'+
     '<select class="sel" id="f-orden" aria-label="Ordenar"><option value="recientes"'+(U.orden==='recientes'?' selected':'')+'>Más recientes</option><option value="antiguas"'+(U.orden==='antiguas'?' selected':'')+'>Más antiguas</option><option value="nombre"'+(U.orden==='nombre'?' selected':'')+'>Por nombre</option></select>'+selTecHTML()+(U.tab==='todas'||U.tab==='herbicida'?'<select class="sel" id="f-etapa" aria-label="Pre o posemergencia"><option value="">Pre y posemergencia</option><option value="pre"'+(U.etapa==='pre'?' selected':'')+'>Solo preemergencia</option><option value="pos"'+(U.etapa==='pos'?' selected':'')+'>Solo posemergencia</option><option value="sin"'+(U.etapa==='sin'?' selected':'')+'>Herbicida sin indicar</option></select>':'')+'</div>';
@@ -381,7 +384,7 @@ function borrar(id){ var r=regDe(id); if(!r)return;
 var ED=null, edEl=null;
 function pasosDe(t){ return t==='siembra'?['Tipo','Suertes','Datos de siembra','Tratamiento','Revisar']:['Tipo','Suertes',t==='abono'?'Aplicaciones':'¿Cómo se aplica?','Productos','Revisar']; }
 function dVacio(t){ var d={fecha:hoyISO(),nombre:'',formulo:quien(),nota:'',suertes:[]};
-  if(esMezcla(t)){ d.metodo='dron'; d.agua=30; d.productos=[]; }
+  if(esMezcla(t)){ d.metodo='dron'; d.agua=t==='insecticida'?20:30; d.productos=[]; }
   if(t==='abono'){ d.apl2=false; d.productos=[]; }
   if(t==='siembra'){ d.filas=[]; d.volunt=CFG.volunt; d.trat=clon(CFG.trat[0]); }
   return d; }
@@ -691,7 +694,7 @@ function tratHTML(){ var d=ED.d, c=calc('siembra',d), t=d.trat, esCat=t&&CFG.tra
 function irPaso(p){ var t=ED.tipo; if(!t)return; ED.paso=Math.max(0,Math.min(pasosDe(t).length-1,p)); renderEd(); edEl.scrollTop=0; }
 /* Productos escritos a mano que no están en el catálogo: al guardar se ofrece agregarlos a la lista (13-dic-2026) */
 function productosNuevos(){ var d=ED.d, t=ED.tipo, vistos={}, l=ED.partes?ED.partes.reduce(function(x,p){ return x.concat(p.d.productos||[]); },[]):(d.productos||[]).concat(d.etapa==='ambas'?(d.productos2||[]):[]);
-  return l.filter(function(p){ var n=String(p.n||'').trim(), k=M.norm(n); var c=prodCat(t,n); if(!n||vistos[k]||(c&&(c.t===LETRA[t]||c.acond||t!=='bioestimulacion')))return false; vistos[k]=1; return true; })
+  return l.filter(function(p){ var n=String(p.n||'').trim(), k=M.norm(n); var c=prodCat(t,n); if(!n||vistos[k]||(c&&(c.t===LETRA[t]||c.acond||(t!=='bioestimulacion'&&t!=='insecticida'))))return false; vistos[k]=1; return true; })
     .map(function(p){ return t==='abono'?{n:String(p.n).trim(),t:'a',g:(p.g||[0,0,0,0]).slice()}:{n:String(p.n).trim(),t:LETRA[t]||'h',u:p.u||'L'}; }); }
 function agregarCat(nv){ var cfg=M.config(E&&E.config); cfg.productos=cfg.productos.concat(nv); NB.guardarConfig(cfg); recalcular();
   toast(nv.length===1?'«'+nv[0].n+'» quedó en la lista de productos':nv.length+' productos quedaron en la lista'); }
@@ -785,10 +788,10 @@ function enlazarEd(){
 /* ---------------- Catálogo y tablas ---------------- */
 function catalogo(tab){ tab=tab||'h'; var ed=puede(), cfg=M.config(E&&E.config), l=clon(cfg.productos), ac=clon(cfg.acond), tr=clon(cfg.trat);
   var v=velo('','ancha'), pintar=function(){ var h=cab('Catálogo de productos',ed?'Lo que cambie aquí no altera las fórmulas ya guardadas.':'Solo el jefe de zona puede cambiar el catálogo.')+
-    '<div class="tabs">'+[['h','Herbicidas'],['b','Bioestimulación'],['a','Abonos'],['t','Tratamiento de semilla'],['c','Acondicionador']].map(function(x){ return '<button data-ct="'+x[0]+'" aria-pressed="'+(tab===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>';
+    '<div class="tabs">'+[['h','Herbicidas'],['b','Bioestimulación'],['i','Insecticidas'],['a','Abonos'],['t','Tratamiento de semilla'],['c','Acondicionador']].map(function(x){ return '<button data-ct="'+x[0]+'" aria-pressed="'+(tab===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>';
     var dis=ed?'':' disabled';
-    if(tab==='b'&&!l.some(function(p){ return p.t==='b'; }))h+='<p class="ayuda">Todavía no hay productos de bioestimulación. Agréguelos aquí, o escríbalos con «Otro» al formular y la app ofrece guardarlos.</p>';
-    if(tab==='h'||tab==='b')h+='<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>Unidad de la dosis</th><th>Acondicionador de agua</th><th>Activo</th></tr></thead><tbody>'+l.map(function(p,i){ if(p.t!==tab)return '';
+    if((tab==='b'||tab==='i')&&!l.some(function(p){ return p.t===tab; }))h+='<p class="ayuda">Todavía no hay '+(tab==='i'?'insecticidas':'productos de bioestimulación')+'. Agréguelos aquí, o escríbalos con «Otro» al formular y la app ofrece guardarlos.</p>';
+    if(tab==='h'||tab==='b'||tab==='i')h+='<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>Unidad de la dosis</th><th>Acondicionador de agua</th><th>Activo</th></tr></thead><tbody>'+l.map(function(p,i){ if(p.t!==tab)return '';
       return '<tr><td><input class="in" data-c="n" data-i="'+i+'" value="'+esc(p.n)+'"'+dis+'></td><td><select class="in" data-c="u" data-i="'+i+'"'+dis+'>'+M.UNIDADES.map(function(u){ return '<option'+(p.u===u?' selected':'')+'>'+u+'</option>'; }).join('')+'</select></td><td><input type="checkbox" data-c="acond" data-i="'+i+'"'+(p.acond?' checked':'')+dis+'></td><td><input type="checkbox" data-c="act" data-i="'+i+'"'+(p.inactivo?'':' checked')+dis+'></td></tr>'; }).join('')+'</tbody></table></div>';
     if(tab==='a')h+='<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>N</th><th>P₂O₅</th><th>K₂O</th><th>S</th><th>Activo</th></tr></thead><tbody>'+l.map(function(p,i){ if(p.t!=='a')return '';
       return '<tr><td><input class="in" data-c="n" data-i="'+i+'" value="'+esc(p.n)+'"'+dis+'></td>'+[0,1,2,3].map(function(k){ return '<td><input class="in num" style="width:76px" inputmode="decimal" data-c="g'+k+'" data-i="'+i+'" value="'+esc(String((p.g||[])[k]||0).replace('.',','))+'"'+dis+'></td>'; }).join('')+'<td><input type="checkbox" data-c="act" data-i="'+i+'"'+(p.inactivo?'':' checked')+dis+'></td></tr>'; }).join('')+'</tbody></table></div><p class="ayuda">Bultos de '+nf(cfg.bulto,0)+' kg.</p>';
@@ -801,7 +804,7 @@ function catalogo(tab){ tab=tab||'h'; var ed=puede(), cfg=M.config(E&&E.config),
   pintar();
   v.addEventListener('click',function(ev){ var b=ev.target.closest('[data-ct],[data-cc]'); if(!b)return;
     if(b.hasAttribute('data-ct')){ tab=b.getAttribute('data-ct'); pintar(); return; }
-    if(b.getAttribute('data-cc')==='mas'){ if(tab==='h'||tab==='b')l.push({n:'',t:tab,u:'L'}); if(tab==='a')l.push({n:'',t:'a',g:[0,0,0,0]}); if(tab==='t')tr.push({n:'',cant:null,u:'g',paq:null}); if(tab==='c')ac.push({agua:null,dosis:null}); pintar(); return; }
+    if(b.getAttribute('data-cc')==='mas'){ if(tab==='h'||tab==='b'||tab==='i')l.push({n:'',t:tab,u:'L'}); if(tab==='a')l.push({n:'',t:'a',g:[0,0,0,0]}); if(tab==='t')tr.push({n:'',cant:null,u:'g',paq:null}); if(tab==='c')ac.push({agua:null,dosis:null}); pintar(); return; }
     if(b.getAttribute('data-cc')==='guardar'){ var c2=M.config(E&&E.config); c2.productos=l.filter(function(p){ return String(p.n||'').trim(); }); c2.trat=tr.filter(function(p){ return String(p.n||'').trim()&&p.cant>0&&p.paq>0; });
       c2.acond=ac.filter(function(a){ return a.agua>0&&a.dosis>0; }); NB.guardarConfig(c2); recalcular(); v.remove(); toast('Catálogo guardado'); } });
   v.addEventListener('change',function(ev){ var x=ev.target, i=+x.getAttribute('data-i'), c=x.getAttribute('data-c'), tc=x.getAttribute('data-tc'), a=x.getAttribute('data-ac');
@@ -809,7 +812,7 @@ function catalogo(tab){ tab=tab||'h'; var ed=puede(), cfg=M.config(E&&E.config),
     if(tc){ tr[i][tc]=tc==='cant'||tc==='paq'?num0(x.value):x.value.trim(); }
     if(a){ ac[i][a]=num0(x.value); } }); }
 function comoSeCalcula(){ velo(cab('Cómo se calcula','Las mismas reglas del Excel de formulaciones')+
-  '<div class="card"><h2>Herbicida y bioestimulación</h2><p>Total a sacar = dosis por ha × área de las suertes, redondeado a 1 decimal (como REDONDEAR de Excel). Agua total = litros de agua por ha × área. El acondicionador de agua depende del volumen: '+CFG.acond.map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(', ')+'.</p></div>'+
+  '<div class="card"><h2>Herbicida, bioestimulación e insecticida</h2><p>Total a sacar = dosis por ha × área de las suertes, redondeado a 1 decimal (como REDONDEAR de Excel). Agua total = litros de agua por ha × área. El acondicionador de agua depende del volumen: '+CFG.acond.map(function(a){ return nf(a.agua,0)+' L → '+nf(a.dosis,0)+' cc/ha'; }).join(', ')+'.</p></div>'+
   '<div class="card"><h2>Abono</h2><p>Total de bultos = bultos por ha × área, redondeado sin decimales, por cada aplicación (1ra Mecánica y 2da Manual). Bulto de '+nf(CFG.bulto,0)+' kg. Nutriente (kg/ha) = bultos × '+nf(CFG.bulto,0)+' × grado ÷ 100 (grados N-P₂O₅-K₂O-S, p. ej. UREA 46-0-0, SAM 21-0-0-24).</p></div>'+
   '<div class="card"><h2>Siembra</h2><p>Paquetes por ha = 10.000 ÷ distancia entre surcos (1,65 o 1,75 m) ÷ bandereo (9 o 10 m). Paquetes = paquetes por ha × área; voluntarios = '+nf(CFG.volunt,0)+' %; total redondeado sin decimales. Tratamiento: Vitavax 100 g en bomba de 20 L alcanza para 600 paquetes → gramos = paquetes ÷ 600 × 100.</p></div>'+
   '<div class="card"><h2>Área</h2><p>El área sale del OSA vigente del Inventario (Zona Norte) y se puede cambiar en cada fórmula.</p></div>','ancha'); }
@@ -975,12 +978,12 @@ function nombreImg(r,k,n){ return (r.tec?slug(r.tec)+'_':'')+TIPOS[r.tipo].t+'_'
 function sectorS(s){ var o=s&&s.k&&SUK[s.k]; return (o&&o.sector)||(s&&s.hdaCorta)||''; }
 function suertesTxt(rs){ var por={}, orden=[]; rs.forEach(function(r){ suertesDe(r.tipo,r.d).forEach(function(s){ var h=sectorS(s)||'(sin sector)'; if(!por[h]){ por[h]=[]; orden.push(h); } var l=String(s.lote)+(s.tablon?' '+s.tablon:''); if(por[h].indexOf(l)<0)por[h].push(l); }); });
   return orden.map(function(h){ return h+' '+y_(por[h]); }).join(' · '); }
-function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Herbicida',bioestimulacion:'🍃 Bioestimulación',abono:'🧪 Abono',siembra:'🌱 Paquetes para siembra'};
+function mensajeDe(rs,tec){ var L=[], hoy=fdc(hoyISO()), TT={herbicida:'🌿 Herbicida',bioestimulacion:'🍃 Bioestimulación',insecticida:'🐛 Insecticida',abono:'🧪 Abono',siembra:'🌱 Paquetes para siembra'};
   rs.forEach(function(r){ var ua=ultAjuste(r.d); if(!ua)return;
     L.push('⚠️ *FÓRMULA AJUSTADA* · '+TIPOS[r.tipo].t+(etapaDe(r)?' '+ETAPAS[etapaDe(r)].toLowerCase():'')+' · suertes '+suertesTxt([r])+' (formulada '+fdc(r.d.fecha)+', ajustada '+fdc(ua.f)+'): '+ua.cambios.join('; ')+'. Reemplaza la que se envió antes.'); });
   if(L.length)L.push('');
   L.push('*Formulaciones Zona Norte*'+(tec&&tec!==SINTEC?' · para '+tec:'')+' · '+hoy);
-  var tipos=['herbicida','bioestimulacion','abono','siembra'].filter(function(t){ return rs.some(function(r){ return r.tipo===t; }); });
+  var tipos=['herbicida','bioestimulacion','insecticida','abono','siembra'].filter(function(t){ return rs.some(function(r){ return r.tipo===t; }); });
   L.push(rs.every(function(r){ return r.tipo==='siembra'; })?'Este mensaje contiene paquetes para siembra y fungicida requerido:':'Este mensaje contiene fórmulas de:');
   tipos.forEach(function(t){ var de=rs.filter(function(r){ return r.tipo===t; });
     (t==='herbicida'?['pre','pos','']:['']).forEach(function(e){ var g=t==='herbicida'?de.filter(function(r){ return etapaDe(r)===e; }):de; if(!g.length)return;
@@ -1071,7 +1074,7 @@ function pdfTodos(desde,l){ var tareas=l.map(function(t){ return {t:t,rs:deTecni
 
 /* ---------------- Menús y eventos del inicio ---------------- */
 function menuMas(b){ var ed=puede(); menu(b,
-  (ed?'<button data-m="nueva"><span><b>Nueva formulación</b><small>Herbicida, bioestimulación, abono o siembra</small></span></button>':'')+
+  (ed?'<button data-m="nueva"><span><b>Nueva formulación</b><small>Herbicida, bioestimulación, insecticida, abono o siembra</small></span></button>':'')+
   '<button data-m="portec"><span><b>Reporte por técnico</b><small>Imagen o PDF con las suertes de cada técnico</small></span></button>'+
   '<button data-m="cat"><span><b>Catálogo de productos</b><small>Unidades, grados y acondicionador'+(ed?'':' (solo ver)')+'</small></span></button>'+
   '<button data-m="calc"><span><b>Cómo se calcula</b><small>Reglas de los totales</small></span></button>'+

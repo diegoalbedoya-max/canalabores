@@ -3,7 +3,7 @@
   --verde:#1f9a3a; --verde-ink:#13692a; --verde-oscuro:#0b3d18; --verde-claro:#e3f4e6;
   --paja:#f2b705; --paja-claro:#fff6d6; --tinta:#111813; --tinta-2:#45514a; --borde:#8a958e; --linea:#d5dbd7;
   --fondo:#ffffff; --superficie:#f4f6f4; --error:#b3261e; --error-claro:#fdecea; --ok:#13692a; --borrador:#8a5a00; --pendiente:#5b4bb5;
-  --herb:#0b5e8a; --herb-claro:#e3f1fa; --bio:#6a3d9a; --bio-claro:#f1e9f9; --abono:#8a5a00; --abono-claro:#fdf0d0; --siembra:#13692a; --siembra-claro:#e3f4e6;
+  --herb:#0b5e8a; --herb-claro:#e3f1fa; --bio:#6a3d9a; --bio-claro:#f1e9f9; --ins:#a12a5e; --ins-claro:#fbe8f0; --abono:#8a5a00; --abono-claro:#fdf0d0; --siembra:#13692a; --siembra-claro:#e3f4e6;
   --f:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;
   /* nombres que usa acceso.js (pantalla de entrada) */
   --bg:var(--superficie); --ink:var(--tinta); --ink-2:var(--tinta-2); --ink-3:var(--tinta-2); --surface:#fff; --surface-2:var(--superficie);
@@ -20,7 +20,7 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 svg.i.s{width:16px;height:16px}
 .n,td.r,th.r{font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.tipo-herbicida{--t:var(--herb);--tc:var(--herb-claro)} .tipo-bioestimulacion{--t:var(--bio);--tc:var(--bio-claro)} .tipo-abono{--t:var(--abono);--tc:var(--abono-claro)} .tipo-siembra{--t:var(--siembra);--tc:var(--siembra-claro)}
+.tipo-herbicida{--t:var(--herb);--tc:var(--herb-claro)} .tipo-bioestimulacion{--t:var(--bio);--tc:var(--bio-claro)} .tipo-insecticida{--t:var(--ins);--tc:var(--ins-claro)} .tipo-abono{--t:var(--abono);--tc:var(--abono-claro)} .tipo-siembra{--t:var(--siembra);--tc:var(--siembra-claro)}
 
 /* Barra superior (igual a Madurantes) */
 .top{position:sticky;top:0;z-index:30;background:var(--verde-oscuro);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;
@@ -43,7 +43,7 @@ svg.i.s{width:16px;height:16px}
 @media (min-width:768px){.wrap{padding-left:24px;padding-right:24px}}
 
 /* Pestañas de tipo y buscador */
-.tabs{display:flex;gap:6px;background:#fff;border-radius:14px;padding:4px;box-shadow:0 1px 2px rgb(0 0 0/.12);overflow-x:auto}
+.tabs{display:flex;gap:6px;background:#fff;border-radius:14px;padding:4px;box-shadow:0 1px 2px rgb(0 0 0/.12);flex-wrap:wrap}
 .tabs button{flex:1 0 auto;min-height:48px;border:0;border-bottom:3px solid transparent;background:transparent;border-radius:10px;font-weight:700;cursor:pointer;color:var(--tinta-2);padding:0 14px;display:inline-flex;gap:8px;align-items:center;justify-content:center}
 .tabs button span{font-weight:400;color:var(--tinta-2)}
 .tabs button[aria-pressed="true"]{background:var(--tc,var(--verde-claro));color:var(--t,var(--verde-ink));border-bottom-color:var(--t,var(--verde-ink))}
@@ -304,3 +304,4 @@ table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
 .mapa-f{margin:6px 0;max-width:560px}.mapa-f figcaption{font-weight:700;margin-bottom:4px}
 .pz-l{display:grid;gap:8px;border-top:1px solid var(--linea);padding-top:8px}.pz-l .parte-h i{display:inline-flex;width:28px;height:28px;border-radius:7px;color:#fff;font-style:normal;font-weight:800;align-items:center;justify-content:center;margin-right:8px}
 .parte-c .btn,.paso>.btn[data-e="verpartes"]{justify-self:start}
+@media (max-width:519px){.tabs[aria-label="Tipo"]{display:grid;grid-template-columns:1fr 1fr;gap:2px}.tabs[aria-label="Tipo"] button{padding:0 4px;gap:5px;font-size:14px;min-width:0}}
