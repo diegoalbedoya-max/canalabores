@@ -564,6 +564,16 @@ body{padding:0}
 .ptab td[data-item]:hover .st{text-decoration:underline}
 .ptab th:not([data-sort]){cursor:default}
 .ptab thead th{z-index:3}.ptab thead th:first-child{z-index:4}
+/* Encabezado fijo de la tabla de pendientes (22-dic-2026): copia pegada arriba, encima del original */
+.pthf{position:sticky;top:0;z-index:6;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:var(--surface-2);border:1px solid var(--line);border-radius:14px 14px 0 0;box-sizing:border-box}
+.pthf::-webkit-scrollbar{display:none}
+.pthf.fijo{border-radius:0;box-shadow:0 4px 10px -4px rgba(10,20,14,.28)}
+.pthf .ptab{table-layout:fixed}
+/* El relleno de arriba pasa a ser un espacio que sí se desplaza, para que no se asomen filas sobre el encabezado fijo */
+.content.cfijo{padding-top:0;overflow-anchor:none}
+.content.cfijo::before{content:"";display:block;flex:none;height:2px}
+@media (min-width:900px){.content.cfijo::before{height:6px}}
+.pthf .ptab th{box-sizing:border-box}
 /* Ventana de la suerte (20-dic-2026) */
 .smod {
   position: fixed;
@@ -1374,6 +1384,20 @@ function tablaHTML(l){
         '<td>'+(r.tec?esc(r.tec):'<span class="st na">—</span>')+'</td>'+
         '<td><span class="pill '+(r.estado==='TERMINADO'?'term':r.estado==='EN PROCESO'?'proc':'pend')+'">'+r.estado+'</span></td></tr>'; }).join('')+'</tbody></table></div>';
 }
+/* Encabezados fijos: la tabla se desliza de lado en su propia caja, así que el encabezado que queda pegado arriba es una copia con las mismas medidas */
+var PTo=null;
+function fijarEncabezado(){ if(PTo){ PTo.disconnect(); PTo=null; }
+  var w=document.querySelector('.ptw'), v=document.querySelector('.pthf'); if(v)v.remove(); var c=document.querySelector('.content'), y=c?c.scrollTop:0; if(c)c.classList.toggle('cfijo',!!w); if(!w)return;
+  var t=w.querySelector('table'), th=t.tHead, f=document.createElement('div'), t2=document.createElement('table');
+  f.className='pthf'; f.setAttribute('aria-hidden','true'); t2.className='ptab'; t2.appendChild(th.cloneNode(true)); f.appendChild(t2); w.parentNode.insertBefore(f,w);
+  function medir(){ var a=th.rows[0].cells, b=t2.tHead.rows[0].cells; t2.style.width=t.getBoundingClientRect().width+'px';
+    for(var i=0;i<a.length;i++)b[i].style.width=a[i].getBoundingClientRect().width+'px';
+    f.style.marginBottom=-f.offsetHeight+'px'; f.scrollLeft=w.scrollLeft; marcarFijo(); }
+  w.addEventListener('scroll',function(){ if(f.scrollLeft!==w.scrollLeft)f.scrollLeft=w.scrollLeft; },{passive:true});
+  f.addEventListener('scroll',function(){ if(w.scrollLeft!==f.scrollLeft)w.scrollLeft=f.scrollLeft; },{passive:true});
+  medir(); if(c&&c.scrollTop!==y)c.scrollTop=y; if(window.ResizeObserver){ PTo=new ResizeObserver(medir); PTo.observe(t); PTo.observe(w); } }
+function marcarFijo(){ var f=document.querySelector('.pthf'), w=document.querySelector('.ptw'); if(f&&w)f.classList.toggle('fijo',f.getBoundingClientRect().top>w.getBoundingClientRect().top+1); }
+document.addEventListener('scroll',marcarFijo,{passive:true,capture:true});
 function pendMeta(list){
   var tot=list.reduce(function(s,x){return s+x.pend;},0), extra=[];
   if(V.q) extra.push('“'+esc(V.q)+'”');
@@ -1384,7 +1408,7 @@ function fiso(s){var p=s.split('-');return (+p[2])+' '+MES3[+p[1]-1]+' '+p[0];}
 function pendListHTML(list){return list.length?list.map(card).join(''):'<div class="empty">'+ic('buscar',48)+'<p>No hay labores con esa búsqueda o fecha.</p><button class="chip" data-act="limpiar" style="margin:0 auto">Quitar filtros</button></div>';}
 function vistaTabla(){ return V.filter!=='mal'&&V.filter!=='prep'; }
 function refreshPend(){ var m=document.getElementById('pendMeta'), b=document.getElementById('pendList'), c=document.getElementById('qClear');
-  if(vistaTabla()){ var t=filasFiltradas(), pw=document.querySelector('.ptw'), sl=pw?pw.scrollLeft:0; if(m)m.innerHTML=tablaMeta(t); if(b)b.innerHTML=tablaHTML(t); pw=document.querySelector('.ptw'); if(pw&&sl)pw.scrollLeft=sl; }
+  if(vistaTabla()){ var t=filasFiltradas(), pw=document.querySelector('.ptw'), sl=pw?pw.scrollLeft:0; if(m)m.innerHTML=tablaMeta(t); if(b)b.innerHTML=tablaHTML(t); pw=document.querySelector('.ptw'); if(pw&&sl)pw.scrollLeft=sl; fijarEncabezado(); }
   else { var l=pendFiltered(); if(m)m.innerHTML=pendMeta(l); if(b)b.innerHTML=pendListHTML(l); }
   if(c)c.hidden=!V.q; }
 function scrPendientes(){
@@ -1623,6 +1647,7 @@ function render(){
   else h=scrInicio();
   screenEl.innerHTML=h;
   if(igual){ var c1=document.querySelector('.content'), p1=document.querySelector('.ptw'); if(c1&&st)c1.scrollTop=st; if(p1&&sl)p1.scrollLeft=sl; if((window.scrollY||0)!==wy)window.scrollTo(0,wy); }
+  fijarEncabezado();
   render._s=s;
 }
 
