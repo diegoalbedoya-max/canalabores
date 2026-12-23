@@ -384,7 +384,7 @@ function borrar(id){ var r=regDe(id); if(!r)return;
 var ED=null, edEl=null;
 function pasosDe(t){ return t==='siembra'?['Tipo','Suertes','Datos de siembra','Tratamiento','Revisar']:['Tipo','Suertes',t==='abono'?'Aplicaciones':'¿Cómo se aplica?','Productos','Revisar']; }
 function dVacio(t){ var d={fecha:hoyISO(),nombre:'',formulo:quien(),nota:'',suertes:[]};
-  if(esMezcla(t)){ d.metodo='dron'; d.agua=t==='insecticida'?20:30; d.productos=[]; }
+  if(esMezcla(t)){ d.metodo='dron'; d.agua=t==='herbicida'?30:20; d.productos=[]; }
   if(t==='abono'){ d.apl2=false; d.productos=[]; }
   if(t==='siembra'){ d.filas=[]; d.volunt=CFG.volunt; d.trat=clon(CFG.trat[0]); }
   return d; }
