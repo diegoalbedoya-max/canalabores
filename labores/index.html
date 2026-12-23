@@ -1118,19 +1118,11 @@ var FORMULA = {SAM:4, UREA:4, KCL:3, MAP:2, MENORES:0.5};
 var PLUVIOS = ['Media Luna','La Teja','La Floresta','Lucerna Ste 611','Lucerna Ste 617','Montaño','San Cayetano','Ukrania Morillo','Ukrania Ste 330','Ukrania Venecia','Venecia Caramanta'];
 /* Oportunidad fertilización 2026, hectáreas aplicadas por mes (hoja Oportunidad Por Mes) */
 var OPORT = [['Feb',18.85,0,0],['Mar',99.2,11.15,0],['Abr',87.72,4.59,0],['May',0,14.49,0],['Jun',39.46,36.51,7.49],['Jul',83.82,4.69,0],['Ago',32.95,77.05,0],['Sep',13,55.41,36.1],['Oct',73.53,59.36,128.94],['Nov',0,39.42,53.4]];
-var PROG0 = [
-  {id:'g1', labor:'fert', ste:'1392-170', finca:'Luisa Caicedo', det:'Abono 1ra · soca', fecha:46400, area:4.03, ok:false},
-  {id:'g2', labor:'rot', ste:'1392-170', finca:'Luisa Caicedo', det:'Roturación 2da · TRIPLE', fecha:46365, area:4.03, ok:false},
-  {id:'g3', labor:'mal', ste:'1137-870', finca:'Venecia Caramanta', det:'Malezas 1ra aplicación', fecha:46380, area:15.97, ok:false},
-  {id:'g4', labor:'fert', ste:'1580-302', finca:'Media Luna', det:'Abono 1ra · soca', fecha:46392, area:16.70, ok:false},
-  {id:'g5', labor:'mal', ste:'1393-710', finca:'Nueva Andalucía', det:'Malezas 1ra aplicación', fecha:46372, area:19.83, ok:false},
-  {id:'g6', labor:'mal', ste:'1393-720', finca:'Nueva Andalucía', det:'Malezas 1ra aplicación', fecha:46373, area:20.40, ok:false}
-];
 
 /* ---------------- Estado ----------------
    Los datos viven en la base (tabla labores_datos, un documento por clave) y una copia en el equipo (nube.js).
    Mientras la base no tenga datos, se usan los de partida de los libros 2026. Solo el Jefe de zona Norte modifica. */
-var NB=window.NUBE, DOCS=['items','eventos','rules','lluvia','prog','meta','listas'];
+var NB=window.NUBE, DOCS=['items','eventos','rules','lluvia','meta','listas'];
 function clon(x){return JSON.parse(JSON.stringify(x));}
 /* Versión 2 de las labores (20-dic-2026): roturación y abono salen de los libros 2026 (bases ROT y FERT, una labor por suerte,
    con lo ya hecho y lo pendiente); malezas y preparación siguen de la lista de partida. */
@@ -1149,8 +1141,8 @@ function construirItems(){
   ITEMS0.forEach(function(x){ if(x.labor==='mal'||x.labor==='prep')out.push(Object.assign(clon(x),{hecho:0,ciclo:x.ste+'|'+x.corte})); });
   return out;
 }
-function fresh(){return {items:construirItems(), rules:clon(RULES0), lluvia:{}, prog:clon(PROG0), eventos:[], meta:{itemsVer:ITEMS_VER}, listas:{contratistas:clon(EMPRESAS)}};}
-var S={items:[],rules:clon(RULES0),lluvia:{},prog:clon(PROG0),eventos:[],meta:{},listas:{contratistas:[]}};
+function fresh(){return {items:construirItems(), rules:clon(RULES0), lluvia:{}, eventos:[], meta:{itemsVer:ITEMS_VER}, listas:{contratistas:clon(EMPRESAS)}};}
+var S={items:[],rules:clon(RULES0),lluvia:{},eventos:[],meta:{},listas:{contratistas:[]}};
 /* Pasa la base de la versión 1 (36 labores de muestra) a la versión 2, sin perder malezas/preparación ni lo registrado */
 function migrarItems(){
   var nuevos=construirItems(), viejos={}; (S.items||[]).forEach(function(x){ viejos[x.id]=x; });
@@ -1225,8 +1217,8 @@ function shell(title, inner, opts){
   /* Encabezado igual al de las demás apps (Suelos, Madurantes…): título, usuario, estado, Salir y pestañas en computador */
   var cur={pluvios:'lluvia',registro:'',hecho:''}[V.screen]; if(cur===undefined)cur=V.screen;
   var etq=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'';
-  var TABS=[['inicio','Inicio'],['pendientes','Pendientes'],['lluvia','Lluvia'],['mapa','Mapa'],['tablero','Tablero'],['programar','Programación'],['reglas','Reglas'],['sync','Envíos']];
-  var ANG={registro:1,hecho:1,lluvia:1,pluvios:1,sync:1,reglas:1,programar:1,tablero:1};
+  var TABS=[['inicio','Inicio'],['pendientes','Pendientes'],['lluvia','Lluvia'],['mapa','Mapa'],['tablero','Tablero'],['reglas','Reglas'],['sync','Envíos']];
+  var ANG={registro:1,hecho:1,lluvia:1,pluvios:1,sync:1,reglas:1,tablero:1};
   if(backBtn&&TABS.some(function(t){ return t[0]===V.screen; }))backBtn=backBtn.replace('class="iconbtn"','class="iconbtn entab"');
   var h = '<header class="lhead"><div class="lhead-1">'+backBtn+'<h1><span class="t-m">'+title+'</span><span class="t-d">Labores de campo</span><small>'+esc(etq)+'</small></h1>'+pill+
       '<button class="tb" data-go="salir" title="Volver al menú de aplicaciones">'+ic('salir',20)+'<span class="tx">Salir</span></button></div>'+
@@ -1254,7 +1246,6 @@ function scrInicio(){
   tiles+=tile('lluvia','lluvia',can('Registrar lluvia')?'Lluvia de hoy':'Lluvia','11 pluviómetros');
   tiles+=tile('mapa','mapa','Mapa','Edades Zona Norte');
   if(can('Ver tablero')) tiles+=tile('tablero','tablero','Tablero','Cómo vamos');
-  tiles+=tile('programar','calendario','Programación','Semana '+semanaISO(HOY));
   tiles+=tile('reglas','regla','Reglas','Días por labor');
   tiles+=tile('salir','salir','Salir','Volver al menú');
   var inner='<div class="hello"><div><span>'+cap(hoyLargo())+'</span><b>Hola, '+esc(u.nombre)+'</b></div></div>'+
@@ -1310,7 +1301,7 @@ var VISTAS={
   mal:{g:[['M1','1ra aplicación'],['M2','2da aplicación']],tipo:null}
 };
 function vista(){ var v=VISTAS[V.filter]||null; if(v===VISTAS.mal&&S.items.some(function(x){return x.labor==='mal'&&x.num>2;}))v={g:v.g.concat([['M3','Otras aplicaciones']]),tipo:null}; return v; }
-function asignada(x){ return !!x.asig||(S.prog||[]).some(function(g){ return g.ok&&g.ste===x.ste&&g.labor===x.labor&&(x.labor!=='rot'||(x.num===2)===/2da/.test(g.det||'')); }); }
+function asignada(x){ return !!x.asig; }
 function estLab(x){ if(!x)return {c:'na',t:'—'}; if(x.cerrada)return {c:'cerr',t:'NO REALIZADA'}; if(x.pend<=0.1)return {c:'term',t:'TERMINADA'};
   var o=opp(x), tip=o.t+(o.k==='na'?'':' · '+o.ddc+' días')+' · faltan '+ha(x.pend)+' ha';
   if(asignada(x))return {c:'asig',t:x.hecho>0.1?'ASIGNADA · PARCIAL':'ASIGNADA',tip:tip};
@@ -1635,17 +1626,6 @@ function scrTablero(){
   return shell('Tablero', inner, {back:true});
 }
 
-/* ---- Programar ---- */
-function scrProgramar(){
-  var n=S.prog.filter(function(g){return !g.ok;}).length;
-  var lun=HOY-((sdate(HOY).getUTCDay()+6)%7), ed=can('Programar la semana');
-  var inner='<div class="kpi"><h4>Semana '+semanaISO(HOY)+' · del '+fshort(lun)+' al '+fshort(lun+6)+'</h4><div class="small">Labores propuestas a partir de las fechas de corte: abono a los 45 días (soca) o 60 (plantilla), roturación y malezas según las reglas.'+(ed?' Revise y apruebe.':' Solo consulta.')+'</div></div>'+
-    '<div class="list">'+S.prog.map(function(g){
-      return '<button class="opt row" data-prog="'+g.id+'" aria-pressed="'+g.ok+'"'+(ed?'':' disabled')+'><span class="ic">'+ic(LABORES[g.labor].ic,30)+'</span><span style="flex:1"><span style="font-family:var(--f-head);font-size:20px">'+g.ste+'</span> · '+esc(g.finca)+'<br><small>'+esc(g.det)+' · '+ha(g.area)+' ha · '+fdate(g.fecha)+'</small></span>'+(g.ok?'<span class="badge k-ok">'+ic('check',14,3)+'Aprobada</span>':'<span class="badge k-na">Borrador</span>')+'</button>';}).join('')+'</div>';
-  var act='<button class="btn go" data-act="aprobar" '+(n?'':'disabled')+'>'+ic('check',24,2.6)+(n?'Aprobar '+n:'Todo aprobado')+'</button>';
-  return shell('Programación', inner, ed?{action:act, back:true}:{back:true});
-}
-
 /* ---- Reglas ---- */
 function scrReglas(){
   var dis=can('Cambiar reglas')?'':' disabled';
@@ -1688,7 +1668,6 @@ function render(){
   else if(s==='pluvios') h=scrPluvios();
   else if(s==='mapa') h=scrMapa();
   else if(s==='tablero') h=scrTablero();
-  else if(s==='programar') h=scrProgramar();
   else if(s==='reglas') h=scrReglas();
   else if(s==='sync') h=scrSync();
   else h=scrInicio();
@@ -1718,7 +1697,6 @@ document.addEventListener('click', function(ev){
   if((a=t.getAttribute('data-mm'))){ var cur=V.rainVal; if(a==='x'){cur=cur.slice(0,-1);} else if(a===','){ if(cur.indexOf(',')<0) cur=(cur||'0')+','; } else { if(cur==='0')cur=''; if(cur.length<5) cur+=a; } V.rainVal=cur; render(); return; }
   if((a=t.getAttribute('data-pluvio'))){ V.rainSel=a; V.rainVal=''; back(); return; }
   if((a=t.getAttribute('data-zoom'))){ V.mapZoom=Math.max(0.3,Math.min(2.2,V.mapZoom*parseFloat(a))); render(); return; }
-  if((a=t.getAttribute('data-prog'))){ if(!can('Programar la semana')){ toast('Solo consulta.'); return; } S.prog.forEach(function(g){if(g.id===a)g.ok=!g.ok;}); save(['prog']); render(); return; }
   if((a=t.getAttribute('data-range'))){ V.dRange=a;
     if(a==='all'){V.dDesde='';V.dHasta='';}
     else if(a!=='custom'){V.dDesde=iso(HOY-parseInt(a,10)); V.dHasta=iso(HOY);}
@@ -1736,7 +1714,6 @@ document.addEventListener('click', function(ev){
   if(a==='pluvio'){ go('pluvios'); return; }
   if(a==='nollovio'){ V.rainVal='0'; guardarLluvia(); return; }
   if(a==='guardarlluvia'){ guardarLluvia(); return; }
-  if(a==='aprobar'){ if(!can('Programar la semana'))return; var n=0; S.prog.forEach(function(g){if(!g.ok){g.ok=true;n++;}}); save(['prog']); toast(n+' labores aprobadas para la semana 49'); return; }
   if(a==='enviar'){ trySync(); return; }
 
 });
