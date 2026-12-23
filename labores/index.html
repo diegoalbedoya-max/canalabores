@@ -577,6 +577,9 @@ body{padding:0}
 .pthf .ptab th{box-sizing:border-box}
 .tsel{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0}.tsel>span{font-weight:700;min-width:110px}.tsel>div{display:inline-flex;background:var(--surface-2);border-radius:12px;padding:4px;gap:4px}
 .tsel button{border:0;background:transparent;border-radius:9px;min-height:44px;padding:0 16px;font:600 15px var(--f-body);color:var(--ink-3);cursor:pointer}.tsel b{align-self:center;padding:0 10px;font-size:15px}.tsel button[data-mal]{background:var(--surface);color:var(--brand);font-size:20px;min-width:48px}.tsel button:disabled{opacity:.35;cursor:default}
+.seg2{margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:14px}.seg2.pide{border:2px solid #6B4FD8;background:var(--surface-2)}.seg2>b{display:block;margin-bottom:8px}.seg2>div{display:flex;flex-wrap:wrap;gap:8px}
+.seg2 [data-seg2]:not(.lnk){display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 15px var(--f-body);cursor:pointer}.seg2 [data-seg2][aria-pressed="true"]{border-color:var(--ok);color:var(--ok)}.seg2 .lnk{margin-top:8px}
+@media (max-width:600px){.seg2 [data-seg2]:not(.lnk){flex:1 1 100%}}
 .tsel button[aria-pressed="true"]{background:var(--surface);color:var(--ok);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 /* Botón y ventana «Resumen de labores» (22-dic-2026) */
 .pfil{display:grid;gap:14px}
@@ -2027,13 +2030,25 @@ function traerFuentes(ya){
     var t=[]; if(R.soca)t.push(R.soca+(R.soca===1?' soca nueva':' socas nuevas')); if(R.plan)t.push(R.plan+(R.plan===1?' plantilla nueva':' plantillas nuevas')); if(R.camb)t.push(R.camb+(R.camb===1?' actualizada':' actualizadas')); if(R.quit)t.push(R.quit+(R.quit===1?' retirada':' retiradas'));
     if(abierta)toast('Pendientes: '+t.join(', ')+'.'); },function(){ FU_OCUPADO=false; }); }
 /* Cambiar una suerte de única a doble roturación, o de abono único a fraccionado (y al revés) */
-function cambiarTipo(k,que,v){ var r=filaDe(k); if(!r)return; var g=que==='rot'?r.R1.concat(r.R2):r.F, uno=g.filter(function(x){return x.num!==2&&!x.parte;})[0]||g[0], dos=g.filter(function(x){return x.num===2;}); if(!uno)return;
-  if(v==='2'){ if(!dos.length)S.items.push({id:'N'+Date.now(),labor:que,num:2,ste:r.ste,lote:r.lote,za:r.za,corte:r.corte,area:r2(r.area),pend:r2(r.area),hecho:0,fecha:null,det:'',tipo:r.tipo,finca:r.sector||'',ciclo:r.k,org:uno.org}); }
+function cambiarTipo(k,que,v,det){ var r=filaDe(k); if(!r)return; var g=que==='rot'?r.R1.concat(r.R2):r.F, uno=g.filter(function(x){return x.num!==2&&!x.parte;})[0]||g[0], dos=g.filter(function(x){return x.num===2;}); if(!uno)return;
+  if(v==='2'){ if(!dos.length)S.items.push({id:'N'+Date.now(),labor:que,num:2,ste:r.ste,lote:r.lote,za:r.za,corte:r.corte,area:r2(r.area),pend:r2(r.area),hecho:0,fecha:null,det:det||'',tipo:r.tipo,finca:r.sector||'',ciclo:r.k,org:uno.org}); }
   else { if(!dos.every(sinTocar)){ toast((que==='rot'?'La 2da roturación':'La 2da fracción')+' ya tiene contratista o avance: no se puede quitar.'); return; } var ids=dos.map(function(x){return x.id;}); S.items=S.items.filter(function(x){return ids.indexOf(x.id)<0;}); }
   S.items.forEach(function(x){ if(x.ciclo===r.k&&x.labor===que){ if(que==='rot')x.rtipo=v==='2'?'DOBLE':'ÚNICA'; else x.nv=v==='2'?'FRACCIONADA':'UNICA'; } });
-  save(['items']); toast(r.ste+': '+(que==='rot'?'roturación ':'fertilización ')+(v==='2'?(que==='rot'?'doble':'fraccionada'):'única')+'.'); pintarSuerte(); }
+  save(['items']); toast(r.ste+': '+(que==='rot'?'roturación ':'fertilización ')+(v==='2'?(que==='rot'?'doble':'fraccionada'+(det?', segunda aplicación '+nomImpl(det).toLowerCase():'')):'única')+'.'); pintarSuerte(); }
+/* Al pasar a fraccionada se pide de una vez cómo será la 2da aplicación (él, 22-dic-2026) */
+var TIPOS_2DA=[['GRANULADA MANUAL','Granulada manual'],['LÍQUIDA MANUAL','Líquida manual'],['GRANULADA','Granulada mecánica']];
+function nomImpl(v){ return v==='GRANULADA'?'Granulada mecánica':cap(String(v).toLowerCase()); }
+function segundaHTML(r){ var pide=V.sm&&V.sm.pf&&!r.F2.length, p=r.F2.filter(function(x){return !hecha(x);})[0]; if(!pide&&!p)return '';
+  var sel=pide?'':((p.asig&&p.asig.impl)||p.det);
+  return '<div class="seg2'+(pide?' pide':'')+'"><b>'+(pide?'¿Cómo va a ser la segunda aplicación?':'Segunda aplicación')+'</b><div role="group" aria-label="Tipo de la segunda aplicación">'+
+    TIPOS_2DA.map(function(t){ return '<button data-seg2="'+t[0]+'" aria-pressed="'+(sel===t[0])+'">'+ic(t[0].indexOf('LÍQUIDA')===0?'gota':'saco',20)+t[1]+'</button>'; }).join('')+'</div>'+
+    (pide?'<button class="lnk" data-seg2="">Cancelar, dejar única</button>':'')+'</div>'; }
+function elegirSegunda(k,v){ var r=filaDe(k); if(!r)return; V.sm.pf=false;
+  if(!v){ pintarSuerte(); return; }
+  if(!r.F2.length){ cambiarTipo(k,'fert','2',v); return; }
+  r.F2.forEach(function(x){ if(!hecha(x)){ x.det=v; if(x.asig)x.asig.impl=v; } }); save(['items']); toast(r.ste+': segunda aplicación '+nomImpl(v).toLowerCase()+'.'); pintarSuerte(); }
 function tiposHTML(r){ function g(que,rot,l,dos,ops){ if(!l.length)return ''; return '<div class="tsel"><span>'+rot+'</span><div role="group" aria-label="'+rot+'">'+ops.map(function(o){ return '<button data-tipo="'+que+'" data-v="'+o[0]+'" aria-pressed="'+((o[0]==='2')===dos)+'">'+o[1]+'</button>'; }).join('')+'</div></div>'; }
-  return g('rot','Roturación',r.R1.concat(r.R2),r.R2.length>0,[['1','Única'],['2','Doble']])+g('fert','Fertilización',r.F,r.F.some(function(x){return x.num===2;}),[['1','Única'],['2','Fraccionada']])+
+  return g('rot','Roturación',r.R1.concat(r.R2),r.R2.length>0,[['1','Única'],['2','Doble']])+g('fert','Fertilización',r.F,r.F2.length>0||!!(V.sm&&V.sm.pf),[['1','Única'],['2','Fraccionada']])+segundaHTML(r)+
     '<div class="tsel"><span>Malezas</span><div role="group" aria-label="Aplicaciones de malezas"><button data-mal="-1" aria-label="Quitar la última aplicación"'+(nMal(r)<=1?' disabled':'')+'>−</button><b>'+nMal(r)+(nMal(r)===1?' aplicación':' aplicaciones')+'</b><button data-mal="1" aria-label="Agregar otra aplicación">+</button></div></div>'; }
 /* ---------------- Ventana de la suerte (20-dic-2026): Detalle y Programación de todas sus labores ----------------
    Ver: todos. Asignar, registrar, editar, reasignar, repartir, cerrar sin realizar y agregar: solo el Jefe de zona Norte. */
@@ -2042,7 +2057,7 @@ var IMPL_FERT=TIPOS_FERT.map(function(t){return t[0];}), IMPL_MAL=['MANUAL','MEC
 function sigMal(r){ return r.M.reduce(function(m,x){return Math.max(m,x.num||1);},0)+1; }
 function implDe(l){ return l==='rot'?IMPLEMENTOS.filter(function(m){return m!=='NO SE ROTURÓ';}):l==='fert'?IMPL_FERT:l==='mal'?IMPL_MAL:PREP_LAB; }
 function contratistas(){ var l=(S.listas&&S.listas.contratistas)||[]; return l.length?l:EMPRESAS; }
-function opcs(l,sel,vacio){ return (vacio?'<option value="">'+vacio+'</option>':'')+l.map(function(v){ return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(v==='PROPIO'?'Propio (Cavi)':cap(String(v).toLowerCase()))+'</option>'; }).join(''); }
+function opcs(l,sel,vacio){ return (vacio?'<option value="">'+vacio+'</option>':'')+l.map(function(v){ return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(v==='PROPIO'?'Propio (Cavi)':nomImpl(v))+'</option>'; }).join(''); }
 function serialDe(isoTxt){ var t=Date.parse(isoTxt+'T00:00:00Z'); return isNaN(t)?HOY:Math.round((t-Date.UTC(1899,11,30))/864e5); }
 function r2(n){ return Math.round(n*100)/100; }
 function numIn(id){ var e=SM.querySelector('#'+id); return e?parseFloat(String(e.value).replace(',','.')):NaN; }
@@ -2085,7 +2100,7 @@ function tarjetaLab(x,ed){
   var impl=a&&a.impl?a.impl:x.det, emp=a&&a.emp?a.emp:'';
   var h='<div class="lab '+e.c+'"><div class="lab-hd"><span class="lab-t">'+esc(nombreLab(x))+(x.parte?' · parte':'')+'</span><span class="lab-ha">'+ha(x.area)+' ha</span><span class="sb '+e.c+'">'+esc(e.t)+'</span>'+
     (ed&&x.manual&&!(x.hecho>0.1)&&!x.cerrada?'<button class="lnk bad" data-sm="borrar" data-id="'+x.id+'" aria-label="Quitar labor">'+ic('basura',18)+'</button>':'')+'</div>';
-  var m=[]; if(impl)m.push(cap(String(impl).toLowerCase())); if(emp)m.push(empL(emp));
+  var m=[]; if(impl)m.push(nomImpl(impl)); if(emp)m.push(empL(emp));
   if(x.hecho>0.1)m.push('hecho '+ha(x.hecho)+' ha'+(x.fecha?' ('+fdate(x.fecha)+')':''));
   if(!hecha(x)){ m.push('faltan '+ha(x.pend)+' ha'); if(o.k!=='na')m.push(o.t+' · '+o.ddc+' días'); }
   if(x.cerrada)m.push('Motivo: '+x.cerrada.motivo);
@@ -2130,7 +2145,9 @@ function guardarSM(msg){ save(['items','eventos']); pintarSuerte(); if(msg)toast
 SM.addEventListener('change',function(ev){ if(ev.target.id==='sm-lab'&&V.sm&&V.sm.form){ V.sm.form.lab=ev.target.value; pintarSuerte(); } });
 SM.addEventListener('click',function(ev){
   var mb=ev.target.closest('[data-mal]'); if(mb&&V.sm){ if(puedeEditar()&&!mb.disabled)cambiarMal(V.sm.k,+mb.getAttribute('data-mal')); return; }
-  var tp=ev.target.closest('[data-tipo]'); if(tp&&V.sm){ if(tp.getAttribute('aria-pressed')!=='true'&&puedeEditar())cambiarTipo(V.sm.k,tp.getAttribute('data-tipo'),tp.getAttribute('data-v')); return; }
+  var s2=ev.target.closest('[data-seg2]'); if(s2&&V.sm){ if(puedeEditar()&&s2.getAttribute('aria-pressed')!=='true')elegirSegunda(V.sm.k,s2.getAttribute('data-seg2')); return; }
+  var tp=ev.target.closest('[data-tipo]'); if(tp&&V.sm&&puedeEditar()&&tp.getAttribute('data-tipo')==='fert'){ var rf=filaDe(V.sm.k); if(rf&&!rf.F2.length){ V.sm.pf=tp.getAttribute('data-v')==='2'; pintarSuerte(); var fo=SM.querySelector('.seg2.pide button'); if(fo){ fo.focus({preventScroll:true}); fo.closest('.seg2').scrollIntoView({block:'nearest'}); } return; } }
+  if(tp&&V.sm){ if(tp.getAttribute('aria-pressed')!=='true'&&puedeEditar())cambiarTipo(V.sm.k,tp.getAttribute('data-tipo'),tp.getAttribute('data-v')); return; }
   if(ev.target===SM){ cerrarSuerte(); return; }
   var b=ev.target.closest('[data-sm]'); if(!b||!V.sm)return; var a=b.getAttribute('data-sm'), id=b.getAttribute('data-id'), x=id?getItem(id):null;
   if(a==='cerrar'){ cerrarSuerte(); return; }
