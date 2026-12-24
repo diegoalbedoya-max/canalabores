@@ -46,6 +46,7 @@ function buscarDosis(cfg,variedad){ var n=nvar(variedad), l=cfg.dosis; for(var i
 /* 12-dic-2026 (él): la dosis en L/ha se maneja aproximada a un decimal (los litros = dosis redondeada × área) */
 function dosisL(tch,cc){ return (tch>0&&cc!=null&&cc!==''&&!isNaN(num(cc)))?Math.round(tch*num(cc)/100)/10:null; }
 
+function numArea(v){ if(typeof v==='number')return v; var s=String(v==null?'':v).replace(/\s/g,'').replace(/^=/,'').replace(/,/g,'.'); if(!/^[+-]?[0-9.]+([+-][0-9.]+)*$/.test(s))return NaN; return s.match(/[+-]?[0-9.]+/g).reduce(function(a,b){return a+Number(b);},0); }
 /* Filas calculadas a partir del estado E de la base: {osa, cosechas, edits, ppto27, mad, config} */
 function calcular(E,hoy){
   hoy=hoy==null?hoySerial():hoy;
@@ -58,7 +59,8 @@ function calcular(E,hoy){
     var hda=val(r,'Hda'), lote=val(r,'Lote'), k=keyOf(hda,lote), ed=(E.edits||{})[k]||{}, v={};
     ['Hda','Sector','Lote','Suerte Ing.','Area','Variedad','Numero Cortes','Fecha Ult. Cosecha','Fecha Siembra','Z. Agro'].forEach(function(h){ v[h]=val(r,h); });
     /* Correcciones del Inventario que siguen vigentes (el OSA aún trae el valor viejo) */
-    Object.keys(ed).forEach(function(f){ if(f in v&&same(ed[f].base,val(r,f)))v[f]=ed[f].v; });
+    Object.keys(ed).forEach(function(f){ if(f in v&&same(ed[f].base,val(r,f)))v[f]=f==='Area'?numArea(ed[f].v):ed[f].v; });
+    var ao=num(val(r,'Area')), aCampo=!isNaN(num(v['Area']))&&Math.abs(num(v['Area'])-(isNaN(ao)?0:ao))>0.005; /* área de campo del Inventario (él, 23-dic-2026) */
     var fq=num(v['Fecha Ult. Cosecha']), cortes=num(v['Numero Cortes']); if(isNaN(cortes))cortes=0;
     var co=(E.cosechas||{})[k], fuc=fq, cosApp=false;
     if(co&&typeof co.fecha==='number'&&(isNaN(fq)||co.fecha>fq)){ fuc=co.fecha; cosApp=true;
@@ -73,7 +75,7 @@ function calcular(E,hoy){
     var fMad=isNaN(fEst)?NaN:fEst-cfg.semanas*(MES/4);
     var d=buscarDosis(cfg,v['Variedad']), area=num(v['Area']);
     var o={k:k,i:i,norte:!!norte[hda],zona:zona[hda]||'',hda:hda,hdaCorta:String(hda||'').replace(/^\d+\s+/,'').replace(/\s*\(.*\)\s*$/,''),
-      sector:v['Sector'],lote:lote,suerte:v['Suerte Ing.'],area:isNaN(area)?0:area,variedad:v['Variedad'],cortes:cortes,
+      sector:v['Sector'],lote:lote,suerte:v['Suerte Ing.'],area:isNaN(area)?0:area,campo:aCampo,areaOsa:isNaN(ao)?null:ao,variedad:v['Variedad'],cortes:cortes,
       plantilla:cortes===0,fuc:isNaN(fuc)?null:fuc,cosApp:cosApp,edad:isNaN(edad)?null:edad,
       tch:isNaN(tch)?null:tch,fuenteTch:fuenteTch,ppto27:p27,renov:renov,renovOSA:renovOSA,pend:!!m.pend,
       dosis:d,ts:d&&!isNaN(tch)?dosisL(tch,d.ts):null,th:d&&!isNaN(tch)?dosisL(tch,d.th):null,

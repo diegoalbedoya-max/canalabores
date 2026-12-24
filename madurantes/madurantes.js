@@ -292,7 +292,7 @@ function tarjetas(){
   return '<div class="tarjetas">'+VIS.slice(0,400).map(function(o){
     var r=o.excluida;
     return '<article class="tj b-'+o.estado+(r?' ren':'')+'" data-k="'+esc(o.k)+'"><h3><span>Lote '+esc(o.lote)+(o.suerte?' · '+esc(o.suerte):'')+'</span>'+insignia(o)+'</h3>'+
-      '<div class="sub">'+esc(o.hdaCorta)+' · '+nf(o.area,2)+' ha · '+esc(o.variedad)+'</div>'+
+      '<div class="sub">'+esc(o.hdaCorta)+' · '+nf(o.area,2)+' ha'+(o.campo?' (campo)':'')+' · '+esc(o.variedad)+'</div>'+
       (r?'':'<div class="mb"><div><small>Madurante</small><span class="f">'+fd(o.fMad)+'</span><small>'+esc(cuando(o))+'</small></div><div class="dd n"><span>L/ha</span><span class="sc">'+I('sol','s')+' Seca</span><span class="hu">'+I('gota','s')+' Húmeda</span>'+
         '<span>Trinexapac</span><b>'+lit(o,'ts')+'</b><b>'+lit(o,'th')+'</b>'+(U.verFluaz?'<span>Fluazifop</span><b>'+lit(o,'fs')+'</b><b>'+lit(o,'fh')+'</b>':'')+(U.verBoro?'<span>Boro (g/ha)</span><b>'+(o.b==null?'—':nf(o.b,0))+'</b><span></span>':'')+'</div></div>')+
       '<button class="btn" data-ver="'+esc(o.k)+'">'+(puede()?'Ver más y editar':'Ver más')+'</button></article>'; }).join('')+(VIS.length>400?'<div class="cuenta">Se muestran las primeras 400. Use los filtros.</div>':'')+'</div>'; }
@@ -382,7 +382,7 @@ function detalle(k){
   function refrescar(){ var o2=filaDe(k); if(o2)v.querySelector('.hoja').innerHTML=htmlDetalle(o2)+'<p class="ok">'+I('nube','s')+' Guardado</p>'; }
 }
 function htmlDetalle(o){
-  var ed=puede(), c=R.cfg, h=cab('Lote '+esc(o.lote)+(o.suerte?' · Suerte '+esc(o.suerte):''),esc(o.hdaCorta)+' · '+esc(o.sector||'')+' · '+nf(o.area,2)+' ha · '+esc(o.variedad))+'<div>'+insignia(o)+' <span class="ayuda">'+esc(cuando(o))+'</span></div>';
+  var ed=puede(), c=R.cfg, h=cab('Lote '+esc(o.lote)+(o.suerte?' · Suerte '+esc(o.suerte):''),esc(o.hdaCorta)+' · '+esc(o.sector||'')+' · '+nf(o.area,2)+' ha'+(o.campo?' (campo)'+(o.areaOsa!=null?' · OSA '+nf(o.areaOsa,2)+' ha':''):'')+' · '+esc(o.variedad))+'<div>'+insignia(o)+' <span class="ayuda">'+esc(cuando(o))+'</span></div>';
   h+='<section style="display:grid;gap:10px"><h3 style="margin:0">Presupuesto</h3>';
   if(ed){ h+='<div class="campo"><label for="d-tch">TCH presupuestado (t/ha)</label><input id="d-tch" inputmode="decimal" value="'+(o.tch==null?'':esc(o.tch))+'"><span class="ayuda">'+
       (o.fuenteTch==='app'?'Escrito en Madurantes'+((E.mad[o.k]||{}).u?' por '+esc(E.mad[o.k].u):'')+' · valor del Inventario: '+esc(o.ppto27==null?'—':o.ppto27)+' · <button class="lnk" data-d="inv">Volver al del Inventario</button>':(o.ppto27==null&&o.tch==null?'El Inventario no tiene PPTO 2027 para esta suerte: escríbalo aquí.':'Viene del PPTO 2027 del Inventario'))+'</span></div>';
