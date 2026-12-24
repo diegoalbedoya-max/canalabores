@@ -74,7 +74,10 @@ function reducirOsa(cols,rows){
   function I(){ for(var i=0;i<arguments.length;i++){ var n=nCol(arguments[i]); if(ix[n]!=null)return ix[n]; } return null; }
   function mayor(){ var k=Object.keys(ix).filter(function(n){ return n.indexOf('mayordom')===0; })[0]; return k?ix[k]:null; }
   var c={ing:I('Suerte Ing.','Suerte Ing'),hda:I('Hda'),sector:I('Sector'),lote:I('Lote','Suerte'),area:I('Area','Área'),zona:mayor(),za:I('Z. Agro','Z.Agro','Zona Agroecologica'),tec:I('Tecnico','Técnico'),variedad:I('Variedad'),cortes:I('Numero Cortes')};
-  return (rows||[]).map(function(r){ var o={}; Object.keys(c).forEach(function(k){ o[k]=c[k]==null?null:r[c[k]]; }); return o; }).filter(function(o){ return o.ing!=null&&String(o.ing).trim()!==''; });
+  return (rows||[]).map(function(r){ var o={}; Object.keys(c).forEach(function(k){ o[k]=c[k]==null?null:r[c[k]]; }); return o; }); }
+/* Los lotes sin Suerte Ing. (111B, 113B, 141C) no entran a las cuentas; van aparte (osa.sinIng) solo para que el mapa los muestre sin análisis */
+function conIng(o){ return o.ing!=null&&String(o.ing).trim()!==''; }
+function partirOsa(l){ return {suertes:l.filter(conIng),sinIng:l.filter(function(o){ return !conIng(o)&&o.lote!=null&&String(o.lote).trim()!==''; })};
 }
 function bajar(){
   var R={};
@@ -89,9 +92,9 @@ function bajar(){
     else { R.muestras={}; x[1].forEach(function(r){ R.muestras[r.k]=r.datos; }); }
     R.config=Array.isArray(x[2])&&x[2][0]?x[2][0].datos:(E&&E.sinTabla?E.config:null);
     if(!c){ R.osa=null; return R; }
-    if(E&&E.osa&&E.osa.id===c.id&&E.osa.suertes&&E.osa.suertes.length){ R.osa=E.osa; return R; }
+    if(E&&E.osa&&E.osa.id===c.id&&E.osa.suertes&&E.osa.suertes.length&&E.osa.sinIng){ R.osa=E.osa; return R; }
     return todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=i,fila&order=i').then(function(f){
-      R.osa={id:c.id,nombre:c.nombre,fecha:c.fecha==null?null:Number(c.fecha),cargado:c.cargado,suertes:reducirOsa(c.cols,f.map(function(r){return r.fila;}))};
+      R.osa=Object.assign({id:c.id,nombre:c.nombre,fecha:c.fecha==null?null:Number(c.fecha),cargado:c.cargado},partirOsa(reducirOsa(c.cols,f.map(function(r){return r.fila;}))));
       return R; });
   }).then(function(R2){ R2.bajado=new Date().toISOString(); return R2; });
 }

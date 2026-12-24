@@ -192,10 +192,10 @@ function suertes(){
       T.sinOsa.map(function(s){ return '<tr data-cod="'+esc(s.cod)+'"><td>'+esc(s.cod)+'</td><td>'+esc(s.hdaLab||'')+'</td><td class="n">'+s.ultimo+'</td><td class="n">'+(s.u?s.u.n:'')+'</td><td class="n">'+fmt(s.u&&s.u.mo,2)+'</td><td class="n">'+fmt(s.u&&s.u.ph,2)+'</td></tr>'; }).join('')+'</tbody></table></div></details>':''); }
 
 /* Ficha de una suerte */
-function tablones(cod){ return GEO.filter(function(p){ return p.c===cod&&p.a; }).map(function(p){ return (p.a.length===1?'1 tablón de ':p.a.length+' tablones: ')+p.a.map(function(x){ return fmt(x,2); }).join(' · ')+' ha'+(p.par?' (lote '+esc(p.l)+')':''); }).join('<br>'); }
+function tablones(cod){ return GEO.filter(function(p){ return p.c===cod&&p.a; }).map(function(p){ return p.a.length+(p.a.length===1?' tablón':' tablones')+(p.par?' (lote '+esc(p.l)+')':''); }).join('<br>'); }
 function ficha(cod){
-  var f=T.filas.filter(function(x){return x.cod===cod;})[0], s=(f&&f.s)||T.ps[cod], o=f&&f.o;
-  var h='<div class="hoja-h"><div><h3>'+(o?esc(o.hda)+' · Lote '+esc(o.lote):'Suerte '+esc(cod))+'</h3><p class="nota" style="margin:2px 0 0">'+esc(cod)+(o?' · '+fmt(o.area,2)+' ha · '+esc(o.zona)+(o.za?' · Z. agro '+esc(o.za):'')+(o.variedad?' · '+esc(o.variedad):''):' · no está en el OSA vigente')+'</p>'+(tablones(cod)?'<p class="nota" style="margin:2px 0 0">'+tablones(cod)+'</p>':'')+'</div><button class="btn" data-a="cerrar">Cerrar</button></div>';
+  var f=T.filas.filter(function(x){return x.cod===cod;})[0]||filaLote(cod), s=(f&&f.s)||T.ps[cod], o=f&&f.o;
+  var h='<div class="hoja-h"><div><h3>'+(o?esc(o.hda)+' · Lote '+esc(o.lote):'Suerte '+esc(cod))+'</h3><p class="nota" style="margin:2px 0 0">'+esc(f?f.cod||'Sin Suerte Ing. en el OSA':cod)+(o?' · '+fmt(o.area,2)+' ha · '+esc(o.zona)+(o.za?' · Z. agro '+esc(o.za):'')+(o.variedad?' · '+esc(o.variedad):''):' · no está en el OSA vigente')+'</p>'+(tablones(cod)?'<p class="nota" style="margin:2px 0 0">'+tablones(cod)+'</p>':'')+'</div><button class="btn" data-a="cerrar">Cerrar</button></div>';
   if(!s){ h+='<div class="aviso">Esta suerte no tiene análisis de suelo cargados.</div>'; abrirHoja(h); return; }
   var ys=Object.keys(s.anios).sort(function(a,b){return b-a;});
   h+='<div class="fila"><span class="lbl">Análisis de</span><div class="seg" id="fichaAnios">'+ys.map(function(y,i){ return '<button data-fa="'+y+'" aria-pressed="'+(i===0)+'">'+y+'</button>'; }).join('')+'</div></div><div id="fichaVals"></div>';
@@ -380,11 +380,14 @@ function mapaHtml(){ var v=M.VARK[U.v];
     '<p class="nota" id="notaMapa" style="margin:0"></p><button class="btn" data-a="png">'+IC.baja+' Imagen del mapa</button></aside></div>'; }
 function enAnillo(x,y,r){ var d=false; for(var i=0,j=r.length-1;i<r.length;j=i++){ var a=r[i], b=r[j]; if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))d=!d; } return d; }
 function enPoli(x,y,p){ if(x<p.bb[0]||x>p.bb[2]||y<p.bb[1]||y>p.bb[3])return false; var ok=p.r.some(function(r){ return enAnillo(x,y,r); }); if(!ok)return false; return !(p.h||[]).some(function(r){ return enAnillo(x,y,r); }); }
-GEO.forEach(function(p){ var b=[1e9,1e9,-1e9,-1e9]; p.r.forEach(function(r){ r.forEach(function(q){ b[0]=Math.min(b[0],q[0]); b[1]=Math.min(b[1],q[1]); b[2]=Math.max(b[2],q[0]); b[3]=Math.max(b[3],q[1]); }); }); p.bb=b; var m=/^(\d+)-(\S+)$/.exec(p.c||''); if(m)p.c=parseInt(m[1],10)+'-'+M.pad3(m[2]); });
-GEO.forEach(function(p){ p.par=GEO.filter(function(q){ return q!==p&&q.c===p.c; }).map(function(q){ return q.l; }).join(', '); }); /* 613 y 613A tienen el mismo código en el OSA; 141C no tiene y va con el 141 */
+GEO.forEach(function(p){ var b=[1e9,1e9,-1e9,-1e9]; p.r.forEach(function(r){ r.forEach(function(q){ b[0]=Math.min(b[0],q[0]); b[1]=Math.min(b[1],q[1]); b[2]=Math.max(b[2],q[0]); b[3]=Math.max(b[3],q[1]); }); }); p.bb=b; var m=/^(\d+)-(\S+)$/.exec(p.c||''); if(m)p.c=parseInt(m[1],10)+'-'+M.pad3(m[2]); else if(!p.c)p.c='lote '+p.l; });
+/* Lote dibujado que no tiene Suerte Ing. (141C): sus datos salen del OSA por el número de lote; nunca toma el código ni el análisis del vecino */
+function filaLote(c){ var m=/^lote (.+)$/.exec(c||''); if(!m||!T)return null; var f=T.filas.filter(function(x){ return x.cod&&x.lote===m[1]; })[0]; if(f)return f;
+  var s=((E&&E.osa&&E.osa.sinIng)||[]).filter(function(x){ return String(x.lote).trim()===m[1]; })[0]; if(!s)return null; var o=M.mapaOsa({suertes:[s]}); o=o[Object.keys(o)[0]]; return {cod:'',o:o,s:null,u:null,ultimo:null,area:o.area,hda:o.hda,zona:o.zona,lote:o.lote}; }
+GEO.forEach(function(p){ p.par=GEO.filter(function(q){ return q!==p&&q.c===p.c; }).map(function(q){ return q.l; }).join(', '); }); /* 613 y 613A tienen el mismo código en el OSA */
 function datosMapa(){
   var key=U.v+'|'+U.zona+'|'+U.clases; if(cacheMapa[key])return cacheMapa[key];
-  var byCod={}; T.filas.forEach(function(f){ byCod[f.cod]=f; });
+  var byCod={}; T.filas.forEach(function(f){ byCod[f.cod]=f; }); GEO.forEach(function(p){ if(/^lote /.test(p.c)){ var f=filaLote(p.c); if(f)byCod[p.c]=f; } });
   var polis=GEO.filter(function(p){ var f=byCod[p.c]; return f&&(U.zona==='Todas'||f.zona===U.zona); });
   var pts=[]; polis.forEach(function(p){ var f=byCod[p.c], x=f.u?f.u[U.v]:null; if(x!=null&&isFinite(x))pts.push({x:p.x,y:p.y,v:x,c:p.c}); });
   var v=M.VARK[U.v], vals=pts.map(function(p){return p.v;}).sort(function(a,b){return a-b;});
@@ -519,7 +522,7 @@ function montarMapa(){
     if(arr){ var dx=p[0]-arr.x, dy=p[1]-arr.y; arr.mov=Math.max(arr.mov,Math.abs(dx)+Math.abs(dy)); if(arr.mov>4){ cv.classList.add('arr'); vista.todo=false; vista.cx=arr.cx-dx/vista.k; vista.cy=arr.cy+dy/vista.k; dibujar(); tip.hidden=true; } return; }
     if(e.pointerType==='mouse'){ var q=hallar(p[0],p[1]); if(!q){ tip.hidden=true; return; } var f=D.byCod[q.c], x=f.u?f.u[U.v]:null;
       var z=null; if(U.vista==='interp'){ z=M.idw(D.pts,wx(p[0]),wy(p[1])); }
-      tip.innerHTML='<b>'+esc(f.hda)+' · lote '+esc(q.l||f.lote)+'</b><br>'+esc(f.cod)+' · '+fmt(f.area,2)+' ha'+(q.par?' (con el '+esc(q.par)+')':'')+'<br>'+(q.a?q.a.length+(q.a.length===1?' tablón':' tablones')+'<br>':'')+esc(D.v.n)+': <b>'+(f.u?fmt(x,D.v.d)+' ('+f.ultimo+')':'sin análisis')+'</b>'+(z!=null?'<br><span style="opacity:.75">Interpolado aquí: '+fmt(z,D.v.d)+'</span>':'');
+      tip.innerHTML='<b>'+esc(f.hda)+' · lote '+esc(q.l||f.lote)+'</b><br>'+esc(f.cod||'Sin Suerte Ing.')+' · '+fmt(f.area,2)+' ha'+(q.par?' (con el '+esc(q.par)+')':'')+'<br>'+(q.a?q.a.length+(q.a.length===1?' tablón':' tablones')+'<br>':'')+esc(D.v.n)+': <b>'+(f.u?fmt(x,D.v.d)+' ('+f.ultimo+')':'sin análisis')+'</b>'+(z!=null?'<br><span style="opacity:.75">Interpolado aquí: '+fmt(z,D.v.d)+'</span>':'');
       tip.hidden=false; tip.style.left=Math.min(p[0]+14,tam[0]-250)+'px'; tip.style.top=Math.min(p[1]+14,tam[1]-90)+'px'; } });
   function soltar(e){ var p=pos(e); var fueClic=arr&&arr.mov<=4&&Object.keys(pt).length===1; delete pt[e.pointerId]; if(Object.keys(pt).length<2)pinch=null; cv.classList.remove('arr');
     if(fueClic){ var q=hallar(p[0],p[1]); if(q)ficha(q.c); } if(!Object.keys(pt).length)arr=null; }
