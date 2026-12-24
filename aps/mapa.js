@@ -94,7 +94,7 @@ function tocadoMapa(){ var c=el('apsmcard'), t=V.ms, h=''; if(!c)return;
     h='<b>Lote '+esc(s.l)+'</b><span>Suerte Ing. '+esc((a?a.c:s.c)||'—')+' · '+esc(a?a.s:s.h)+'</span>'+(a?'<span><strong>'+esc(a.lab)+'</strong> · '+ha(a.a)+' ha'+(a.lab!=='Sembrada'&&a.hs>0?' · '+ha(a.hs)+' ha ya sembradas':'')+'</span>'+
       (a.lab==='Sembrada'?'<span>Siembra '+(a.fs||'sin fecha')+' · '+esc(a.v||'sin variedad')+(a.vm?' <span title="Escrita a mano; se reemplaza con el próximo OSA">✎</span>':'')+'</span>':'<span>Corte '+(a.fc||'sin fecha')+(a.lu==null?'':' · <strong>'+a.lu+(a.lu===1?' día lucro':' días lucro')+'</strong>')+'</span>'):
       '<span>'+(D.fuera[clave(t)]?'En Resumen APS, fuera de sus haciendas':'No está en Resumen APS')+'</span>')+
-      '<span>En el mapa: '+s.a.length+(s.a.length===1?' tablón de ':' tablones: ')+s.a.map(ha).join(' · ')+' ha</span>'+(a&&!D.cierre?'<button type="button" class="aps-btn pri" data-s="'+esc(a.id)+'">Abrir la ficha</button>':''); }
+      '<span>'+s.a.length+(s.a.length===1?' tablón':' tablones')+'</span>'+(a&&!D.cierre?'<button type="button" class="aps-btn pri" data-s="'+esc(a.id)+'">Abrir la ficha</button>':''); }
   c.innerHTML=h?h+'<button type="button" class="mx" data-mcx aria-label="Cerrar">✕</button>':''; c.hidden=!h; }
 function armar(){ MG.s=GEO.filter(function(s){return !V.z||s.z===V.z;}); mapaSVG.h=null; rotulosMapa.g=nombresMapa.g=null; var g=el('apsmap'); if(!g)return; g.innerHTML=mapaSVG();
   g.querySelectorAll('.mb path').forEach(function(p){p.classList.toggle('act',!!APL[clave(MG.s[+p.getAttribute('data-mb')].l)]);});
