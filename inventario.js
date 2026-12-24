@@ -39,7 +39,7 @@ function colOf(h){return L(CI[h]);}
 /* Encabezados del OSA que cambian de nombre en el Final */
 var RENAME={'TCHM':'TCHM2','TCH anterior':'TCH ant.','Edad Cos. Ant.':'Edad Cos. Anterior','TCH Ant.':'TCH ant.','TCH ant':'TCH ant.'};
 /* El área va aparte: «Área de campo» (él, 23-dic-2026). Se guarda en la misma corrección del campo Area, con su origen (org) y la fecha de la medida (fm). */
-var ORIGEN_AC=[['medicion','Medición en campo'],['plano','Plano actualizado'],['otro','Otro']];
+var ORIGEN_AC=[['medicion','Medición en campo'],['plano','Plano actualizado'],['semillero','Se sacó para semillero'],['otro','Otro']];
 function origenAC(e){ var o=ORIGEN_AC.filter(function(x){return x[0]===(e&&e.org);})[0]; return o?o[1]:'Sin origen anotado'; }
 function igualCampo(f,a,b){ if(same(a,b))return true; if(f!=='Area')return false; var x=num(a), y=num(b); return !isNaN(x)&&!isNaN(y)&&Math.abs(x-y)<0.005; }
 var EDITABLES=[['Suerte Ing.','Suerte Ing.','txt'],['Numero Cortes','Número de cortes','num'],['Variedad','Variedad','txt'],['Sector','Sector','txt'],['Fecha Ult. Cosecha','Fecha últ. cosecha','date']];
