@@ -58,6 +58,7 @@ function acondPara(cfg,agua){ agua=num(agua); if(isNaN(agua)||agua<=0)return nul
 /* ---------------- Suertes del OSA vigente (Zona Norte) ---------------- */
 var RENAME={'TCHM':'TCHM2','TCH anterior':'TCH ant.','TCH Ant.':'TCH ant.','TCH ant':'TCH ant.'};
 function same(a,b){ if(a==null&&b==null)return true; if(typeof a==='number'||typeof b==='number')return Math.abs(num(a)-num(b))<1e-9; return String(a==null?'':a).trim()===String(b==null?'':b).trim(); }
+function numArea(v){ if(typeof v==='number')return v; var s=String(v==null?'':v).replace(/\s/g,'').replace(/^=/,'').replace(/,/g,'.'); if(!/^[+-]?[0-9.]+([+-][0-9.]+)*$/.test(s))return NaN; return s.match(/[+-]?[0-9.]+/g).reduce(function(a,b){return a+Number(b);},0); }
 function suertes(E){
   var out=[]; if(!E||!E.osa||!E.osa.cols)return out;
   var cols=E.osa.cols.map(function(h){ return RENAME[h]||h; }), idx={}; cols.forEach(function(h,i){ if(idx[h]==null)idx[h]=i; });
@@ -68,9 +69,9 @@ function suertes(E){
     var lote=val(r,'Lote'), k=keyOf(hda,lote), ed=(E.edits||{})[k]||{}, v={};
     ['Sector','Suerte Ing.','Area','Variedad','Numero Cortes'].forEach(function(h){ v[h]=val(r,h); });
     Object.keys(ed).forEach(function(f){ if(f in v&&same(ed[f].base,val(r,f)))v[f]=ed[f].v; });
-    var area=num(v['Area']);
+    var area=numArea(v['Area']), ao=num(val(r,'Area')), campo=!isNaN(area)&&Math.abs(area-(isNaN(ao)?0:ao))>0.005; /* área de campo del Inventario (él, 23-dic-2026) */
     out.push({k:k,hda:hda,hdaCorta:String(hda||'').replace(/^\d+\s+/,'').replace(/\s*\(.*\)\s*$/,''),sector:v['Sector'],lote:nlote(lote),
-      suerte:v['Suerte Ing.'],area:isNaN(area)?0:red(area,2),variedad:v['Variedad'],cortes:num(v['Numero Cortes'])});
+      suerte:v['Suerte Ing.'],area:isNaN(area)?0:red(area,2),variedad:v['Variedad'],cortes:num(v['Numero Cortes']),campo:campo,areaOsa:isNaN(ao)?null:red(ao,2)});
   });
   out.sort(function(a,b){ return String(a.hdaCorta).localeCompare(String(b.hdaCorta))||String(a.lote).localeCompare(String(b.lote),'es',{numeric:true}); });
   return out;
