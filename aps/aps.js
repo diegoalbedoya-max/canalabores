@@ -927,15 +927,19 @@ function renderBase(){
     (window.CLAPP&&window.CLAPP.alMenu?'<button class="aps-btn" data-a="inicio" title="Volver al menú de aplicaciones">⎋ Salir</button>':'')+
     '<button class="aps-btn" data-a="menu" aria-label="Más opciones">☰ Más</button></header>'+
     (VISTA?'<div class="aps-vista">📁 Está viendo el <b>cierre '+VISTA.anio+'</b>: la foto del informe al '+fdate(VISTA.ref)+'. Solo consulta; los días lucro quedan a esa fecha.<button class="aps-btn lt" data-a="salirCierre">Volver al año '+ST.anio+'</button></div>':'')+
-    '<nav class="aps-tabs">'+[['resumen','Resumen'],['proceso','En proceso ('+enProceso(list).length+')'],['sembradas','Sembradas ('+sembradas(list).length+')']].concat(puede('ver_historial')?[['historial','Historial']]:[]).concat(ST.cierres.length?[['anios','Años anteriores']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav>';
-  if(U.tab!=='resumen'&&U.tab!=='historial'&&U.tab!=='anios')h+='<div class="aps-bar"><div class="aps-seg" role="group" aria-label="Zona">'+[['','Todas'],['Norte','Norte'],['Sur','Sur']].map(function(z){return '<button data-z="'+z[0]+'" aria-pressed="'+(U.zona===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
+    '<nav class="aps-tabs">'+[['resumen','Resumen'],['mapa','Mapa'],['proceso','En proceso ('+enProceso(list).length+')'],['sembradas','Sembradas ('+sembradas(list).length+')']].concat(puede('ver_historial')?[['historial','Historial']]:[]).concat(ST.cierres.length?[['anios','Años anteriores']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav>';
+  if(U.tab==='proceso'||U.tab==='sembradas')h+='<div class="aps-bar"><div class="aps-seg" role="group" aria-label="Zona">'+[['','Todas'],['Norte','Norte'],['Sur','Sur']].map(function(z){return '<button data-z="'+z[0]+'" aria-pressed="'+(U.zona===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     '<label class="aps-search">🔍<input id="apsQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote, sector, suerte o labor" value="'+esc(U.q)+'" aria-label="Buscar"></label></div>';
-  h+='<div class="aps-main">'+(U.tab==='resumen'?vResumen(list):U.tab==='proceso'?vProceso(list):U.tab==='sembradas'?vSembradas(list):U.tab==='anios'?vAnios():vHistorial())+'</div>';
-  pintaFocoP(root,h);
+  h+='<div class="aps-main">'+(U.tab==='resumen'?vResumen(list):U.tab==='mapa'?vMapa(list):U.tab==='proceso'?vProceso(list):U.tab==='sembradas'?vSembradas(list):U.tab==='anios'?vAnios():vHistorial())+'</div>';
+  pintaFocoP(root,h); if(U.tab==='mapa')window.APS_MAPA.montar();
   var q=root.querySelector('#apsQ'); if(q&&U._focusQ&&document.activeElement!==q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } U._focusQ=false;
   renderDrawer(); renderModal();
 }
 
+/* Pestaña Mapa (23-dic-2026): aquí se preparan los datos; el dibujo y los toques están en mapa.js */
+function vMapa(list){ var fu={}, vis={}; list.forEach(function(s){ vis[s.id]=1; }); ST.suertes.forEach(function(s){ if(!vis[s.id])fu[loteKey(s.lote)]=1; });
+  return window.APS_MAPA.html({cierre:!!VISTA, fuera:fu, cvar:coloresVariedad(), cdl:escalaLucro(enProceso(list).map(lucro)), s:list.map(function(s){ var a=num(s.area), hs=haSembradas(s); a=isNaN(a)?0:a;
+    return {id:s.id,l:s.lote,z:s.zona,s:s.sector,c:s.suerte,a:a,hs:hs,pen:s.labor===SEMBRADA?0:s.labor===SIEMBRA?a-Math.min(asTot(s),a):a,lab:s.labor,lu:lucro(s),fc:typeof s.fc==='number'?fdate(s.fc):'',fs:typeof s.fs==='number'?fdate(s.fs):'',v:claveVar(variedadDe(s)),vm:esVarMano(s)}; })}); }
 function vResumen(list){
   var R=resumen(list), T=R.TOTAL, ep=enProceso(list), col=escalaLucro(ep.map(lucro)), lus=ep.map(lucro).filter(function(x){return x!=null;});
   var prom=lus.length?Math.round(lus.reduce(function(a,b){return a+b;},0)/lus.length):null;
