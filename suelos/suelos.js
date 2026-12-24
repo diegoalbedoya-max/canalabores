@@ -76,6 +76,8 @@ function cuerpo(){
   if(!E)return '<p class="nota">Cargando datos…</p>';
   var av='';
   if(E.sinTabla)av+='<div class="aviso">Las tablas de Suelos aún no están en la base de datos (falta correr <b>suelos-esquema.sql</b> en Supabase). Mientras tanto, lo que cargue queda <b>solo en este equipo</b>.</div>';
+  var cc=puede()?M.cambiosCodigo(E):[];
+  if(cc.length)av+='<div class="aviso"><b>'+(cc.length===1?'Una suerte cambió':cc.length+' suertes cambiaron')+' de Suerte Ing. en el OSA</b> y sus análisis siguen con el código anterior.<br>'+cc.slice(0,8).map(function(x){ return esc(x.hda)+' · lote '+esc(x.lote)+': '+esc(x.de)+' → <b>'+esc(x.a)+'</b> ('+x.ks.length+(x.ks.length===1?' muestra':' muestras')+')'; }).join('<br>')+(cc.length>8?'<br>y '+(cc.length-8)+' más':'')+'<br><button class="btn pri" data-a="pasarCod" style="margin-top:8px">Revisar y pasar los análisis</button></div>';
   if(!E.osa)av+='<div class="aviso mal">No hay OSA vigente en el Inventario: sin él no hay áreas ni haciendas.</div>';
   if(!nMuestras()&&U.tab!=='datos')return av+'<div class="aviso">Todavía no hay análisis cargados. Vaya a <b>Datos y Excel</b> y cargue el Excel «Análisis de suelo» (la base) y luego «últimos análisis».</div>';
   if(U.tab==='general')return av+general();
@@ -195,7 +197,7 @@ function suertes(){
 function tablones(cod){ return GEO.filter(function(p){ return p.c===cod&&p.a; }).map(function(p){ return p.a.length+(p.a.length===1?' tablón':' tablones')+(p.par?' (lote '+esc(p.l)+')':''); }).join('<br>'); }
 function ficha(cod){
   var f=T.filas.filter(function(x){return x.cod===cod;})[0]||filaLote(cod), s=(f&&f.s)||T.ps[cod], o=f&&f.o;
-  var h='<div class="hoja-h"><div><h3>'+(o?esc(o.hda)+' · Lote '+esc(o.lote):'Suerte '+esc(cod))+'</h3><p class="nota" style="margin:2px 0 0">'+esc(f?f.cod||'Sin Suerte Ing. en el OSA':cod)+(o?' · '+fmt(o.area,2)+' ha · '+esc(o.zona)+(o.za?' · Z. agro '+esc(o.za):'')+(o.variedad?' · '+esc(o.variedad):''):' · no está en el OSA vigente')+'</p>'+(tablones(cod)?'<p class="nota" style="margin:2px 0 0">'+tablones(cod)+'</p>':'')+'</div><button class="btn" data-a="cerrar">Cerrar</button></div>';
+  var h='<div class="hoja-h"><div><h3>'+(o?esc(o.hda)+' · Lote '+esc(o.lote):'Suerte '+esc(cod))+'</h3><p class="nota" style="margin:2px 0 0">'+esc(f?f.cod||'Sin Suerte Ing. en el OSA':cod)+(o?' · '+fmt(o.area,2)+' ha'+(o.campo?' (campo) · OSA '+fmt(o.osa,2)+' ha':'')+' · '+esc(o.zona)+(o.za?' · Z. agro '+esc(o.za):'')+(o.variedad?' · '+esc(o.variedad):''):' · no está en el OSA vigente')+'</p>'+(tablones(cod)?'<p class="nota" style="margin:2px 0 0">'+tablones(cod)+'</p>':'')+'</div><button class="btn" data-a="cerrar">Cerrar</button></div>';
   if(!s){ h+='<div class="aviso">Esta suerte no tiene análisis de suelo cargados.</div>'; abrirHoja(h); return; }
   var ys=Object.keys(s.anios).sort(function(a,b){return b-a;});
   h+='<div class="fila"><span class="lbl">Análisis de</span><div class="seg" id="fichaAnios">'+ys.map(function(y,i){ return '<button data-fa="'+y+'" aria-pressed="'+(i===0)+'">'+y+'</button>'; }).join('')+'</div></div><div id="fichaVals"></div>';
@@ -383,7 +385,7 @@ function enPoli(x,y,p){ if(x<p.bb[0]||x>p.bb[2]||y<p.bb[1]||y>p.bb[3])return fal
 GEO.forEach(function(p){ var b=[1e9,1e9,-1e9,-1e9]; p.r.forEach(function(r){ r.forEach(function(q){ b[0]=Math.min(b[0],q[0]); b[1]=Math.min(b[1],q[1]); b[2]=Math.max(b[2],q[0]); b[3]=Math.max(b[3],q[1]); }); }); p.bb=b; var m=/^(\d+)-(\S+)$/.exec(p.c||''); if(m)p.c=parseInt(m[1],10)+'-'+M.pad3(m[2]); else if(!p.c)p.c='lote '+p.l; });
 /* Lote dibujado que no tiene Suerte Ing. (141C): sus datos salen del OSA por el número de lote; nunca toma el código ni el análisis del vecino */
 function filaLote(c){ var m=/^lote (.+)$/.exec(c||''); if(!m||!T)return null; var f=T.filas.filter(function(x){ return x.cod&&x.lote===m[1]; })[0]; if(f)return f;
-  var s=((E&&E.osa&&E.osa.sinIng)||[]).filter(function(x){ return String(x.lote).trim()===m[1]; })[0]; if(!s)return null; var o=M.mapaOsa({suertes:[s]}); o=o[Object.keys(o)[0]]; return {cod:'',o:o,s:null,u:null,ultimo:null,area:o.area,hda:o.hda,zona:o.zona,lote:o.lote}; }
+  var s=((E&&E.osa&&E.osa.sinIng)||[]).filter(function(x){ return String(x.lote).trim()===m[1]; })[0]; if(!s)return null; var o=M.mapaOsa({suertes:[s]},E.campo); o=o[Object.keys(o)[0]]; return {cod:'',o:o,s:null,u:null,ultimo:null,area:o.area,hda:o.hda,zona:o.zona,lote:o.lote}; }
 GEO.forEach(function(p){ p.par=GEO.filter(function(q){ return q!==p&&q.c===p.c; }).map(function(q){ return q.l; }).join(', '); }); /* 613 y 613A tienen el mismo código en el OSA */
 function datosMapa(){
   var key=U.v+'|'+U.zona+'|'+U.clases; if(cacheMapa[key])return cacheMapa[key];
@@ -551,6 +553,12 @@ function manejar(ev){
   if(t.matches('tr[data-base]')){ U.base=t.getAttribute('data-base'); U.hda=''; MV=null; guardarU(); render(); window.scrollTo(0,0); return; }
   if(t.matches('tr[data-hda]')){ U.hda=t.getAttribute('data-hda'); MV=null; guardarU(); render(); window.scrollTo(0,0); return; }
   var a=t.getAttribute('data-a');
+  if(a==='pasarCod'){ var lc=M.cambiosCodigo(E); abrirHoja('<div class="hoja-h"><div><h3>Pasar los análisis al código nuevo</h3><p class="nota" style="margin:2px 0 0">Los resultados del laboratorio no cambian; solo la Suerte Ing. Quite la marca de las que no quiera pasar.</p></div><button class="btn" data-a="cerrar">Cerrar</button></div>'+
+    lc.map(function(x){ return '<label class="fila" style="min-height:48px;gap:10px;cursor:pointer"><input type="checkbox" data-pc="'+esc(x.de)+'" checked style="width:24px;height:24px"><span>'+esc(x.hda)+' · <b>lote '+esc(x.lote)+'</b><br>'+esc(x.de)+' → <b>'+esc(x.a)+'</b> · '+x.ks.length+(x.ks.length===1?' muestra':' muestras')+'</span></label>'; }).join('')+
+    '<div class="fila" style="margin-top:12px"><button class="btn pri" data-a="pasarCodOk">Pasar los marcados</button></div>'); return; }
+  if(a==='pasarCodOk'){ if(!puede())return; var mk={}, lm=[]; [].forEach.call(velo.querySelectorAll('[data-pc]:checked'),function(c){ mk[c.getAttribute('data-pc')]=1; });
+    M.cambiosCodigo(E).forEach(function(x){ if(mk[x.de])x.ks.forEach(function(k){ lm.push({k:k,d:M.pasarCodigo(E.muestras[k],x.a,E.osa.id)}); }); });
+    if(!lm.length){ toast('No hay suertes marcadas.'); return; } NB.guardarMuestras(lm); E=NB.estado(); recalcular(); cerrarHoja(); render(); toast(lm.length+(lm.length===1?' muestra pasada':' muestras pasadas')+' al código nuevo.'); return; }
   if(a==='menu'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
   else if(a==='salir'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; } /* «Salir» vuelve al menú de aplicaciones, no cierra la sesión (él, 19-dic-2026) */
   else if(a==='todasBases'){ U.base=''; U.hda=''; MV=null; guardarU(); render(); }

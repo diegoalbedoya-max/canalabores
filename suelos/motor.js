@@ -108,6 +108,7 @@ function compararCarga(filas,guardadas){
   Object.keys(guardadas||{}).forEach(function(k){ var g=guardadas[k]; if(g&&g.cod)ya[firma(g)]=k; });
   filas.forEach(function(d){ var g=guardadas[d.llave]; res.anios[d.anio]=(res.anios[d.anio]||0)+1;
     var n=Object.assign({},d); delete n.llave;
+    if(g&&g.codAnt&&n.cod===g.codAnt){ n.cod=g.cod; n.sec=g.sec; n.ste=g.ste; n.codAnt=g.codAnt; n.codOsa=g.codOsa; } /* el código se pasó al nuevo: el archivo viejo no lo devuelve */
     if(g&&g.corr){ var corr={}; Object.keys(g.corr).forEach(function(c){ var ant=g.corr[c].antes; if(igual(ant,n[c])){ n[c]=g[c]; corr[c]=g.corr[c]; } }); if(Object.keys(corr).length)n.corr=corr; }
     if(!g){ var otra=ya[firma(n)]; if(otra&&otra!==d.llave){ res.repetidas++; return; } /* ya está guardada con otra llave: idéntica */
       res.nuevas++; res.lista.push({k:d.llave,d:n}); return; }
@@ -121,11 +122,24 @@ function igual(a,b){ if(a==null&&b==null)return true; if(a==null||b==null)return
 
 /* ---------- OSA: código → suerte ---------- */
 function zonaDe(z){ var s=String(z||''); if(/norte/i.test(s))return 'Zona Norte'; if(/sur/i.test(s))return 'Zona Sur'; return s||'Sin zona'; }
-function mapaOsa(osa){ var m={}; ((osa&&osa.suertes)||[]).forEach(function(s){ var c=String(s.ing).trim(); var p=/^(\d+)-(\S+)$/.exec(c); if(p)c=parseInt(p[1],10)+'-'+pad3(p[2]);
-    var a=num(s.area)||0;
-    if(m[c]){ m[c].area+=a; return; }
-    m[c]={cod:c,hda:txt(s.sector)||txt(s.hda)||'',base:txt(s.hda)||'',lote:txt(s.lote)||'',area:a,zona:zonaDe(s.zona),za:txt(s.za)||'',tec:txt(s.tec)||'',variedad:txt(s.variedad)||''}; });
+function normCod(x){ var c=String(x).trim(), p=/^(\d+)-(\S+)$/.exec(c); return p?parseInt(p[1],10)+'-'+pad3(p[2]):c; }
+function kLote(h,l){ var s=String(l==null?'':l).trim(); return String(h==null?'':h).trim().replace(/\s+/g,' ')+'|'+(/^\d+$/.test(s)?String(parseInt(s,10)):s); }
+function numArea(v){ if(typeof v==='number')return v; var s=String(v==null?'':v).replace(/\s/g,'').replace(/^=/,'').replace(/,/g,'.'); if(!/^[+-]?[0-9.]+([+-][0-9.]+)*$/.test(s))return NaN; return s.match(/[+-]?[0-9.]+/g).reduce(function(a,b){return a+Number(b);},0); }
+/* El área es la del OSA, o la de campo anotada en el Inventario mientras el OSA siga con el valor viejo (él, 23-dic-2026) */
+function mapaOsa(osa,campo){ var m={}, ac={}; (campo||[]).forEach(function(x){ var i=String(x.k).lastIndexOf('|'); ac[kLote(x.k.slice(0,i),x.k.slice(i+1))]=x.datos||{}; });
+  ((osa&&osa.suertes)||[]).forEach(function(s){ var c=normCod(s.ing);
+    var ao=num(s.area)||0, a=ao, e=ac[kLote(s.hda,s.lote)]; if(e&&Math.abs((num(e.base)||0)-ao)<1e-9&&numArea(e.v)>0)a=numArea(e.v);
+    if(m[c]){ m[c].area+=a; m[c].osa+=ao; if(a!==ao)m[c].campo=true; return; }
+    m[c]={cod:c,hda:txt(s.sector)||txt(s.hda)||'',base:txt(s.hda)||'',lote:txt(s.lote)||'',area:a,zona:zonaDe(s.zona),za:txt(s.za)||'',tec:txt(s.tec)||'',variedad:txt(s.variedad)||'',osa:ao,campo:a!==ao}; });
   return m; }
+/* Suertes que cambiaron de Suerte Ing. y tienen análisis con el código anterior: [{de,a,hda,lote,ks}]. Solo avisa; él confirma */
+function cambiosCodigo(E){ var o=E&&E.osa, hoy={}, viejo={}, g={}; if(!o||!o.viejos||!o.viejos.length)return [];
+  (o.suertes||[]).forEach(function(s){ hoy[kLote(s.hda,s.lote)]={c:normCod(s.ing),s:s}; });
+  o.viejos.forEach(function(v){ var c=normCod(v[0]); if(!viejo[c])viejo[c]=kLote(v[1],v[2]); });
+  Object.keys(E.muestras||{}).forEach(function(k){ var d=E.muestras[k]; if(!d||!d.cod||d.codOsa===o.id)return; var h=hoy[viejo[d.cod]]; if(!h||h.c===d.cod)return;
+    (g[d.cod]=g[d.cod]||{de:d.cod,a:h.c,hda:txt(h.s.sector)||txt(h.s.hda)||'',lote:txt(h.s.lote),ks:[]}).ks.push(k); });
+  return Object.keys(g).map(function(c){return g[c];}); }
+function pasarCodigo(d,a,id){ var p=String(a).split('-'), n=Object.assign({},d,{cod:a,sec:isNaN(+p[0])?p[0]:+p[0],ste:p.slice(1).join('-'),codAnt:d.cod,codOsa:id}); delete n.pend; return n; }
 
 /* ---------- Por suerte: promedio por año y último año ----------
    muestras = {k: datos}. Devuelve {suertes:{cod:{anios:{a:prom}, ultimo:a, u:prom, n}}, sinCodigo} */
@@ -155,7 +169,7 @@ function derivar(p){ if(p.camg==null)p.camg=(p.ca!=null&&p.mg)?p.ca/p.mg:null; p
 
 /* Tabla final: una fila por suerte del OSA (con o sin análisis) + las analizadas que no están en el OSA */
 function tablaFinal(E){
-  var osa=mapaOsa(E&&E.osa), ps=porSuerte(E&&E.muestras), filas=[], sinOsa=[];
+  var osa=mapaOsa(E&&E.osa,E&&E.campo), ps=porSuerte(E&&E.muestras), filas=[], sinOsa=[];
   Object.keys(osa).forEach(function(c){ var o=osa[c], s=ps[c]; filas.push({cod:c,o:o,s:s||null,u:s?s.u:null,ultimo:s?s.ultimo:null,area:o.area,hda:o.hda,zona:o.zona,lote:o.lote}); });
   Object.keys(ps).forEach(function(c){ if(!osa[c])sinOsa.push({cod:c,s:ps[c],u:ps[c].u,ultimo:ps[c].ultimo,hdaLab:ps[c].u&&ps[c].u.hdaLab}); });
   filas.sort(function(a,b){ return a.zona.localeCompare(b.zona)||a.hda.localeCompare(b.hda)||a.cod.localeCompare(b.cod,undefined,{numeric:true}); });
@@ -187,5 +201,5 @@ function intervalos(min,max,n){ if(min==null||max==null)return []; if(max-min<1e
   return cortes; }
 
 window.SUELOS_MOTOR={CAMPOS:CAMPOS,NUM:NUM,VAR:VAR,VARK:VARK,GENERAL:GENERAL,num:num,nCol:nCol,pad3:pad3,codigo:codigo,clase:clase,
-  leerAnalisis:leerAnalisis,firma:firma,unicas:unicas,compararCarga:compararCarga,mapaOsa:mapaOsa,porSuerte:porSuerte,tablaFinal:tablaFinal,resumen:resumen,idw:idw,intervalos:intervalos,derivar:derivar,zonaDe:zonaDe};
+  leerAnalisis:leerAnalisis,firma:firma,unicas:unicas,compararCarga:compararCarga,mapaOsa:mapaOsa,cambiosCodigo:cambiosCodigo,pasarCodigo:pasarCodigo,porSuerte:porSuerte,tablaFinal:tablaFinal,resumen:resumen,idw:idw,intervalos:intervalos,derivar:derivar,zonaDe:zonaDe};
 })();

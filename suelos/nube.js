@@ -79,23 +79,31 @@ function reducirOsa(cols,rows){
 function conIng(o){ return o.ing!=null&&String(o.ing).trim()!==''; }
 function partirOsa(l){ return {suertes:l.filter(conIng),sinIng:l.filter(function(o){ return !conIng(o)&&o.lote!=null&&String(o.lote).trim()!==''; })};
 }
+/* Suerte Ing. que tenía cada lote en los OSA anteriores: [[código, hacienda, lote]], primero el más reciente. Sirve para avisar si un código cambió */
+function codigosViejos(id){ return api('GET','/rest/v1/osa_cargas?select=id,cols&id=lt.'+id+'&order=id.desc&limit=5').then(function(l){ var out=[], ya={}, p=Promise.resolve();
+  (l||[]).forEach(function(c){ p=p.then(function(){ return todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=i,fila&order=i'); }).then(function(f){
+    reducirOsa(c.cols,f.map(function(r){return r.fila;})).forEach(function(o){ if(!conIng(o)||o.lote==null)return; var k=String(o.ing).trim(); if(ya[k])return; ya[k]=1; out.push([k,o.hda,String(o.lote).trim()]); }); }); });
+  return p.then(function(){ return out; }); }).catch(function(e){ if(sinRed(e)||(e&&(e.sesionVencida||e.status===401)))throw e; return []; }); }
 function bajar(){
   var R={};
   return Promise.all([
     api('GET','/rest/v1/osa_cargas?actual=eq.true&select=id,nombre,fecha,cargado,hoja,cols&limit=1'),
     opcional(todas('/rest/v1/suelos_muestras?select=k,datos')),
-    opcional(api('GET','/rest/v1/suelos_config?select=datos,por,actualizado&id=eq.1'))
+    opcional(api('GET','/rest/v1/suelos_config?select=datos,por,actualizado&id=eq.1')),
+    /* Áreas de campo del Inventario (solo lectura); sin permiso para verlas, Suelos sigue con el área del OSA */
+    todas('/rest/v1/correcciones?select=k,datos&campo=eq.Area&order=k').catch(function(e){ if(sinRed(e)||(e&&(e.sesionVencida||e.status===401)))throw e; return null; })
   ]).then(function(x){
     var c=x[0]&&x[0][0];
     R.sinTabla=!!(x[1]&&x[1]._sinTabla)||!!(x[2]&&x[2]._sinTabla);
     if(R.sinTabla){ R.muestras=(E&&E.muestras)||{}; }
     else { R.muestras={}; x[1].forEach(function(r){ R.muestras[r.k]=r.datos; }); }
     R.config=Array.isArray(x[2])&&x[2][0]?x[2][0].datos:(E&&E.sinTabla?E.config:null);
+    R.campo=x[3]||(E&&E.campo)||[];
     if(!c){ R.osa=null; return R; }
-    if(E&&E.osa&&E.osa.id===c.id&&E.osa.suertes&&E.osa.suertes.length&&E.osa.sinIng){ R.osa=E.osa; return R; }
+    if(E&&E.osa&&E.osa.id===c.id&&E.osa.suertes&&E.osa.suertes.length&&E.osa.sinIng&&E.osa.viejos){ R.osa=E.osa; return R; }
     return todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=i,fila&order=i').then(function(f){
       R.osa=Object.assign({id:c.id,nombre:c.nombre,fecha:c.fecha==null?null:Number(c.fecha),cargado:c.cargado},partirOsa(reducirOsa(c.cols,f.map(function(r){return r.fila;}))));
-      return R; });
+      return codigosViejos(c.id).then(function(v){ R.osa.viejos=v; return R; }); });
   }).then(function(R2){ R2.bajado=new Date().toISOString(); return R2; });
 }
 /* Lo pendiente en el equipo manda sobre lo bajado */
