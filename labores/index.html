@@ -1684,7 +1684,7 @@ function tocadoMapa(){ var c=document.getElementById('mcard'), t=V.ms, h=''; if(
   document.querySelectorAll('#mapsvg .ms path').forEach(function(p){ p.classList.toggle('on',!!t&&MG.s[+p.getAttribute('data-ms')].l===t); });
   document.querySelectorAll('#mapsvg .mb path').forEach(function(p){ p.classList.toggle('on',!!t&&MG.s[+p.getAttribute('data-mb')].l===t); });
   if(t){ var s=MG.s.filter(function(x){ return x.l===t; })[0], e=(V.me||{})[nLote(t)], r=e&&e.r;
-    h='<b>Lote '+esc(s.l)+'</b><span>Suerte '+esc(s.c)+' · '+esc(s.h)+'</span><span><strong>'+s.a.length+(s.a.length===1?' tablón':' tablones')+'</strong>'+(s.a.length===1?' de ':': ')+s.a.map(ha).join(' · ')+' ha</span>'+(r?'<span>'+ha(r.area)+' ha · '+(r.tipo==='PLANTILLA'?'siembra':'corte')+' '+fdate(r.corte)+' · '+r.dias+' días</span>'+
+    h='<b>Lote '+esc(s.l)+'</b><span>Suerte '+esc(s.c)+' · '+esc(s.h)+'</span><span><strong>'+s.a.length+(s.a.length===1?' tablón':' tablones')+'</strong></span>'+(r?'<span>'+ha(r.area)+' ha · '+(r.tipo==='PLANTILLA'?'siembra':'corte')+' '+fdate(r.corte)+' · '+r.dias+' días</span>'+
       (e.p.length?'<span>Por hacer: '+e.p.map(function(x){ var o=opp(x); return esc(nombreLab(x))+(o.k==='na'?'':' ('+o.t+')'); }).join(', ')+'</span>':e.k==='fin'?'<span>Labores terminadas</span>':'')+'<button class="bx pri" data-mlab="'+esc(r.k)+'">Ver sus labores</button>':'<span>Sin labores en la app</span>'); }
   c.innerHTML=h?h+'<button class="mx" data-mlab="" aria-label="Cerrar">✕</button>':''; c.hidden=!h; }
 (function(){ var pt={}, mov=0, ini=null;
