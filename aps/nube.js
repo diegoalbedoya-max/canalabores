@@ -107,13 +107,16 @@ function bajar(){
     return Promise.all([
       todas('/rest/v1/aps_suertes?select=id,datos&borrada=eq.false&order=id'),
       api('GET','/rest/v1/aps_log?select=id,datos,t,usuario&order=t.desc&limit=1500'+(desde?'&t=gte.'+encodeURIComponent(desde):'')),
-      api('GET','/rest/v1/aps_cierres?select=anio,datos&order=anio')
+      api('GET','/rest/v1/aps_cierres?select=anio,datos&order=anio'),
+      /* Áreas de campo del Inventario (solo lectura). Si el usuario no las puede ver, APS sigue igual */
+      todas('/rest/v1/correcciones?select=k,datos&campo=eq.Area&order=k').catch(function(e){ if(sinRed(e)||(e&&(e.sesionVencida||e.status===401)))throw e; return null; })
     ]);
   }).then(function(x){
     R.suertes=x[0].map(function(r){ return r.datos; });
     R.log=(x[1]||[]).map(function(r){ var d=r.datos||{}; d.t=d.t||new Date(r.t).toISOString(); return d; });
     R.logIds=(x[1]||[]).map(function(r){ return r.id; });
     R.cierres=(x[2]||[]).map(function(r){ return r.datos; });
+    R.campo=x[3];
     R.vacia=!R.general.estado&&!R.suertes.length;
     return R;
   });
@@ -135,6 +138,7 @@ function combinar(ST,R,soloServidor){
     else if(op.t==='log')N.log.push(op.d);
     else if(op.t==='c'){ N.cierres=N.cierres.filter(function(c){ return c.anio!==op.anio; }); N.cierres.push(op.d); }
   });
+  N.campo=R.campo||ST.campo||[];
   N.log.sort(function(a,b){ return String(b.t).localeCompare(String(a.t)); });
   N.cierres.sort(function(a,b){ return a.anio-b.anio; });
   escribir(KB,B);
