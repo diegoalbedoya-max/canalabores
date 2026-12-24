@@ -1309,6 +1309,8 @@ function filas(){
     r.F1=r.F.filter(function(x){return x.num!==2;}); r.F2=r.F.filter(function(x){return x.num===2;}); r.ftipo=r.F.length?(r.F2.length?'FRACCIONADA':'ÚNICA'):'';
     r.M=r.labs.filter(function(x){return x.labor==='mal';}); r.M1=r.M.filter(function(x){return (x.num||1)===1;}); r.M2=r.M.filter(function(x){return x.num===2;}); r.M3=r.M.filter(function(x){return x.num>2;});
     /* Estado (él, 22-dic-2026): cuentan roturación, fertilización y malezas. Soca doble = 1ra+2da+fertilización+1 de malezas; única = 1ra+fertilización+1; plantilla = fertilización+pre y posemergente. Preparación no lo frena. */
+    /* El área de la suerte es la de lo que falta; lo hecho conserva la suya */
+    var pa=r.labs.filter(function(x){return x.labor!=='prep'&&!hecha(x)&&!x.edA&&!x.parte&&!r.labs.some(function(y){return y.parte;});})[0]; if(pa)r.area=pa.area;
     r.prin=r.labs.filter(function(x){return x.labor!=='prep';}); if(!r.prin.length)r.prin=r.labs;
     return conEstado(r); });
 }
@@ -1469,6 +1471,10 @@ document.addEventListener('scroll',marcarFijo,{passive:true,capture:true});
 function refreshPend(){ var m=document.getElementById('pendMeta'), b=document.getElementById('pendList'), c=document.getElementById('qClear');
   { var t=filasFiltradas(), pw=document.querySelector('.ptw'), sl=pw?pw.scrollLeft:0; if(m)m.innerHTML=tablaMeta(t); if(b)b.innerHTML=tablaHTML(t); pw=document.querySelector('.ptw'); if(pw&&sl)pw.scrollLeft=sl; fijarEncabezado(); }
   if(c)c.hidden=!V.q; }
+/* Aviso de áreas distintas a la vigente (solo el Jefe de zona Norte) */
+function bandaAreas(){ var l=areasPorRevisar(), n=l.reduce(function(s,g){return s+g.sin.length+g.med.length+g.rep.length;},0); return n?'<button class="rd-btn" data-areas="1"><span class="rd-ic">'+ic('lista',26)+'</span><span><b>'+n+(n===1?' labor pendiente':' labores pendientes')+' con área por actualizar</b><small>Lote '+esc(l.slice(0,6).map(function(g){return g.lote;}).join(', '))+(l.length>6?' y '+(l.length-6)+' más':'')+' · toque para revisar</small></span></button>':''; }
+function pintarBandaAreas(){ var b=document.getElementById('bandaAreas'); if(b)b.innerHTML=bandaAreas(); }
+document.addEventListener('click',function(ev){ if(ev.target.closest&&ev.target.closest('[data-areas]'))abrirAreas(); });
 function scrPendientes(){
   var f=V.filter, list=filasFiltradas(), pe=V.pEst||'porhacer';
   var chips=[['todas',null,'Todas'],['bad',null,'Tardías'],['rot','tractor','Roturación'],['fert','saco','Fertilización'],['mal','maleza','Malezas']].map(function(c){
@@ -1482,7 +1488,7 @@ function scrPendientes(){
     '<div class="sect">Fecha de siembra o corte</div><div class="chips">'+quick+'</div>'+
     (r==='custom'?'<div class="dates"><div class="field"><label for="dDesde">Desde</label><input id="dDesde" type="date" value="'+(V.dDesde||'')+'" max="'+iso(HOY)+'"></div><div class="field"><label for="dHasta">Hasta</label><input id="dHasta" type="date" value="'+(V.dHasta||'')+'" max="'+iso(HOY)+'"></div></div>':'')+
     '</div><button class="rd-btn" data-res="1"><span class="rd-ic">'+ic('tablero',26)+'</span><span><b>Resumen de labores</b><small>Días y hectáreas por labor, con filtros y detalle</small></span></button></div>'+
-    '<div class="small" id="pendMeta">'+tablaMeta(list)+'</div><div id="pendList" class="ptbox">'+tablaHTML(list)+'</div>';
+    '<div id="bandaAreas">'+bandaAreas()+'</div><div class="small" id="pendMeta">'+tablaMeta(list)+'</div><div id="pendList" class="ptbox">'+tablaHTML(list)+'</div>';
   return shell('Pendientes', inner, {back:true});
 }
 
@@ -2079,12 +2085,46 @@ window.addEventListener('hashchange', hashRoute);
 var FU_DESDE=46350 /* 24-nov-2026: lo anterior ya está en los libros */, FU_DIAS=45 /* misma suerte con fechas así de cercanas = mismo ciclo */, FU_T=0, FU_OCUPADO=false;
 var ORG={preliminar:'Cosecha preliminar (Inventario)',osa:'Corte del OSA (Inventario)',aps:'Sembrada (Resumen APS)'};
 function esNorteHda(h){ return !/cairo|rafaela/i.test(String(h||'')); }
+/* Área vigente (él, 23-dic-2026): lo pendiente usa el área de campo del Inventario si la hay; si no, la del OSA. Lo hecho conserva la suya. */
+var KVIG='canalabores-labores-areas', VIG=(function(){ try{return JSON.parse(localStorage.getItem(KVIG)||'null')||{};}catch(e){return {};} })();
+function numArea(v){ if(typeof v==='number')return v; var s=String(v==null?'':v).replace(/\s/g,'').replace(/^=/,'').replace(/,/g,'.'); if(!/^[+-]?[0-9.]+([+-][0-9.]+)*$/.test(s))return NaN; return s.match(/[+-]?[0-9.]+/g).reduce(function(a,b){return a+Number(b);},0); }
+function mismo(a,b){ var va=a==null||a==='', vb=b==null||b===''; if(va||vb)return va&&vb; var x=Number(a), y=Number(b); return isNaN(x)||isNaN(y)?String(a).trim()===String(b).trim():Math.abs(x-y)<1e-9; }
+function areasVigentes(F,osa,sem){ var m={}; Object.keys(osa).forEach(function(l){ var o=osa[l]; if(o._oa>0||o._ca>0)m[l]={a:r2(o._ca>0?o._ca:o._oa),osa:r2(o._oa||0),campo:o._ca>0}; });
+  Object.keys(sem).forEach(function(l){ var s=sem[l].slice().sort(function(a,b){return b.fs-a.fs;})[0], a=numArea(s.area); if(m[l]&&!m[l].campo&&s.ed&&s.ed.area&&a>0)m[l].pl={a:r2(a),f:s.fs}; });
+  VIG=m; try{ localStorage.setItem(KVIG,JSON.stringify(m)); }catch(e){} return m; }
+/* Área que le toca a una labor; en plantillas respeta la que él haya escrito a mano en APS */
+function areaVig(l,tipo,f){ var v=VIG[nLote(l)]; if(!v)return null; return tipo==='PLANTILLA'&&v.pl&&Math.abs(v.pl.f-f)<=FU_DIAS?v.pl.a:v.a; }
+function vigTxt(l){ var v=VIG[nLote(l)]; return !v?'':v.campo?ha(v.a)+' ha (campo) · OSA '+ha(v.osa)+' ha':'OSA '+ha(v.osa)+' ha'; }
+/* Corte parcial: el mismo lote tiene otro ciclo cercano en fecha; cada uno conserva su pedazo */
+function corteParcial(x){ return S.items.some(function(y){ return y.ciclo!==x.ciclo&&y.labor!=='prep'&&nLote(y.lote)===nLote(x.lote)&&(y.tipo||'SOCA')===(x.tipo||'SOCA')&&Math.abs(y.corte-x.corte)<=200; }); }
+/* Labores abiertas con un área distinta a la vigente. No se cambian solas: él las revisa y confirma */
+function areasPorRevisar(){ if(!puedeEditar())return []; var m={}, out=[];
+  S.items.forEach(function(x){ if(x.labor==='prep'||x.edA||hecha(x)||corteParcial(x))return; var a=areaVig(x.lote,x.tipo,x.corte); if(!(a>0))return;
+    var part=S.items.filter(function(y){ return y.ciclo===x.ciclo&&y.labor===x.labor&&(y.num||1)===(x.num||1); }), t=r2(part.reduce(function(s,y){return s+y.area;},0)); if(Math.abs(t-a)<=0.005)return;
+    var k=x.ciclo||(x.ste+'|'+x.corte), g=m[k]; if(!g){ g=m[k]={k:k,lote:x.lote,ste:x.ste,tipo:x.tipo,a:a,sin:[],med:[],rep:[]}; out.push(g); }
+    (part.length>1?g.rep:(x.hecho>0.1?g.med:g.sin)).push(x); });
+  return out.sort(function(a,b){return String(a.lote).localeCompare(String(b.lote),'es',{numeric:true});}); }
+var AR=document.createElement('div'); AR.className='smod'; AR.hidden=true; AR.setAttribute('role','dialog'); AR.setAttribute('aria-modal','true'); AR.setAttribute('aria-label','Áreas por actualizar'); document.body.appendChild(AR);
+function cerrarAreas(){ AR.hidden=true; document.documentElement.style.overflow=''; }
+function abrirAreas(){ var l=areasPorRevisar(); if(!l.length){ cerrarAreas(); return; }
+  function fila(g,q,x,on){ return '<label style="display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 0;cursor:pointer"><input type="checkbox" data-ar="'+esc(x.id)+'"'+(on?' checked':'')+' style="width:24px;height:24px;flex:0 0 auto"><span>'+esc(nombreLab(x))+(x.asig?' · '+esc(empL(x.asig.emp)):'')+'<br><b>'+ha(x.area)+' → '+ha(g.a)+' ha</b>'+(q?' · ya van '+ha(x.hecho)+' ha':'')+'</span></label>'; }
+  AR.innerHTML='<div class="smod-card"><div class="smod-hd">'+ic('lista',26)+'<h2>Áreas por actualizar</h2><button class="iconbtn" data-arx="cerrar" aria-label="Cerrar">'+ic('cerrar',24)+'</button></div><div class="smod-bd">'+
+    '<div class="solo">Estas labores pendientes tienen un área distinta a la vigente. Lo ya hecho no cambia. Quite la marca de las que no quiera cambiar.</div>'+
+    l.map(function(g){ return '<div class="lab"><div class="lab-hd"><span class="lab-t">Lote '+esc(g.lote)+' · '+esc(g.ste)+'</span></div><div class="lab-m">'+esc(vigTxt(g.lote))+'</div>'+
+      g.sin.map(function(x){return fila(g,false,x,true);}).join('')+(g.med.length?'<div class="small"><b>Van por la mitad: usted decide</b></div>'+g.med.map(function(x){return fila(g,true,x,false);}).join(''):'')+
+      (g.rep.length?'<div class="small">Repartida entre varios: ajústela con «Editar» en '+esc(g.rep.map(nombreLab).filter(function(n,i,z){return z.indexOf(n)===i;}).join(', '))+'.</div>':'')+'</div>'; }).join('')+
+    '<div class="fr"><button class="bx pri" data-arx="ok">Actualizar las marcadas</button><button class="bx gh" data-arx="cerrar">Después</button></div></div></div>';
+  AR.hidden=false; document.documentElement.style.overflow='hidden'; }
+AR.addEventListener('click',function(ev){ if(ev.target===AR){ cerrarAreas(); return; } var b=ev.target.closest('[data-arx]'); if(!b)return; if(b.getAttribute('data-arx')==='cerrar'){ cerrarAreas(); return; } if(!puedeEditar())return;
+  var n=0; [].forEach.call(AR.querySelectorAll('[data-ar]:checked'),function(c){ var x=getItem(c.getAttribute('data-ar')); if(!x||hecha(x))return; var a=areaVig(x.lote,x.tipo,x.corte); if(!(a>0))return; x.area=a; x.pend=Math.max(0,r2(a-(x.hecho||0))); n++; });
+  if(!n){ toast('No hay labores marcadas.'); return; } save(['items']); cerrarAreas(); toast(n+(n===1?' labor actualizada':' labores actualizadas')+' con el área vigente.'); });
 function candidatos(F){
   var osa={}, ed={}, prep={}, sem={}, out=[], C=F.cols||[];
-  (F.edits||[]).forEach(function(e){ (ed[e.k]=ed[e.k]||{})[e.campo]=e.datos&&e.datos.v; });
-  (F.filas||[]).forEach(function(r){ var o={}; C.forEach(function(c,i){ o[c]=r.fila[i]; }); var x=ed[r.k]||{}; Object.keys(x).forEach(function(c){ if(x[c]!=null&&x[c]!=='')o[c]=x[c]; });
+  (F.edits||[]).forEach(function(e){ (ed[e.k]=ed[e.k]||{})[e.campo]=e.datos; });
+  (F.filas||[]).forEach(function(r){ var o={}; C.forEach(function(c,i){ o[c]=r.fila[i]; }); var x=ed[r.k]||{}; o._oa=numArea(o['Area'])||0; Object.keys(x).forEach(function(c){ var d=x[c], v=d&&d.v; if(v==null||v===''||!mismo(d.base,o[c]))return; if(c==='Area'){ v=numArea(v); if(!(v>0))return; o._ca=v; } o[c]=v; });
     o._k=r.k; osa[nLote(o['Lote'])]=osa[nLote(o['Lote'])]&&!esNorteHda(o['Hda'])?osa[nLote(o['Lote'])]:o; });
   (F.aps||[]).forEach(function(s){ if(s.zona!=='Norte')return; var l=nLote(s.lote); if(s.labor==='Sembrada'){ if(typeof s.fs==='number')(sem[l]=sem[l]||[]).push(s); } else prep[l]=s; });
+  areasVigentes(F,osa,sem);
   function soca(l,f,org){ var o=osa[l]; if(!o||!esNorteHda(o['Hda'])||typeof f!=='number'||f<FU_DESDE||f>HOY)return;
     if(/^renovaci[oó]n$/i.test(String(o['Variedad']||'').trim())||prep[l])return;
     if((sem[l]||[]).some(function(s){ return s.fs>=f-FU_DIAS; }))return;
@@ -2093,7 +2133,7 @@ function candidatos(F){
   (F.cosechas||[]).concat(F.historial||[]).forEach(function(c){ var d=c.datos||{}; if(d.ton==null||!esNorteHda(c.k))return; soca(nLote(String(c.k).split('|').pop()),d.fecha,'preliminar'); });
   Object.keys(osa).forEach(function(l){ soca(l,osa[l]['Fecha Ult. Cosecha'],'osa'); });
   Object.keys(sem).forEach(function(l){ sem[l].forEach(function(s){ if(s.fs<FU_DESDE||s.fs>HOY)return; var o=osa[l]||{};
-    out.push({l:l,lote:String(s.lote).trim(),ste:String(s.suerte||o['Suerte Ing.']||'').trim()||('Lote '+s.lote),area:Number(String(s.area).replace(',','.'))||0,za:String(o['Z. Agro']||'').trim().toUpperCase(),sector:s.sector||o['Sector']||'',fecha:s.fs,tipo:'PLANTILLA',org:'aps'}); }); });
+    out.push({l:l,lote:String(s.lote).trim(),ste:String(s.suerte||o['Suerte Ing.']||'').trim()||('Lote '+s.lote),area:areaVig(l,'PLANTILLA',s.fs)||numArea(s.area)||0,za:String(o['Z. Agro']||'').trim().toUpperCase(),sector:s.sector||o['Sector']||'',fecha:s.fs,tipo:'PLANTILLA',org:'aps'}); }); });
   return {l:out.filter(function(c){return c.area>0;}),prep:prep,sem:sem};
 }
 function sinTocar(x){ return !(x.hecho>0.1)&&!x.cerrada&&!x.asig&&!x.parte; }
@@ -2138,7 +2178,7 @@ function nMal(r){ var m={}; r.M.forEach(function(x){m[x.num||1]=1;}); return Obj
 function traerFuentes(ya){
   if(!puedeEditar()||!NB.fuentes||FU_OCUPADO)return; var E=NB.estado(); if(!E||E.sinTabla||!E.docs||!E.docs.items)return;
   if(!ya&&Date.now()-FU_T<120000)return; FU_T=Date.now(); FU_OCUPADO=true;
-  NB.fuentes().then(function(F){ FU_OCUPADO=false; var nm=migrarMalezas(); if(nm&&abierta){ if(V.screen!=='registro'&&!V.draft)render(); toast('Control de malezas agregado a '+nm+' suertes en proceso.'); } var R=integrarFuentes(F); if(!R||!(R.soca+R.plan+R.camb+R.quit))return; save(['items']);
+  NB.fuentes().then(function(F){ FU_OCUPADO=false; var nm=migrarMalezas(); if(nm&&abierta){ if(V.screen!=='registro'&&!V.draft)render(); toast('Control de malezas agregado a '+nm+' suertes en proceso.'); } var R=integrarFuentes(F); if(R&&!(R.soca+R.plan+R.camb+R.quit)&&abierta&&V.screen==='pendientes')pintarBandaAreas(); if(!R||!(R.soca+R.plan+R.camb+R.quit))return; save(['items']);
     if(abierta&&V.screen!=='registro'&&!V.draft)render();
     var t=[]; if(R.soca)t.push(R.soca+(R.soca===1?' soca nueva':' socas nuevas')); if(R.plan)t.push(R.plan+(R.plan===1?' plantilla nueva':' plantillas nuevas')); if(R.camb)t.push(R.camb+(R.camb===1?' actualizada':' actualizadas')); if(R.quit)t.push(R.quit+(R.quit===1?' retirada':' retiradas'));
     if(abierta)toast('Pendientes: '+t.join(', ')+'.'); },function(){ FU_OCUPADO=false; }); }
@@ -2193,7 +2233,7 @@ function pintarSuerte(){
   if(tab==='det'){
     var ids={}; r.labs.forEach(function(x){ ids[x.id]=x; });
     var ev=(S.eventos||[]).filter(function(e){ return ids[e.item]; }).slice().reverse();
-    h+='<div class="dl">'+[['Suerte',r.ste],['Lote',r.lote],['Sector',r.sector||'—'],['Técnico',r.tec||'—'],['Área',ha(r.area)+' ha'],[pl?'Fecha de siembra':'Fecha de corte',fdate(r.corte)],['Días a hoy',r.dias],['Soca / plantilla',pl?'Plantilla':'Soca'],['Tipo de roturación',r.rtipo||'—'],['Zona agroecológica',r.za||'—'],['De dónde viene',ORG[(r.labs.filter(function(x){return x.org;})[0]||{}).org]||'Libros de Excel 2026'],['Estado',r.estado+' · '+r.nHechas+'/'+r.prin.length+' labores']].map(function(d){ return '<div><span>'+d[0]+'</span><b>'+esc(d[1])+'</b></div>'; }).join('')+'</div>'+
+    h+='<div class="dl">'+[['Suerte',r.ste],['Lote',r.lote],['Sector',r.sector||'—'],['Técnico',r.tec||'—'],['Área',VIG[nLote(r.lote)]&&VIG[nLote(r.lote)].campo&&Math.abs(VIG[nLote(r.lote)].a-r.area)<=0.005?vigTxt(r.lote):ha(r.area)+' ha'+(VIG[nLote(r.lote)]&&(VIG[nLote(r.lote)].campo||Math.abs(VIG[nLote(r.lote)].osa-r.area)>0.005)&&!corteParcial(r.labs[0])?' · vigente: '+vigTxt(r.lote):'')],[pl?'Fecha de siembra':'Fecha de corte',fdate(r.corte)],['Días a hoy',r.dias],['Soca / plantilla',pl?'Plantilla':'Soca'],['Tipo de roturación',r.rtipo||'—'],['Zona agroecológica',r.za||'—'],['De dónde viene',ORG[(r.labs.filter(function(x){return x.org;})[0]||{}).org]||'Libros de Excel 2026'],['Estado',r.estado+' · '+r.nHechas+'/'+r.prin.length+' labores']].map(function(d){ return '<div><span>'+d[0]+'</span><b>'+esc(d[1])+'</b></div>'; }).join('')+'</div>'+
       (ed?tiposHTML(r):'')+'<div class="hist"><h4>Registros en la app</h4>'+(ev.length?ev.map(function(e){ var x=ids[e.item];
         return '<div><b>'+fdate(e.fecha)+'</b> · '+esc(nombreLab(x))+' · '+(e.cerrada?'cerrada sin realizar':ha(e.area)+' ha')+(e.empresa?' · '+esc(empL(e.empresa)):'')+(e.det?' · '+esc(cap(String(e.det).toLowerCase())):'')+(e.obs?' · «'+esc(e.obs)+'»':'')+(e.por?' · '+esc(e.por):'')+'</div>'; }).join(''):'<div>Todavía no hay registros hechos en la app para esta suerte. Lo realizado antes viene de los libros de Excel 2026.</div>')+'</div>';
   } else {
@@ -2217,6 +2257,7 @@ function tarjetaLab(x,ed){
   if(x.hecho>0.1)m.push('hecho '+ha(x.hecho)+' ha'+(x.fecha?' ('+fdate(x.fecha)+')':''));
   if(!hecha(x)){ m.push('faltan '+ha(x.pend)+' ha'); if(o.k!=='na')m.push(o.t+' · '+o.ddc+' días'); }
   if(x.cerrada)m.push('Motivo: '+x.cerrada.motivo);
+  else if(hecha(x)&&x.labor!=='prep'&&!x.parte&&!x.edA&&!S.items.some(function(y){return y.ciclo===x.ciclo&&y.parte;})&&!corteParcial(x)){ var av=areaVig(x.lote,x.tipo,x.corte); if(av>0&&Math.abs(av-x.area)>0.005)m.push('hecha con '+ha(x.area)+' ha; hoy: '+vigTxt(x.lote)); }
   h+='<div class="lab-m">'+esc(m.join(' · '))+'</div>';
   /* Fraccionar la fertilización desde Programación (él, 22-dic-2026) */
   var rf=ed&&x.labor==='fert'&&V.sm?filaDe(V.sm.k):null, puedeFr=rf&&!rf.F2.length&&rf.F1[0]&&rf.F1[0].id===x.id&&!x.cerrada, btnFr=puedeFr?'<button class="lnk mor" data-fr="1">'+ic('mas',16)+' Fraccionar</button>':'';
