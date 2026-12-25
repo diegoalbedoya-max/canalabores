@@ -208,8 +208,8 @@ table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
   .pra .cmp-g{grid-column:1/-1}.pra .cmp-2{grid-column:2/4}
   .pr .cmp-u{grid-column:2/4}
 }
-.apl{border-radius:14px;overflow:hidden;border:1px solid var(--linea);background:#fff}
-.apl>h3{margin:0;background:var(--tc,var(--abono-claro));color:var(--t,var(--abono));padding:10px 14px;font-size:17px}
+.apl{border-radius:14px;border:1px solid var(--linea);background:#fff}
+.apl>h3{margin:0;border-radius:13px 13px 0 0;background:var(--tc,var(--abono-claro));color:var(--t,var(--abono));padding:10px 14px;font-size:17px}
 .apl .prods{padding:8px}
 .sw{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
 .sw input{width:24px;height:24px}
@@ -305,3 +305,11 @@ table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
 .pz-l{display:grid;gap:8px;border-top:1px solid var(--linea);padding-top:8px}.pz-l .parte-h i{display:inline-flex;width:28px;height:28px;border-radius:7px;color:#fff;font-style:normal;font-weight:800;align-items:center;justify-content:center;margin-right:8px}
 .parte-c .btn,.paso>.btn[data-e="verpartes"]{justify-self:start}
 @media (max-width:519px){.tabs[aria-label="Tipo"]{display:grid;grid-template-columns:1fr 1fr;gap:2px}.tabs[aria-label="Tipo"] button{padding:0 4px;gap:5px;font-size:14px;min-width:0}}
+/* Lista desplegable de productos, flotante debajo de la casilla (24-dic-2026) */
+.pr{position:relative}
+.lp{position:absolute;z-index:20;max-height:236px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#fff;border:1.5px solid var(--verde-ink);border-radius:12px;box-shadow:0 8px 24px rgb(0 0 0/.22)}
+.lp button{display:block;width:100%;min-height:46px;padding:0 14px;border:0;border-bottom:1px solid var(--linea);background:#fff;text-align:left;font:inherit;font-weight:600;color:var(--tinta);cursor:pointer}
+.lp button:last-child{border-bottom:0}
+.lp button:hover,.lp button.act,.lp button[aria-selected="true"]{background:var(--verde-claro)}
+.lp .otro{position:sticky;bottom:0;color:var(--verde-ink);border-top:1px solid var(--linea)}
+.lp p{margin:0;padding:12px 14px;color:var(--tinta-2)}

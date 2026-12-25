@@ -510,7 +510,6 @@ function renderEd(){ sincPartes();
   h+='<div class="ed-cuerpo'+(t?' tipo-'+t:'')+'"><section class="paso">'+pasoHTML()+'</section>'+(t&&d?'<aside class="resumen card">'+resumenHTML()+'</aside>':'')+'</div>';
   var ult=ED.paso===P.length-1;
   h+='<div class="ed-acc">'+(ED.paso>0?'<button class="btn" data-e="atras">'+I('atras')+' Atrás</button>':'')+(ult?(puede()?'<button class="btn pri" data-e="guardar">'+I('ok')+' Guardar formulación</button>':''):(t?'<button class="btn pri" data-e="sig">Siguiente'+(ED.partes&&ED.paso===3&&ED.pa<ED.partes.length-1?': Parte '+(ED.pa+2):'')+' '+I('sig')+'</button>':''))+'</div>';
-  h+='<datalist id="dl-prod">'+CFG.productos.filter(function(p){ return (p.t===(LETRA[t]||'h')||(p.acond&&esMezcla(t)))&&!p.inactivo; }).map(function(p){ return '<option value="'+esc(p.n)+'">'; }).join('')+'<option value="'+OTRO_P+'">'+'</datalist>';
   var y=edEl.scrollTop; pintar(edEl,h); edEl.scrollTop=y; guardarBorrador(); }
 /* Al cambiar dosis, bultos o unidad: solo se actualizan totales y resumen, sin redibujar las casillas
    (redibujar todo cerraba el teclado y hacía saltar la pantalla en el celular) */
@@ -631,7 +630,7 @@ function productosHTML0(){ var t=ED.tipo, d=ED.d, c=calc(t,d);
       if(a&&sug!=null)d.productos.push({n:a.n,dosis:sug,u:a.u||'cc',acond:true,sug:sug}); } ED.acondPuesto=true; c=calc(t,d);
     if(!d.productos.length)d.productos.push({n:'',dosis:null,u:'L'});
     return '<h2>Productos y dosis por hectárea</h2><div class="caja-t">'+esc(metodoTxt(d))+' · '+nf(d.agua,0)+' L de agua por ha · '+nf(c.area,2)+' ha</div><div class="prods">'+d.productos.map(function(p,i){ var cp=c.productos.filter(function(x){ return x.n===p.n; })[0];
-      return '<div class="pr"><input class="in pn" list="dl-prod" data-pn="'+i+'" value="'+esc(p.n)+'" placeholder="Producto" aria-label="Producto"><label class="cmp"><small>Dosis por ha</small><input class="in num" inputmode="decimal" data-pd="'+i+'" value="'+esc(p.dosis==null?'':String(p.dosis).replace('.',','))+'" placeholder="0" aria-label="Dosis por ha"></label>'+
+      return '<div class="pr"><input class="in pn" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" data-pn="'+i+'" value="'+esc(p.n)+'" placeholder="Producto" aria-label="Producto"><label class="cmp"><small>Dosis por ha</small><input class="in num" inputmode="decimal" data-pd="'+i+'" value="'+esc(p.dosis==null?'':String(p.dosis).replace('.',','))+'" placeholder="0" aria-label="Dosis por ha"></label>'+
         '<div class="cmp cmp-u"><small>Unidad</small><div class="seg" role="group" aria-label="Unidad">'+M.UNIDADES.map(function(u){ return '<button data-pu="'+i+'" data-u="'+u+'" aria-pressed="'+(p.u===u)+'">'+u+'</button>'; }).join('')+'</div></div>'+
         '<div class="tot">'+(cp&&cp.total!=null?esc(totU(cp.total,p.u)):'—')+'<small>total a sacar</small></div><button class="ibt" data-e="pquitar" data-i="'+i+'" aria-label="Quitar producto">'+I('cerrar')+'</button>'+
         (p.acond?'<div class="ins">'+(p.sug!=null&&M.num(p.dosis)!==M.num(p.sug)?'<span class="badge paja">Cambiado a mano · sugerido '+nf(p.sug,0)+' cc</span><button class="lnk" data-e="usarsug" data-i="'+i+'">Usar sugerido</button>':'<span class="badge">Acondicionador sugerido para '+esc(d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' '+nf(d.agua,0)+' L</span>')+'</div>':'')+'</div>'; }).join('')+'</div>'+
@@ -639,7 +638,7 @@ function productosHTML0(){ var t=ED.tipo, d=ED.d, c=calc(t,d);
   if(!d.productos.length)d.productos.push({n:'',g:[0,0,0,0],b1:null,b2:null});
   var liq=c.liq, fr=formaR(d), l1=liq?'Litros por ha':fr?'Bultos por ha':'1ra Mecánica';
   var fila=function(p,i){ var cp=c.productos.filter(function(x){ return x.n===p.n; })[0], cat=prodCat(t,p.n), dif=!liq&&cat&&cat.g&&gradoTxt(cat.g)!==gradoTxt(p.g);
-    return '<div class="pr pra"><input class="in pn" list="dl-prod" data-pn="'+i+'" value="'+esc(p.n)+'" placeholder="Producto" aria-label="Producto">'+
+    return '<div class="pr pra"><input class="in pn" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" data-pn="'+i+'" value="'+esc(p.n)+'" placeholder="Producto" aria-label="Producto">'+
       (liq?'<span class="cmp-g"></span>':'<div class="cmp cmp-g"><small>Grado N-P-K-S</small><button class="grado" data-e="grado" data-i="'+i+'" title="Grado N-P₂O₅-K₂O-S">'+esc(gradoTxt(p.g))+' ✎</button></div>')+
       '<label class="cmp"><small>'+l1+'</small><input class="in num" inputmode="decimal" data-pb1="'+i+'" value="'+esc(p.b1==null?'':String(p.b1).replace('.',','))+'" placeholder="0" aria-label="'+(fr?l1:'Bultos por ha 1ra Mecánica')+'"></label>'+
       (d.apl2?'<label class="cmp cmp-2"><small>2da Manual</small><input class="in num" inputmode="decimal" data-pb2="'+i+'" value="'+esc(p.b2==null?'':String(p.b2).replace('.',','))+'" placeholder="0" aria-label="Bultos por ha 2da Manual"></label>':'<span class="cmp-2"></span>')+
@@ -653,6 +652,30 @@ function ponerForma(f){ var d=ED.d, antes=M.esLiquida(d), ps=d.productos||[], ha
   d.forma=f; var cambia=antes!==M.esLiquida(d)&&hay('b1'), seg=d.apl2&&hay('b2'); if(cambia)ps.forEach(function(p){ p.b1=null; });
   if(d.apl2){ d.apl2=false; ps.forEach(function(p){ p.b2=null; }); }
   renderEd(); if(cambia)toast('Escriba de nuevo las dosis: ahora van en '+(M.esLiquida(d)?'litros':'bultos')+' por ha'); else if(seg)toast('Se quitó la 2da Manual: haga otro refuerzo para esa aplicación'); }
+/* Lista de productos propia (24-dic-2026): la del navegador (datalist) en el iPhone solo muestra 3 sugerencias sobre el teclado y no se despliega.
+   Va flotando debajo de la casilla, así no mueve la pantalla ni redibuja la casilla mientras se escribe. */
+function ponerProd(k,val){ var d=ED.d, p=d.productos[k]; if(!p)return; var cat=prodCat(ED.tipo,val); p.n=cat?cat.n:String(val||'').trim();
+  if(esMezcla(ED.tipo)){ if(cat){ p.u=cat.u||p.u; p.acond=!!cat.acond; if(cat.acond){ p.sug=M.acondPara(CFG,d.agua); if(p.dosis==null)p.dosis=p.sug; } } renderEd(); }
+  else { p.g=cat&&cat.g?cat.g.slice():[0,0,0,0]; renderEd(); if(p.n&&!M.esLiquida(d))confirmarGrado(k,cat?true:false); } }
+function prodsLista(){ var t=ED.tipo; return CFG.productos.filter(function(p){ return (p.t===(LETRA[t]||'h')||(p.acond&&esMezcla(t)))&&!p.inactivo; }).map(function(p){ return p.n; }); }
+function cerrarLista(){ if(!edEl)return; [].forEach.call(edEl.querySelectorAll('.lp'),function(l){ l.remove(); }); [].forEach.call(edEl.querySelectorAll('.pn[aria-expanded="true"]'),function(x){ x.setAttribute('aria-expanded','false'); }); }
+function abrirLista(x,filtrar){ cerrarLista(); if(x.dataset.mano)return; var q=filtrar?M.norm(x.value.trim()):'', l=prodsLista().filter(function(n){ return !q||M.norm(n).indexOf(q)>=0; }), v=document.createElement('div');
+  v.className='lp'; v.setAttribute('role','listbox'); v.setAttribute('aria-label','Lista de productos');
+  v.innerHTML=(l.length?'':'<p>No está en la lista</p>')+l.map(function(n){ return '<button type="button" role="option" tabindex="-1" data-lp="'+esc(n)+'"'+(M.norm(n)===M.norm(x.value.trim())?' aria-selected="true"':'')+'>'+esc(n)+'</button>'; }).join('')+'<button type="button" role="option" tabindex="-1" class="otro" data-lp="'+OTRO_P+'">'+OTRO_P+'</button>';
+  v.style.top=(x.offsetTop+x.offsetHeight+4)+'px'; v.style.left=x.offsetLeft+'px'; v.style.width=x.offsetWidth+'px'; x.parentNode.appendChild(v); x.setAttribute('aria-expanded','true'); }
+function elegirLista(x,n){ cerrarLista(); if(n===OTRO_P){ x.dataset.mano='1'; x.placeholder='Escriba el producto'; x.focus(); return; }
+  var k=+x.getAttribute('data-pn'); x.removeAttribute('data-pn'); x.blur(); ponerProd(k,n); }
+function enlazarLista(){ var casilla=function(v){ return v.parentNode.querySelector('.pn'); };
+  edEl.addEventListener('focusin',function(ev){ var x=ev.target; if(x.hasAttribute&&x.hasAttribute('data-pn')){ if(x.getAttribute('aria-expanded')!=='true')abrirLista(x); } else if(!(x.closest&&x.closest('.lp')))cerrarLista(); });
+  edEl.addEventListener('focusout',function(ev){ var x=ev.target; if(!x.hasAttribute||!x.hasAttribute('data-pn'))return; setTimeout(function(){ if(!x.isConnected||document.activeElement===x)return; cerrarLista(); if(x.dataset.mano){ delete x.dataset.mano; x.placeholder='Producto'; } },200); });
+  edEl.addEventListener('mousedown',function(ev){ if(ev.target.closest&&ev.target.closest('.lp'))ev.preventDefault(); });
+  edEl.addEventListener('click',function(ev){ var t=ev.target, b=t.closest&&t.closest('[data-lp]'); if(b){ ev.stopImmediatePropagation(); elegirLista(casilla(b.parentNode),b.getAttribute('data-lp')); return; }
+    if(t.hasAttribute&&t.hasAttribute('data-pn')&&t.getAttribute('aria-expanded')!=='true')abrirLista(t); });
+  edEl.addEventListener('keydown',function(ev){ var x=ev.target; if(!x.hasAttribute||!x.hasAttribute('data-pn'))return; var v=x.parentNode.querySelector('.lp'); if(!v)return;
+    var bs=[].slice.call(v.querySelectorAll('[data-lp]')), i=bs.findIndex(function(b){ return b.classList.contains('act'); });
+    if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ ev.preventDefault(); if(i>=0)bs[i].classList.remove('act'); i=i<0?(ev.key==='ArrowDown'?0:bs.length-1):(i+(ev.key==='ArrowDown'?1:-1)+bs.length)%bs.length; bs[i].classList.add('act'); bs[i].scrollIntoView({block:'nearest'}); }
+    else if(ev.key==='Enter'&&i>=0){ ev.preventDefault(); ev.stopImmediatePropagation(); elegirLista(x,bs[i].getAttribute('data-lp')); }
+    else if(ev.key==='Escape'){ ev.stopPropagation(); cerrarLista(); } }); }
 function confirmarGrado(i,nuevo){ var p=ED.d.productos[i]; if(!p)return; var cat=prodCat('abono',p.n); if(nuevo&&cat&&cat.g)p.g=cat.g.slice();
   var sin=!(p.g||[]).some(function(x){ return x>0; }), editar=!cat||nuevo===false;
   var v=velo('',' centro'), pintar=function(ed){ v.querySelector('.hoja').innerHTML='<h2>'+(sin&&!ed?'¿'+esc(p.n)+' no tiene grado N-P-K?':'¿Este es el grado de '+esc(p.n||'este producto')+'?')+'</h2>'+
@@ -773,20 +796,17 @@ function enlazarEd(){
     if(x.hasAttribute('data-pza')){ areaPedazo(x.getAttribute('data-pk'),+x.getAttribute('data-pza'),num0(x.value)); renderEd(); return; }
     if(x.hasAttribute('data-ptot')){ ponerTotal(+x.getAttribute('data-ptot'),num0(x.value)); renderEd(); return; }
     if(x.hasAttribute('data-sarea')){ d.suertes[+x.getAttribute('data-sarea')].area=num0(x.value); renderEd(); return; }
-    if(x.hasAttribute('data-pn')){ if(x.value===OTRO_P||(x.dataset.mano&&!x.value.trim()))return; var k=+x.getAttribute('data-pn'), p=d.productos[k], cat=prodCat(ED.tipo,x.value); p.n=cat?cat.n:x.value.trim();
-      if(esMezcla(ED.tipo)){ if(cat){ p.u=cat.u||p.u; p.acond=!!cat.acond; if(cat.acond){ p.sug=M.acondPara(CFG,d.agua); if(p.dosis==null)p.dosis=p.sug; } } renderEd(); }
-      else { p.g=cat&&cat.g?cat.g.slice():[0,0,0,0]; renderEd(); if(p.n&&!M.esLiquida(d))confirmarGrado(k,cat?true:false); } return; }
+    if(x.hasAttribute('data-pn')){ if(x.dataset.mano&&!x.value.trim())return; ponerProd(+x.getAttribute('data-pn'),x.value); return; }
     if(x.hasAttribute('data-pd')){ d.productos[+x.getAttribute('data-pd')].dosis=num0(x.value); renderParcial(); return; }
     if(x.hasAttribute('data-pb1')){ d.productos[+x.getAttribute('data-pb1')].b1=num0(x.value); renderParcial(); return; }
     if(x.hasAttribute('data-pb2')){ d.productos[+x.getAttribute('data-pb2')].b2=num0(x.value); renderParcial(); return; }
     if(x.hasAttribute('data-f')){ var c=x.getAttribute('data-f'), f=d.filas[i]; f[c]=c==='area'?num0(x.value):(c==='surco'||c==='bandereo')?M.num(x.value):x.value; renderEd(); return; }
     if(x.hasAttribute('data-t')){ var tc=x.getAttribute('data-t'); d.trat[tc]=tc==='cant'||tc==='paq'?num0(x.value):x.value; renderEd(); return; }
   });
+  enlazarLista();
   var tq=null;
   edEl.addEventListener('input',function(ev){ var x=ev.target; if(!ED)return;
-    /* «Otro»: cierra la lista y deja la casilla vacía con el teclado para escribir el producto a mano */
-    if(x.hasAttribute('data-pn')&&x.value===OTRO_P){ x.value=''; x.removeAttribute('list'); x.placeholder='Escriba el producto'; x.dataset.mano='1';
-      x.addEventListener('blur',function vuelve(){ x.removeEventListener('blur',vuelve); setTimeout(function(){ if(!x.isConnected)return; x.setAttribute('list','dl-prod'); x.placeholder='Producto'; delete x.dataset.mano; },300); }); return; }
+    if(x.hasAttribute('data-pn')){ abrirLista(x,true); return; }
     if(x.id==='s-q'){ SQ.q=x.value; clearTimeout(tq); tq=setTimeout(function(){ renderEd(); },250); return; }
     if(x.hasAttribute('data-pdonde')){ ED.partes[+x.getAttribute('data-pdonde')].d.parte.donde=x.value; guardarBorrador(); return; }
     if(x.id==='e-nombre'){ ED.d.nombre=x.value; guardarBorrador(); } if(x.id==='e-formulo'){ ED.d.formulo=x.value; guardarBorrador(); } if(x.id==='e-nota'){ ED.d.nota=x.value; guardarBorrador(); } });
