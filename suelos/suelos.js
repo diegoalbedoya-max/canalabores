@@ -202,8 +202,8 @@ function ficha(cod){
   if(!s){ h+='<div class="aviso">Esta suerte no tiene análisis de suelo cargados.</div>'; abrirHoja(h); return; }
   var ys=Object.keys(s.anios).sort(function(a,b){return b-a;});
   h+='<div class="fila"><span class="lbl">Análisis de</span><div class="seg" id="fichaAnios">'+ys.map(function(y,i){ return '<button data-fa="'+y+'" aria-pressed="'+(i===0)+'">'+y+'</button>'; }).join('')+'</div></div><div id="fichaVals"></div>';
-  if(ys.length>1){ h+='<div class="panel"><h3>Evolución</h3><table class="t"><thead><tr><th>Año</th><th class="n">Muestras</th>'+['mo','ph','p','k','na','camg'].map(function(k){ return '<th class="n">'+esc(M.VARK[k].n.replace(/ \(.*\)/,'').replace('Relación ',''))+'</th>'; }).join('')+'</tr></thead><tbody>'+
-    ys.map(function(y){ var a=s.anios[y]; return '<tr><td><b>'+y+'</b></td><td class="n">'+a.n+'</td>'+['mo','ph','p','k','na','camg'].map(function(k){ var c=colorDe(k,a[k]); return '<td class="n cl" style="'+(c?'color:'+c:'')+'">'+fmt(a[k],M.VARK[k].d)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'; }
+  if(ys.length>1){ h+='<div class="panel"><h3>Evolución</h3><div class="tabla-w"><table class="t"><thead><tr><th>Año</th><th class="n">Muestras</th>'+['mo','ph','p','k','na','camg'].map(function(k){ return '<th class="n">'+esc(M.VARK[k].n.replace(/ \(.*\)/,'').replace('Relación ',''))+'</th>'; }).join('')+'</tr></thead><tbody>'+
+    ys.map(function(y){ var a=s.anios[y]; return '<tr><td><b>'+y+'</b></td><td class="n">'+a.n+'</td>'+['mo','ph','p','k','na','camg'].map(function(k){ var c=colorDe(k,a[k]); return '<td class="n cl" style="'+(c?'color:'+c:'')+'">'+fmt(a[k],M.VARK[k].d)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div></div>'; }
   abrirHoja(h);
   function pintar(y){ var a=s.anios[y];
     document.getElementById('fichaVals').innerHTML='<p class="nota" style="margin:0 0 8px">Promedio de '+a.n+' muestra'+(a.n===1?'':'s')+(a.fecha?' · fecha '+fechaTxt(a.fecha):'')+(a.pFuente?' · P = '+a.pFuente:'')+'</p><div class="vals">'+M.VAR.map(function(v){ var x=a[v.k], c=M.clase(v.k,x);
