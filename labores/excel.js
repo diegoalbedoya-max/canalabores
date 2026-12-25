@@ -62,8 +62,8 @@ function labores(T){ var L=[], K={}, rep=[];
     var k=[o.l,o.c,o.lab,o.num].join('|'), y=K[k]; if(y){ y.a=r2(y.a+o.a); y.h=r2(y.h+o.h); y.p=r2(y.p+o.p); if(!y.f||(o.f&&o.f>y.f))y.f=o.f; if(rep.indexOf(o.l)<0)rep.push(o.l); return; } K[k]=o; L.push(o); }
   (T.rot||[]).forEach(function(r){ var dos=!!txt(r.i2); pon({lab:'rot',num:1,l:r.l,s:r.s,c:r.c,za:r.za,a:r.a,h:r.h1,p:r.p1,f:r.f1,d:r.i1,e:r.e1,su:r.s1,op:r.o1,di:r.d1,nv:dos?'DOBLE':impl(r.i1)?'ÚNICA':''});
     if(dos)pon({lab:'rot',num:2,l:r.l,s:r.s,c:r.c,za:r.za,a:num(r.a2)||r.a,h:r.h2,p:r.p2,f:r.f2,d:r.i2,e:r.e2,su:r.s2,op:r.o2,di:r.d2,nv:'DOBLE'}); });
-  (T.fert||[]).forEach(function(r){ var fr=nor(r.nv)==='FRACCIONADA', b=!(num(r.h1)>0)&&num(r.hb)>0, ti=nor(r.t)==='PLANTILLA'?'PLANTILLA':'SOCA';
-    pon({lab:'fert',num:1,l:r.l,s:r.s,c:r.c,za:r.za,t:ti,a:r.a,h:b?r.hb:r.h1,p:b?r.pb:r.p1,f:b?r.fb:r.f1,d:r.i1,e:b?r.eb:r.e1,su:r.s1,op:b?r.ob:r.o1,di:b?r.db:r.d1,nv:fr?'FRACCIONADA':'UNICA'});
+  (T.fert||[]).forEach(function(r){ var fx=nor(r.nv)==='FRACCIONADA', fr=fx&&(!!impl(r.i2)||num(r.h2)>0) /* única es lo predeterminado: fraccionada solo si ya se escogió cómo será la 2da (él, 25-dic) */, b=!(num(r.h1)>0)&&num(r.hb)>0, ti=nor(r.t)==='PLANTILLA'?'PLANTILLA':'SOCA';
+    pon({lab:'fert',num:1,l:r.l,s:r.s,c:r.c,za:r.za,t:ti,a:r.a,h:b?r.hb:r.h1,p:b?r.pb:r.p1,f:b?r.fb:r.f1,d:r.i1,e:b?r.eb:r.e1,su:r.s1,op:b?r.ob:r.o1,di:b?r.db:r.d1,nv:fr?'FRACCIONADA':'UNICA',fx:fx&&!fr});
     if(fr)pon({lab:'fert',num:2,l:r.l,s:r.s,c:r.c,za:r.za,t:ti,a:num(r.a2)||r.a,h:r.h2,p:r.p2,f:r.f2,d:r.i2,e:r.e2,op:r.o2,di:r.d2,nv:'FRACCIONADA'}); });
   (T.mal||[]).forEach(function(r){ var h=num(r.h), a=num(r.a); pon({lab:'mal',num:+((/\d/.exec(txt(r.n))||['1'])[0]),l:r.l,s:r.s,c:r.c,a:a,h:h,p:h>0?a-h:a,f:r.f,e:r.e}); });
   return {L:L,K:K,rep:rep}; }
@@ -100,6 +100,7 @@ function comparar(T,ctx){
     var c1=v.lab==='fert'?'f':v.lab.charAt(0);
     if(v.lab!=='mal'&&v.num===1&&base.corte!==v.c)avi(v.l,'corte en la app '+ctx.dia(base.corte)+' y en el Excel '+ctx.dia(v.c)+'; queda el de la app','corte');
     if(v.lab==='fert'&&v.num===1&&v.t!==(base.tipo||'SOCA'))avi(v.l,'en el Excel es '+v.t.toLowerCase()+' y en la app '+String(base.tipo||'SOCA').toLowerCase()+'; queda como en la app','tipo');
+    if(v.fx&&!vivos(k,'fert',2).length)avi(v.l,'el Excel dice fraccionada, pero no cómo será la 2da; queda única hasta que usted la fraccione al programar','frac');
     if(v.otro)avi(v.l,ctx.nom(v)+': implemento '+ctx.imp(v.d)+' en el Control y '+ctx.imp(v.otro)+' en Programación; se toma el del Control','impl');
     if(!G.length){
       if(v.h>MIN){ cam(v.lab==='mal'?'mal':'hec',v,'',[function(J){ var b=J.filter(function(x){return x.ciclo===k;})[0]||base, x=nuevo(v,k,b,v.h); sello(x,v,J,k); J.push(x); hecho(x,v); }],v.via,v.h); return; }
@@ -125,7 +126,7 @@ function comparar(T,ctx){
   /* Lo que la app tiene y el Excel no */
   var nivel={}; L.forEach(function(v){ if(v.num===1&&v.lab!=='mal'){ var k=ciclo(v.l,v.c); if(k)nivel[k+'|'+v.lab]=v; } });
   Object.keys(usados).forEach(function(k){ ['rot','fert'].forEach(function(lab){ var v=nivel[k+'|'+lab], g=vivos(k,lab,2); if(!v||!g.length||visto[k+'|'+lab+'2'])return; var w=Object.assign({},v,{num:2,f:null,d:'',e:''}), p=r2(g.reduce(function(s,x){return s+x.pend;},0));
-      if(lab==='fert'){ avi(v.l,'el Excel dice abono único y la app tiene una 2da fracción de '+ctx.ha(p)+' ha; se conserva','unica'); return; }
+      if(lab==='fert'){ if(!v.fx)avi(v.l,'el Excel dice abono único y la app tiene una 2da fracción de '+ctx.ha(p)+' ha; se conserva','unica'); return; }
       if(!v.nv||v.nv!=='ÚNICA'){ avi(v.l,'en el Excel el implemento está por definir; se conserva la roturación doble','doble'); return; }
       if(!g.every(function(x){return !(x.hecho>0.1)&&!x.cerrada&&!x.asig&&!x.parte;})){ avi(v.l,'el Excel dice roturación única, pero la 2da de la app ya tiene contratista o avance; se conserva','unica'); return; }
       var ids=g.map(function(x){return x.id;}); cam('pen',w,'Pasa a única: se quita la 2da',[function(J){ for(var i=J.length-1;i>=0;i--)if(ids.indexOf(J[i].id)>=0)J.splice(i,1); J.forEach(function(x){ if(x.ciclo===k&&x.labor==='rot')x.rtipo='ÚNICA'; }); }],'',-p); }); });
