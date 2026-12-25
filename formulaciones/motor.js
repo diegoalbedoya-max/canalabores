@@ -90,21 +90,23 @@ function calcHerbicida(d){
   });
   return {area:area,agua:isNaN(agua)?null:agua,aguaTotal:isNaN(agua)?null:red(agua*area,0),productos:prods,suertes:ss};
 }
-/* Abono: d = {suertes, apl2:bool, productos:[{n,g:[N,P,K,S],b1,b2}]} */
+/* Abono: d = {suertes, apl2:bool, productos:[{n,g:[N,P,K,S],b1,b2}]}
+   Refuerzo: igual, con d.forma (una sola aplicación). En las formas líquidas b1 son LITROS por ha: total a 1 decimal y sin nutrientes (falta la densidad). */
+function esLiquida(d){ return !!d&&(d.forma==='mecliq'||d.forma==='manliq'); }
 function calcAbono(d,cfg){
-  cfg=cfg||config(); var ss=d.suertes||[], area=areaDe(ss), kg=cfg.bulto, nut=[0,0,0,0], t1=0, t2=0, th1=0, th2=0;
+  cfg=cfg||config(); var ss=d.suertes||[], area=areaDe(ss), kg=cfg.bulto, nut=[0,0,0,0], t1=0, t2=0, th1=0, th2=0, liq=esLiquida(d), D=liq?1:0;
   var prods=(d.productos||[]).filter(function(p){ return p&&String(p.n||'').trim(); }).map(function(p){
     var b1=num(p.b1), b2=d.apl2?num(p.b2):NaN, g=(p.g||[0,0,0,0]).map(function(x){ var n=num(x); return isNaN(n)?0:n; });
     var bh=(isNaN(b1)?0:b1)+(isNaN(b2)?0:b2);
-    g.forEach(function(x,i){ nut[i]+=bh*kg*x/100; });
+    if(!liq)g.forEach(function(x,i){ nut[i]+=bh*kg*x/100; });
     var o={n:p.n,g:g,b1:isNaN(b1)?null:b1,b2:isNaN(b2)?null:b2,bh:bh,
-      tot1:isNaN(b1)?null:red(b1*area,0),tot2:isNaN(b2)?null:red(b2*area,0),
-      por:ss.map(function(s){ var a=num(s.area); if(isNaN(a))return null; return {t1:isNaN(b1)?null:red(b1*a,0),t2:isNaN(b2)?null:red(b2*a,0)}; })};
+      tot1:isNaN(b1)?null:red(b1*area,D),tot2:isNaN(b2)?null:red(b2*area,0),
+      por:ss.map(function(s){ var a=num(s.area); if(isNaN(a))return null; return {t1:isNaN(b1)?null:red(b1*a,D),t2:isNaN(b2)?null:red(b2*a,0)}; })};
     o.total=(o.tot1||0)+(o.tot2||0);
     if(!isNaN(b1)){ th1+=b1; t1+=o.tot1; } if(!isNaN(b2)){ th2+=b2; t2+=o.tot2; }
     return o;
   });
-  return {area:area,productos:prods,suertes:ss,bh1:red(th1,2),bh2:red(th2,2),tot1:t1,tot2:t2,total:t1+t2,
+  return {area:area,productos:prods,suertes:ss,bh1:red(th1,2),bh2:red(th2,2),tot1:red(t1,D),tot2:t2,total:red(t1+t2,D),liq:liq,
     nut:nut.map(function(x){ return red(x,1); }),kgHa:red((th1+th2)*kg,1)};
 }
 /* Siembra: d = {filas:[{suerte,tablon,finca,area,variedad,origen,surco,bandereo}], volunt, trat:{n,cant,u,paq}} */
@@ -131,6 +133,6 @@ function mayor(v,u){ if(v==null)return null; if(u==='cc')return {v:red(v/1000,2)
 function nuevoId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
 
 window.MOTOR={CONFIG0:CONFIG0,PRODUCTOS0:PRODUCTOS0,ACOND0:ACOND0,TRAT0:TRAT0,UNIDADES:UNIDADES,METODOS:METODOS,
-  config:config,producto:producto,acondPara:acondPara,suertes:suertes,calcHerbicida:calcHerbicida,calcAbono:calcAbono,calcSiembra:calcSiembra,
+  config:config,producto:producto,acondPara:acondPara,suertes:suertes,calcHerbicida:calcHerbicida,calcAbono:calcAbono,esLiquida:esLiquida,calcSiembra:calcSiembra,
   paqHa:paqHa,areaDe:areaDe,mayor:mayor,num:num,red:red,norm:norm,nlote:nlote,keyOf:keyOf,claveTec:claveTec,claveTecK:claveTecK,mapaRiegos:mapaRiegos,hoySerial:hoySerial,fechaDe:fechaDe,serialDeISO:serialDeISO,isoDe:isoDe,nuevoId:nuevoId};
 })();
