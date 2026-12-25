@@ -90,6 +90,8 @@ function subir(){
 /* Fórmulas de abono de la app Formulaciones (solo lectura); se guardan en el equipo para verlas sin señal */
 var KF='canalabores-labores-formulas';
 function formulas(){ return todas('/rest/v1/formulaciones_registros?select=datos&tipo=eq.abono&borrado=eq.false&order=id').then(function(l){ l=l.map(function(r){ var d=r.datos||{}; return {fecha:d.fecha,t:d.t,apl2:d.apl2,parte:d.parte?{g:d.parte.g}:undefined,suertes:(d.suertes||[]).map(function(s){return {lote:s.lote,area:s.area};}),productos:(d.productos||[]).map(function(p){return {n:p.n,b1:p.b1,b2:p.b2};})}; }); escribir(KF,l); return l; }); }
+/* Abono y herbicidas completos, solo para el Excel de Programación (no se guardan en el celular) */
+function formulasTodas(){ return todas('/rest/v1/formulaciones_registros?select=tipo,datos&tipo=in.(abono,herbicida)&borrado=eq.false&order=id').then(function(l){ return l.map(function(r){ return Object.assign({},r.datos,{tipo:r.tipo}); }); }); }
 function formulasGuardadas(){ return leer(KF,null); }
 function fuentes(){ return api('GET','/rest/v1/osa_cargas?actual=eq.true&select=id,cols&limit=1').then(function(c){ c=c&&c[0]; if(!c)throw error(404,null,'Sin OSA');
   return Promise.all([todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=k,fila&order=i'),todas('/rest/v1/cosechas?select=k,datos&order=k'),todas('/rest/v1/historial?select=k,datos&order=id.desc'),
@@ -140,7 +142,7 @@ window.NUBE={
   pendientes:function(){ return cola().length; },
   estadoRed:function(){ return estadoRed; },
   estado:function(){ return E; },
-  guardar:guardar, formulas:formulas,formulasGuardadas:formulasGuardadas,fuentes:fuentes,
+  guardar:guardar, formulas:formulas,formulasGuardadas:formulasGuardadas,formulasTodas:formulasTodas,fuentes:fuentes,
   olvidar:function(){ escribir(KE,null); escribir(KC,[]); E=null; }
 };
 })();
