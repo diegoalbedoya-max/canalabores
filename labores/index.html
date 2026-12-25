@@ -1929,16 +1929,16 @@ var DIMS={
 };
 /* Suertes pendientes de una condición, como la hoja «Detalle de suertes pendientes» del Excel: soca y plantilla con su total */
 function popLista(recs,k){ var m={}, G={rot1:'R1',rot2:'R2',fert:'F1',fert2:'F2'}[D.tab], fe=D.tab.indexOf('fert')===0;
-  recs.forEach(function(x){ if(x.pop!==k)return; var r=m[x.k]=m[x.k]||{k:x.k,lt:x.lt,s:x.s,tipo:x.tipo,fc:x.fc,dias:HOY-x.fc,ar:0,pend:0,emp:[],impl:[]}; r.ar+=x.ar; r.pend+=x.pend;
-    if(x.emp&&r.emp.indexOf(empL(x.emp))<0)r.emp.push(empL(x.emp)); var i=x.impl==='POR DEFINIR'?'Por definir':nomImpl(x.impl); if(r.impl.indexOf(i)<0)r.impl.push(i); });
+  recs.forEach(function(x){ if(x.pop!==k)return; var r=m[x.k]=m[x.k]||{k:x.k,lt:x.lt,s:x.s,tipo:x.tipo,fc:x.fc,dias:HOY-x.fc,ar:0,pend:0,impl:[]}; r.ar+=x.ar; r.pend+=x.pend;
+    var i=x.impl==='POR DEFINIR'?'Por definir':nomImpl(x.impl); if(r.impl.indexOf(i)<0)r.impl.push(i); });
   var l=Object.keys(m).map(function(i){return m[i];}).sort(function(a,b){return b.dias-a.dias||String(a.lt).localeCompare(String(b.lt),'es',{numeric:true});}), n={IDEAL:'Ideal',NORMAL:'Normal',TARDIO:'Tardía'}[k];
-  function tot(t,v,c){ return '<tr class="'+c+'"><td>'+t+' · '+v.length+(v.length===1?' suerte':' suertes')+'</td><td class="n">'+ha(sum(v,'ar'))+'</td><td class="n">'+ha(sum(v,'pend'))+'</td><td class="n">'+Math.round(sum(v,'dias')/v.length)+'<small>promedio</small></td><td colspan="3"></td></tr>'; }
+  function tot(t,v,c){ return '<tr class="'+c+'"><td>'+t+' · '+v.length+(v.length===1?' suerte':' suertes')+'</td><td class="n">'+ha(sum(v,'ar'))+'</td><td class="n">'+ha(sum(v,'pend'))+'</td><td class="n">'+Math.round(sum(v,'dias')/v.length)+'<small>promedio</small></td><td colspan="'+(fe?2:1)+'"></td></tr>'; }
   var h='<div class="poplist '+k.toLowerCase()+'" id="poplist"><div class="dchead"><h3>Suertes pendientes · '+n+'<small>'+l.length+(l.length===1?' suerte':' suertes')+' · '+ha(sum(l,'pend'))+' ha · toque una para ver sus labores</small></h3><button class="chip" data-dact="popx">Ocultar</button></div>';
   if(!l.length)return h+'<div class="dnote">No hay suertes pendientes en esta condición.</div></div>';
   var ts=['PLANTILLA','SOCA'].filter(function(t){return l.some(function(r){return (r.tipo==='PLANTILLA')===(t==='PLANTILLA');});});
-  h+='<div class="tblwrap"><table class="dtable"><thead><tr><th>Lote</th><th class="n">Área prog. (ha)</th><th class="n">Ha pend.</th><th class="n">Días</th><th>Siembra / corte</th><th>'+(fe?'Tipo':'Implemento')+'</th><th>Contratista</th></tr></thead><tbody>'+
+  h+='<div class="tblwrap"><table class="dtable"><thead><tr><th>Lote</th><th class="n">Área prog. (ha)</th><th class="n">Ha pend.</th><th class="n">Días</th><th>Siembra / corte</th>'+(fe?'<th>Tipo</th>':'')+'</tr></thead><tbody>'+
     ts.map(function(t){ var v=l.filter(function(r){return (r.tipo==='PLANTILLA')===(t==='PLANTILLA');});
-      return v.map(function(r){ return '<tr class="pl" data-pl="'+esc(r.k)+'" data-pg="'+G+'"><td><button><b>'+esc(r.lt)+'</b><small>suerte '+esc(r.s)+'</small></button></td><td class="n">'+ha(r.ar)+'</td><td class="n"><b>'+ha(r.pend)+'</b></td><td class="n">'+r.dias+'</td><td>'+fdate(r.fc)+'</td><td>'+esc(r.impl.join(', '))+'</td><td>'+esc(r.emp.join(', ')||'Sin asignar')+'</td></tr>'; }).join('')+tot('Total '+(t==='SOCA'?'socas':'plantillas'),v,'st'); }).join('')+
+      return v.map(function(r){ return '<tr class="pl" data-pl="'+esc(r.k)+'" data-pg="'+G+'"><td><button><b>'+esc(r.lt)+'</b><small>suerte '+esc(r.s)+'</small></button></td><td class="n">'+ha(r.ar)+'</td><td class="n"><b>'+ha(r.pend)+'</b></td><td class="n">'+r.dias+'</td><td>'+fdate(r.fc)+'</td>'+(fe?'<td>'+esc(r.impl.join(', '))+'</td>':'')+'</tr>'; }).join('')+tot('Total '+(t==='SOCA'?'socas':'plantillas'),v,'st'); }).join('')+
     (ts.length>1?tot('Total',l,'gt'):'')+'</tbody></table></div></div>';
   return h; }
 function dfilter(recs, except){
