@@ -64,7 +64,7 @@ function opcional(p){ return p.catch(function(e){ if(sinTabla(e))return {_sinTab
 var E=leer(KE,null);
 function cola(){ return leer(KC,[]); }
 function revisarDueno(){ sincronizarS(); var u=S&&S.uid, a=leer(KUID,null);
-  if(u&&a&&a!==u){ escribir(KC,[]); escribir(KE,null); E=null; } if(u)escribir(KUID,u); }
+  if(u&&a&&a!==u){ escribir(KC,[]); escribir(KE,null); escribir(KF,null); E=null; } if(u)escribir(KUID,u); }
 
 function bajar(){
   return opcional(todas('/rest/v1/labores_datos?select=k,datos')).then(function(x){
@@ -87,6 +87,10 @@ function subir(){
 }
 
 /* De dónde nacen las labores (solo lectura): Cosechas preliminares y OSA del Inventario, y suertes del Resumen APS */
+/* Fórmulas de abono de la app Formulaciones (solo lectura); se guardan en el equipo para verlas sin señal */
+var KF='canalabores-labores-formulas';
+function formulas(){ return todas('/rest/v1/formulaciones_registros?select=datos&tipo=eq.abono&borrado=eq.false&order=id').then(function(l){ l=l.map(function(r){ var d=r.datos||{}; return {fecha:d.fecha,t:d.t,apl2:d.apl2,parte:d.parte?{g:d.parte.g}:undefined,suertes:(d.suertes||[]).map(function(s){return {lote:s.lote,area:s.area};}),productos:(d.productos||[]).map(function(p){return {n:p.n,b1:p.b1,b2:p.b2};})}; }); escribir(KF,l); return l; }); }
+function formulasGuardadas(){ return leer(KF,null); }
 function fuentes(){ return api('GET','/rest/v1/osa_cargas?actual=eq.true&select=id,cols&limit=1').then(function(c){ c=c&&c[0]; if(!c)throw error(404,null,'Sin OSA');
   return Promise.all([todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=k,fila&order=i'),todas('/rest/v1/cosechas?select=k,datos&order=k'),todas('/rest/v1/historial?select=k,datos&order=id.desc'),
     todas('/rest/v1/correcciones?select=k,campo,datos&order=k,campo'),todas('/rest/v1/aps_suertes?select=datos&borrada=eq.false&order=id')]).then(function(x){
@@ -136,7 +140,7 @@ window.NUBE={
   pendientes:function(){ return cola().length; },
   estadoRed:function(){ return estadoRed; },
   estado:function(){ return E; },
-  guardar:guardar, fuentes:fuentes,
+  guardar:guardar, formulas:formulas,formulasGuardadas:formulasGuardadas,fuentes:fuentes,
   olvidar:function(){ escribir(KE,null); escribir(KC,[]); E=null; }
 };
 })();
