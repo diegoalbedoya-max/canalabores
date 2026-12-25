@@ -20,6 +20,7 @@ var tt=null; function toast(m){ if(tt)tt.remove(); tt=document.createElement('di
 function bajar(blob,nombre){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500); }
 function hoyTxt(){ var d=new Date(); return ('0'+d.getDate()).slice(-2)+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+String(d.getFullYear()).slice(-2); }
 var IC={
+  full:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   tabla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 9v11"/></svg>',
   menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   baja:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
@@ -215,7 +216,7 @@ var velo=null;
 function abrirHoja(h){ cerrarHoja(); velo=document.createElement('div'); velo.className='velo'; velo.innerHTML='<div class="hoja" role="dialog" aria-modal="true">'+h+'</div>'; document.body.appendChild(velo);
   velo.addEventListener('click',function(ev){ if(ev.target===velo||ev.target.closest('[data-a="cerrar"]'))cerrarHoja(); else manejar(ev); }); }
 function cerrarHoja(){ if(velo){ velo.remove(); velo=null; } }
-document.addEventListener('keydown',function(e){ if(e.key==='Escape')cerrarHoja(); });
+document.addEventListener('keydown',function(e){ if(e.key!=='Escape')return; if(MFULL&&MAPA_FULL&&!document.querySelector('.velo .hoja'))MAPA_FULL(false); else cerrarHoja(); });
 
 /* ---------------- Muestras ---------------- */
 function listaMuestras(){ var q=(U.q||'').toLowerCase(), l=[];
@@ -372,14 +373,15 @@ function excel(){
 }
 
 /* ---------------- Mapa ---------------- */
-var cacheMapa={}, MV=null;
+var cacheMapa={}, MV=null, MFULL=false, AVISO_RUEDA=false; /* MFULL: mapa en pantalla completa (él, 24-dic-2026) */
+var TACTIL=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches), TECLA=/Mac/.test(navigator.platform||'')?'⌘':'Ctrl';
 function mapaHtml(){ var v=M.VARK[U.v];
-  return '<div class="mapa-w"><div><div class="mapa" id="mapa"><canvas id="cv"></canvas><div class="zoom no-imp"><button data-z="in" aria-label="Acercar">+</button><button data-z="out" aria-label="Alejar">−</button><button data-z="fit" aria-label="Ver todo" style="font-size:16px">⤢</button></div><div class="tip" id="tip" hidden></div></div>'+
-    '<p class="nota">Toque una suerte para ver su análisis. Arrastre para moverse; rueda o pellizco para acercar.</p></div>'+
-    '<aside class="panel"><div><span class="lbl">Ver</span><div class="seg" style="display:flex;margin-top:4px"><button style="flex:1" data-vista="interp" aria-pressed="'+(U.vista==='interp')+'">Interpolado</button><button style="flex:1" data-vista="suerte" aria-pressed="'+(U.vista==='suerte')+'">Por suerte</button></div></div>'+
-    '<div><span class="lbl">Intervalos</span><div class="seg" style="display:flex;margin-top:4px"><button style="flex:1" data-cl="rangos" aria-pressed="'+(U.clases==='rangos')+'">Rangos (3)</button><button style="flex:1" data-cl="fino" aria-pressed="'+(U.clases==='fino')+'">Detallados</button></div></div>'+
-    '<div><h3>'+esc(v.n)+(v.u?' <span class="nota">('+esc(v.u)+')</span>':'')+'</h3><div class="ley" id="ley" style="margin-top:8px"></div></div>'+
-    '<p class="nota" id="notaMapa" style="margin:0"></p><button class="btn" data-a="png">'+IC.baja+' Imagen del mapa</button></aside></div>'; }
+  return '<div class="mapa-w"><div><div class="mapa'+(MFULL?' full':'')+'" id="mapa"><canvas id="cv"></canvas><div class="mapa-iz no-imp"><button class="btn" id="mFull">'+(MFULL?'✕ Cerrar':IC.full+' Pantalla completa')+'</button><div class="ley-f" id="leyF"></div></div><div class="aviso-m" id="avisoM" aria-live="polite"></div><div class="zoom no-imp"><button data-z="in" aria-label="Acercar">+</button><button data-z="out" aria-label="Alejar">−</button><button data-z="fit" aria-label="Ver todo" style="font-size:16px">⤢</button></div><div class="tip" id="tip" hidden></div></div>'+
+    '<p class="nota">Toque una suerte para ver su análisis. '+(TACTIL?'Mueva y acerque el mapa con dos dedos, o ábralo en pantalla completa.':'Arrastre para moverse; acerque con + y − o con '+TECLA+' y la rueda.')+'</p></div>'+
+    '<aside class="panel mapa-ctl"><div class="mapa-op"><div><span class="lbl">Ver</span><div class="seg" style="display:flex;margin-top:4px"><button style="flex:1" data-vista="interp" aria-pressed="'+(U.vista==='interp')+'">Interpolado</button><button style="flex:1" data-vista="suerte" aria-pressed="'+(U.vista==='suerte')+'">Por suerte</button></div></div>'+
+    '<div><span class="lbl">Intervalos</span><div class="seg" style="display:flex;margin-top:4px"><button style="flex:1" data-cl="rangos" aria-pressed="'+(U.clases==='rangos')+'">Rangos (3)</button><button style="flex:1" data-cl="fino" aria-pressed="'+(U.clases==='fino')+'">Detallados</button></div></div></div>'+
+    '<div><h3>'+esc(v.n)+(v.u?' <span class="nota">('+esc(v.u)+')</span>':'')+'</h3><div class="ley" id="ley" style="margin-top:8px"></div></div></aside>'+
+    '<aside class="panel mapa-inf"><p class="nota" id="notaMapa" style="margin:0"></p><button class="btn" data-a="png">'+IC.baja+' Imagen del mapa</button></aside></div>'; }
 function enAnillo(x,y,r){ var d=false; for(var i=0,j=r.length-1;i<r.length;j=i++){ var a=r[i], b=r[j]; if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))d=!d; } return d; }
 function enPoli(x,y,p){ if(x<p.bb[0]||x>p.bb[2]||y<p.bb[1]||y>p.bb[3])return false; var ok=p.r.some(function(r){ return enAnillo(x,y,r); }); if(!ok)return false; return !(p.h||[]).some(function(r){ return enAnillo(x,y,r); }); }
 GEO.forEach(function(p){ var b=[1e9,1e9,-1e9,-1e9]; p.r.forEach(function(r){ r.forEach(function(q){ b[0]=Math.min(b[0],q[0]); b[1]=Math.min(b[1],q[1]); b[2]=Math.max(b[2],q[0]); b[3]=Math.max(b[3],q[1]); }); }); p.bb=b; var m=/^(\d+)-(\S+)$/.exec(p.c||''); if(m)p.c=parseInt(m[1],10)+'-'+M.pad3(m[2]); else if(!p.c)p.c='lote '+p.l; });
@@ -481,7 +483,7 @@ function montarMapa(){
       var pin=[]; if(vista.k>1/6.5||p.e[0][3]*vista.k>=12)p.e.forEach(function(e,j){ p.r[j]&&p.r[j].forEach(function(v){ var x=e[0]+(v[0]-e[0])*.6, y=e[1]+(v[1]-e[1])*.6; if(pin.length<12&&enPoli(x,y,p)&&!p.e.some(function(o){ return Math.hypot(o[0]-x,o[1]-y)*vista.k<(vista.k>1/6.5?20:14); }))pin.push([sx(x),sy(y)]); }); });
       else pin.push([sx(p.e[0][0]),sy(p.e[0][1])]);
       (G[f.hda]=G[f.hda]||[]).push({x:sx(p.x),y:sy(p.y),b:b,p:pin}); });
-    if(vista.todo){ lim=[6,6,W-6,H-6]; var z=cont.querySelector('.zoom').getBoundingClientRect(), o0=cont.getBoundingClientRect(); ocup.push([z.left-o0.left-6,z.top-o0.top-6,z.right-o0.left+6,z.bottom-o0.top+6],[6,H-50,160,H],[W-84,10,W-56,48]); }
+    if(vista.todo){ lim=[6,6,W-6,H-6]; var z=cont.querySelector('.zoom').getBoundingClientRect(), o0=cont.getBoundingClientRect(); ocup.push([z.left-o0.left-6,z.top-o0.top-6,z.right-o0.left+6,z.bottom-o0.top+6],[6,H-50,160,H],[W-84,10,W-56,48]); var mi=cont.querySelector('.mapa-iz').getBoundingClientRect(); ocup.push([mi.left-o0.left-6,mi.top-o0.top-6,mi.right-o0.left+6,mi.bottom-o0.top+6]); }
     function choca(a,b){ return a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]; }
     function giro(a,b,c){ return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]); }
     function cruza(p,q){ return giro(p[0],p[1],q[0])*giro(p[0],p[1],q[1])<0&&giro(q[0],q[1],p[0])*giro(q[0],q[1],p[1])<0; }
@@ -503,6 +505,7 @@ function montarMapa(){
     var h=''; for(i=n-1;i>=0;i--)h+='<div class="ley-r"><i style="background:'+colorClase(D,i)+'"></i><span>'+etiquetaClase(D,i)+'</span><b class="num">'+fmt(conteo[i]||0,1)+' ha</b><span class="n">'+(tot?Math.round((conteo[i]||0)/tot*100):0)+'%</span></div>';
     if(U.vista==='suerte')h+='<div class="ley-r"><i style="background:repeating-linear-gradient(45deg,#E4E7E0 0 3px,#B9C0B6 3px 5px)"></i><span>Sin análisis</span><b></b><span></span></div>';
     if(ley)ley.innerHTML=h||'<p class="nota">Sin datos de esta variable en la zona.</p>';
+    var lf=document.getElementById('leyF'); if(lf){ var g='<b>'+esc(D.v.n)+(D.v.u?' ('+esc(D.v.u)+')':'')+'</b>'; for(i=n-1;i>=0;i--)g+='<span><i style="background:'+colorClase(D,i)+'"></i>'+etiquetaClase(D,i)+'</span>'; lf.innerHTML=g; }
     var nt=document.getElementById('notaMapa'); if(nt)nt.innerHTML=U.vista==='interp'?'Interpolación IDW (potencia 2, 12 vecinos, máx. 4 km) desde el centro de las <b>'+D.pts.filter(function(q,i){ return !D.pts.some(function(o,j){ return j<i&&o.c===q.c; }); }).length+'</b> suertes con dato; celdas de 25 m dentro de las suertes'+(filtro?' de <b>'+esc(lugar())+'</b>':'')+'. Las hectáreas salen del dibujo del mapa e <b>incluyen las suertes sin análisis</b> (valor estimado), por eso no coinciden con General. Es una guía: el análisis de cada suerte manda.':'Color del último análisis de cada suerte; hectáreas del OSA vigente'+(filtro?' de <b>'+esc(lugar())+'</b>':'')+', solo suertes con análisis y dibujadas en el mapa.';
     if(nt)nt.innerHTML+=(U.zona!=='Zona Sur'?' Tablones de Zona Norte según el mapa de Riopaila de agosto de 2026.':'')+(U.zona!=='Zona Norte'?' Tablones de Zona Sur según nuestro plano.':'');
     var sp=D.sinPoli.filter(function(f){ return enSel(f); });
@@ -514,19 +517,26 @@ function montarMapa(){
   function pos(e){ var r=cv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; }
   function hallar(px,py){ var x=wx(px), y=wy(py); for(var i=0;i<D.polis.length;i++)if(enPoli(x,y,D.polis[i]))return D.polis[i]; return null; }
   var tip=document.getElementById('tip');
-  cv.addEventListener('wheel',function(e){ e.preventDefault(); var p=pos(e); zoomEn(p[0],p[1],e.deltaY<0?1.2:1/1.2); },{passive:false});
+  /* La página pasa de largo por el mapa (él, 24-dic-2026): un dedo o la rueda mueven la página; dos dedos, ⌘/Ctrl + rueda o pantalla completa mueven el mapa */
+  var tAv=null; function aviso(t){ var a=document.getElementById('avisoM'); if(!a)return; a.textContent=t; a.classList.add('ver'); clearTimeout(tAv); tAv=setTimeout(function(){ a.classList.remove('ver'); },1600); }
+  cv.addEventListener('wheel',function(e){ var c=e.ctrlKey||e.metaKey; if(!MFULL&&!c){ tip.hidden=true; if(!AVISO_RUEDA){ AVISO_RUEDA=true; aviso('Para acercar el mapa use '+TECLA+' y la rueda'); } return; }
+    e.preventDefault(); var p=pos(e), dy=e.deltaY*(e.deltaMode===1?33:1); zoomEn(p[0],p[1],Math.max(0.8,Math.min(1.25,Math.exp(-dy*(e.ctrlKey?0.01:0.002))))); },{passive:false});
+  ['touchstart','touchmove'].forEach(function(n){ cv.addEventListener(n,function(e){ if(e.touches.length>1&&e.cancelable)e.preventDefault(); },{passive:false}); });
+  function pantalla(si){ MFULL=si; cont.classList.toggle('full',si); document.body.classList.toggle('mapa-full',si); document.getElementById('mFull').innerHTML=si?'✕ Cerrar':IC.full+' Pantalla completa'; document.getElementById('avisoM').classList.remove('ver'); tip.hidden=true; pt={}; arr=null; pinch=null; tam=ajustar(); if(vista.todo!==false)Object.assign(vista,encuadre()); dibujar(); }
+  MAPA_FULL=pantalla; document.getElementById('mFull').addEventListener('click',function(){ pantalla(!MFULL); });
   cv.addEventListener('pointerdown',function(e){ cv.setPointerCapture(e.pointerId); var p=pos(e); pt[e.pointerId]=p; var ids=Object.keys(pt);
     if(ids.length===1)arr={x:p[0],y:p[1],cx:vista.cx,cy:vista.cy,mov:0};
-    if(ids.length===2){ var a=pt[ids[0]], b=pt[ids[1]]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:vista.k}; arr=null; } });
+    if(ids.length===2){ var a=pt[ids[0]], b=pt[ids[1]]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,k:vista.k,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2}; arr=null; } });
   cv.addEventListener('pointermove',function(e){ var p=pos(e);
     if(pt[e.pointerId])pt[e.pointerId]=p; var ids=Object.keys(pt);
-    if(pinch&&ids.length===2){ var a=pt[ids[0]], b=pt[ids[1]], d=Math.hypot(a[0]-b[0],a[1]-b[1]), mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2; var f=pinch.k*d/pinch.d/vista.k; zoomEn(mx,my,f); return; }
-    if(arr){ var dx=p[0]-arr.x, dy=p[1]-arr.y; arr.mov=Math.max(arr.mov,Math.abs(dx)+Math.abs(dy)); if(arr.mov>4){ cv.classList.add('arr'); vista.todo=false; vista.cx=arr.cx-dx/vista.k; vista.cy=arr.cy+dy/vista.k; dibujar(); tip.hidden=true; } return; }
+    if(pinch&&ids.length===2){ var a=pt[ids[0]], b=pt[ids[1]], d=Math.hypot(a[0]-b[0],a[1]-b[1]), mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2; var f=pinch.k*d/pinch.d/vista.k; vista.cx-=(mx-pinch.mx)/vista.k; vista.cy+=(my-pinch.my)/vista.k; pinch.mx=mx; pinch.my=my; zoomEn(mx,my,f); return; }
+    if(arr){ var dx=p[0]-arr.x, dy=p[1]-arr.y; arr.mov=Math.max(arr.mov,Math.abs(dx)+Math.abs(dy)); if(arr.mov>4&&!MFULL&&e.pointerType!=='mouse'){ if(Math.abs(dx)>24)aviso('Use dos dedos para mover el mapa'); return; }
+      if(arr.mov>4){ cv.classList.add('arr'); vista.todo=false; vista.cx=arr.cx-dx/vista.k; vista.cy=arr.cy+dy/vista.k; dibujar(); tip.hidden=true; } return; }
     if(e.pointerType==='mouse'){ var q=hallar(p[0],p[1]); if(!q){ tip.hidden=true; return; } var f=D.byCod[q.c], x=f.u?f.u[U.v]:null;
       var z=null; if(U.vista==='interp'){ z=M.idw(D.pts,wx(p[0]),wy(p[1])); }
       tip.innerHTML='<b>'+esc(f.hda)+' · lote '+esc(q.l||f.lote)+'</b><br>'+esc(f.cod||'Sin Suerte Ing.')+' · '+fmt(f.area,2)+' ha'+(q.par?' (con el '+esc(q.par)+')':'')+'<br>'+(q.a?q.a.length+(q.a.length===1?' tablón':' tablones')+'<br>':'')+esc(D.v.n)+': <b>'+(f.u?fmt(x,D.v.d)+' ('+f.ultimo+')':'sin análisis')+'</b>'+(z!=null?'<br><span style="opacity:.75">Interpolado aquí: '+fmt(z,D.v.d)+'</span>':'');
       tip.hidden=false; tip.style.left=Math.min(p[0]+14,tam[0]-250)+'px'; tip.style.top=Math.min(p[1]+14,tam[1]-90)+'px'; } });
-  function soltar(e){ var p=pos(e); var fueClic=arr&&arr.mov<=4&&Object.keys(pt).length===1; delete pt[e.pointerId]; if(Object.keys(pt).length<2)pinch=null; cv.classList.remove('arr');
+  function soltar(e){ var p=pos(e); var fueClic=e.type==='pointerup'&&arr&&arr.mov<=4&&Object.keys(pt).length===1; delete pt[e.pointerId]; if(Object.keys(pt).length<2)pinch=null; cv.classList.remove('arr');
     if(fueClic){ var q=hallar(p[0],p[1]); if(q)ficha(q.c); } if(!Object.keys(pt).length)arr=null; }
   cv.addEventListener('pointerup',soltar); cv.addEventListener('pointercancel',soltar);
   cv.addEventListener('pointerleave',function(){ tip.hidden=true; });
@@ -538,7 +548,7 @@ function montarMapa(){
     var n=D.cortes?D.cortes.length-1:3, xx=12; x.font='12px Arial'; for(var i=0;i<n;i++){ x.fillStyle=colorClase(D,i); x.fillRect(xx,tam[1]+36,14,14); x.fillStyle='#15201A'; var t=etiquetaClase(D,i).replace(/<[^>]+>/g,'').replace('&lt;','<'); x.fillText(t,xx+18,tam[1]+48); xx+=x.measureText(t).width+34; }
     c2.toBlob(function(b){ bajar(b,'Mapa '+D.v.n+' '+hoyTxt()+'.png'); toast('Imagen descargada'); },'image/png'); };
 }
-var MAPA_PNG=null;
+var MAPA_PNG=null, MAPA_FULL=null;
 
 /* ---------------- eventos ---------------- */
 function manejar(ev){
