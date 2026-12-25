@@ -254,6 +254,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .slicer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center}
 .slicer > span{font-size:13px;font-weight:700;opacity:.85}
 .tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.tl.t13{grid-template-columns:repeat(13,minmax(0,1fr))}
 .tl button{border:0;border-radius:4px;min-height:34px;font-size:12px;font-weight:700;background:rgba(255,255,255,.12);color:inherit;padding:0}
 .tl button.has{background:rgba(255,255,255,.22)}
 .tl button[aria-pressed="true"]{background:var(--dsel);color:#fff}
@@ -300,6 +301,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .dtable th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);position:sticky;top:0;background:var(--surface)}
 .dtable td.n{text-align:right}
 .tblwrap{overflow:auto;max-height:420px}
+.flch{margin-left:6px;color:var(--ink-3);font-weight:400}
+.poplist{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:12px;padding:12px 14px;display:grid;gap:10px;min-width:0;background:var(--surface)}
+.brow.abre{background:var(--brand-soft)}
+@media (max-width:700px){.poplist .dtable th:nth-child(2),.poplist .dtable td:nth-child(2){display:none}.poplist tr.st td:first-child,.poplist tr.gt td:first-child{white-space:normal}}
+.poplist.normal{border-left-color:var(--warn)}.poplist.tardio{border-left-color:var(--bad)}
+.poplist .dchead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dtable th.n{text-align:right}
+.poplist tr.pl{cursor:pointer}.poplist tr.pl:hover{background:var(--surface-2)}
+.poplist td button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;min-height:40px;text-align:left;cursor:pointer}
+.poplist td b{font-size:16px}.poplist td small{display:block;color:var(--ink-3);font-size:12px}
+.poplist tr.st td{background:var(--surface-2);font-weight:700}.poplist tr.gt td{font-weight:700;border-top:2px solid var(--ink-3)}
 .legendd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink-2)}
 .legendd i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .dtip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35;max-width:260px;box-shadow:0 8px 20px -8px rgba(0,0,0,.4)}
@@ -325,7 +337,7 @@ body{margin:0}
 .dtitle h2{overflow-wrap:anywhere}
 .ftoggle{display:none}
 @media (max-width:700px){
-  .tl{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .tl,.tl.t13{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
   .tl button{min-height:44px;font-size:13px}
   .activef button{min-height:44px}
   .brow{grid-template-columns:minmax(0,96px) minmax(0,1fr) 68px}
@@ -1881,27 +1893,54 @@ var FERT=[{ar:12.33,au:12.33,cs:"FRIABLE",d2:0,du:59,eu:"PROPIO",fc:46011,fu:460
    Se llenará con la lluvia diaria registrada en la app. */
 var PRECIP=[null,null,null,null,null,null,null,null,null,null,null,null];
 var MESC=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-var D={tab:'rot1', f:{}, corte:[], mes:[], tabla:false};
+var D={tab:'rot1', f:{}, corte:[], mes:[], tabla:false, pop:null, ano:null};
 var dashEl=document.getElementById('dash'), tipEl=document.getElementById('dtip');
 function nOp(v){v=norm(v||'').toUpperCase().trim(); if(v.indexOf('TARD')===0)return 'TARDIO'; if(v.indexOf('NORMAL')===0)return 'NORMAL'; if(v.indexOf('IDEAL')===0)return 'IDEAL'; return '';}
 function mOf(n){return n?sdate(n).getUTCMonth():-1;}
 function empL(e){return !e?'Sin asignar':(e==='PROPIO'?'Propio (Cavi)':cap(String(e).toLowerCase()));}
 function implL(i){return cap(String(i||'Sin dato').toLowerCase());}
-function liveOp(rk, fc){var r=S.rules[rk]; if(!r||!fc)return ''; var d=HOY-fc; return d<=r[0]?'IDEAL':(d<=r[1]?'NORMAL':'TARDIO');}
+function liveOp(rk, fc, al){var r=S.rules[rk]; if(!r||!fc)return ''; var d=(al||HOY)-fc; return d<=r[0]?'IDEAL':(d<=r[1]?'NORMAL':'TARDIO');}
+function yOf(n){return n?sdate(n).getUTCFullYear():0;}
+/* Datos vivos (25-dic-2026): cada labor de la app da un registro por lo que falta y uno por cada avance.
+   Lo hecho antes de la app viene de los libros 2026 (ROT y FERT), que además traen días, oportunidad y condición de suelo. */
+var DT={rot1:['rot',1],rot2:['rot',2],fert:['fert',1],fert2:['fert',2]};
+function deLibro(x){ var m=/^([RF])(\d+)-([12])$/.exec(x.id), b; if(!m)return null; b=(m[1]==='R'?ROT:FERT)[+m[2]]; if(!b||String(b.lt)!==String(x.lote))return null; var d=m[3]==='2';
+  return m[1]==='R'?(d?{f:b.f2,emp:b.e2,dias:b.d2,op:b.o2,suelo:b.c2}:{f:b.f1,emp:b.e1,dias:b.d1,op:b.o1,suelo:b.c1}):(d?{f:b.f2,emp:b.e2,dias:b.d2,op:b.o2,suelo:''}:{f:b.fu,emp:b.eu,dias:b.du,op:b.ou,suelo:b.cs}); }
+function dashAnos(){ var m={2026:1}; S.items.forEach(function(x){ if(x.hecho>0.1&&yOf(x.fecha)>2026)m[yOf(x.fecha)]=1; }); return Object.keys(m).map(Number).sort(); }
+function dashAno(){ var l=dashAnos(); return l.indexOf(D.ano)>=0?D.ano:l[l.length-1]; }
 function dashRecs(tab){
-  var out=[];
-  if(tab==='rot1') ROT.forEach(function(r){out.push({s:r.s||('Lote '+r.lt), lt:r.lt, za:r.za, prog:r.ar||0, real:r.a1||0, pend:Math.max(0,r.p1||0), fc:r.fc, f:r.f1, impl:r.i1||'POR DEFINIR', emp:r.e1||'', dias:r.d1, op:nOp(r.o1), suelo:r.c1||'', rk:'rot1'});});
-  else if(tab==='rot2') ROT.forEach(function(r){ if(!(r.i2||r.a2>0||r.p2>0)) return; out.push({s:r.s||('Lote '+r.lt), lt:r.lt, za:r.za, prog:(r.a2||0)+Math.max(0,r.p2||0), real:r.a2||0, pend:Math.max(0,r.p2||0), fc:r.fc, f:r.f2, impl:r.i2||'POR DEFINIR', emp:r.e2||'', dias:r.d2, op:nOp(r.o2), suelo:r.c2||'', rk:'rot2'});});
-  else FERT.forEach(function(r){ var uni=(r.nv||'UNICA')==='UNICA', soca=(r.ti||'SOCA')!=='PLANTILLA';
-    out.push({s:r.s||('Lote '+r.lt), lt:r.lt, za:r.za, prog:r.ar||0, real:(uni?r.au:r.ap)||0, pend:Math.max(0,(uni?r.pu:r.pp)||0), fc:r.fc||null, f:uni?r.fu:r.fp, impl:(r.tp||'GRANULADA')+(uni?'':' · 1ra fracción'), emp:(uni?r.eu:r.ep)||'', dias:uni?r.du:r.dp, op:nOp(uni?r.ou:r.op), suelo:r.cs||'', rk:'fert'+(soca?'SOCA':'PLANTILLA')+'1', tipo:soca?'SOCA':'PLANTILLA'});});
-  out.forEach(function(x){ x.mc=mOf(x.fc); x.ml=x.real>0?mOf(x.f):-1; x.pop=x.pend>0.1?(liveOp(x.rk,x.fc)||'IDEAL'):''; x.grp=x.op==='TARDIO'?'TARDIO':(x.op?'OPORTUNO':''); });
+  var out=[], q=DT[tab], ano=dashAno(), ev={};
+  (S.eventos||[]).forEach(function(e){ if(e.area>0&&e.item)(ev[e.item]=ev[e.item]||[]).push(e); });
+  S.items.forEach(function(x){ if(x.labor!==q[0]||(x.num===2?2:1)!==q[1])return;
+    var rk=ruleKey(x), k=x.ciclo||(x.ste+'|'+x.corte), im=(x.asig&&x.asig.impl)||x.det||'POR DEFINIR';
+    function mas(o){ var r=Object.assign({k:k,s:x.ste,lt:x.lote,za:x.za,prog:0,real:0,pend:0,fc:x.corte,f:null,impl:im,emp:'',dias:0,op:'',suelo:'',rk:rk,tipo:x.tipo||'SOCA',ar:x.area},o);
+      if((r.real>0||r.cerr)&&r.f&&yOf(r.f)!==ano)return; r.mc=yOf(r.fc)<ano?12:mOf(r.fc); r.ml=r.real>0?mOf(r.f):-1; r.grp=r.op==='TARDIO'?'TARDIO':(r.op?'OPORTUNO':''); out.push(r); }
+    var le=ev[x.id]||[], hE=0; le.forEach(function(e){ hE+=e.area; mas({prog:e.area,real:e.area,f:e.fecha,impl:e.det||im,emp:e.empresa||'',dias:e.fecha-x.corte,op:liveOp(rk,x.corte,e.fecha),suelo:e.suelo||''}); });
+    var hL=r2((x.hecho||0)-hE), b=deLibro(x)||{f:x.fecha,emp:x.asig&&x.asig.emp,dias:x.fecha?x.fecha-x.corte:0,op:x.fecha?liveOp(rk,x.corte,x.fecha):''};
+    if(hL>0.001)mas({prog:hL,real:hL,f:b.f,impl:x.det||im,emp:b.emp||'',dias:b.dias,op:nOp(b.op),suelo:b.suelo||''});
+    if(x.cerrada&&x.cerrada.ha>0.001)mas({prog:x.cerrada.ha,cerr:x.cerrada.ha,f:x.cerrada.fecha});
+    else if(x.pend>0.1)mas({prog:x.pend,pend:x.pend,emp:(x.asig&&x.asig.emp)||'',pop:liveOp(rk,x.corte)||'IDEAL'}); });
   return out;
 }
 var DIMS={
   impl:function(x,v){return x.impl===v;}, emp:function(x,v){return x.emp===v;},
-  op:function(x,v){return x.op===v;}, pop:function(x,v){return x.pop===v;},
+  op:function(x,v){return x.op===v;},
   cell:function(x,v){var p=v.split('|'); return x.suelo===p[0] && x.grp===p[1];}
 };
+/* Suertes pendientes de una condición, como la hoja «Detalle de suertes pendientes» del Excel: soca y plantilla con su total */
+function popLista(recs,k){ var m={}, G={rot1:'R1',rot2:'R2',fert:'F1',fert2:'F2'}[D.tab], fe=D.tab.indexOf('fert')===0;
+  recs.forEach(function(x){ if(x.pop!==k)return; var r=m[x.k]=m[x.k]||{k:x.k,lt:x.lt,s:x.s,tipo:x.tipo,fc:x.fc,dias:HOY-x.fc,ar:0,pend:0,emp:[],impl:[]}; r.ar+=x.ar; r.pend+=x.pend;
+    if(x.emp&&r.emp.indexOf(empL(x.emp))<0)r.emp.push(empL(x.emp)); var i=x.impl==='POR DEFINIR'?'Por definir':nomImpl(x.impl); if(r.impl.indexOf(i)<0)r.impl.push(i); });
+  var l=Object.keys(m).map(function(i){return m[i];}).sort(function(a,b){return b.dias-a.dias||String(a.lt).localeCompare(String(b.lt),'es',{numeric:true});}), n={IDEAL:'Ideal',NORMAL:'Normal',TARDIO:'Tardía'}[k];
+  function tot(t,v,c){ return '<tr class="'+c+'"><td>'+t+' · '+v.length+(v.length===1?' suerte':' suertes')+'</td><td class="n">'+ha(sum(v,'ar'))+'</td><td class="n">'+ha(sum(v,'pend'))+'</td><td class="n">'+Math.round(sum(v,'dias')/v.length)+'<small>promedio</small></td><td colspan="3"></td></tr>'; }
+  var h='<div class="poplist '+k.toLowerCase()+'" id="poplist"><div class="dchead"><h3>Suertes pendientes · '+n+'<small>'+l.length+(l.length===1?' suerte':' suertes')+' · '+ha(sum(l,'pend'))+' ha · toque una para ver sus labores</small></h3><button class="chip" data-dact="popx">Ocultar</button></div>';
+  if(!l.length)return h+'<div class="dnote">No hay suertes pendientes en esta condición.</div></div>';
+  var ts=['PLANTILLA','SOCA'].filter(function(t){return l.some(function(r){return (r.tipo==='PLANTILLA')===(t==='PLANTILLA');});});
+  h+='<div class="tblwrap"><table class="dtable"><thead><tr><th>Lote</th><th class="n">Área prog. (ha)</th><th class="n">Ha pend.</th><th class="n">Días</th><th>Siembra / corte</th><th>'+(fe?'Tipo':'Implemento')+'</th><th>Contratista</th></tr></thead><tbody>'+
+    ts.map(function(t){ var v=l.filter(function(r){return (r.tipo==='PLANTILLA')===(t==='PLANTILLA');});
+      return v.map(function(r){ return '<tr class="pl" data-pl="'+esc(r.k)+'" data-pg="'+G+'"><td><button><b>'+esc(r.lt)+'</b><small>suerte '+esc(r.s)+'</small></button></td><td class="n">'+ha(r.ar)+'</td><td class="n"><b>'+ha(r.pend)+'</b></td><td class="n">'+r.dias+'</td><td>'+fdate(r.fc)+'</td><td>'+esc(r.impl.join(', '))+'</td><td>'+esc(r.emp.join(', ')||'Sin asignar')+'</td></tr>'; }).join('')+tot('Total '+(t==='SOCA'?'socas':'plantillas'),v,'st'); }).join('')+
+    (ts.length>1?tot('Total',l,'gt'):'')+'</tbody></table></div></div>';
+  return h; }
 function dfilter(recs, except){
   return recs.filter(function(x){
     if(D.corte.length && D.corte.indexOf(x.mc)<0) return false;
@@ -1940,7 +1979,7 @@ function monthChart(recs, W){
   g+='<text x="'+(pl-8)+'" y="12" font-size="11" text-anchor="end" fill="var(--ink-3)">ha</text>';
   for(var t=0;t<=top;t+=step) g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(pl-8)+'" y="'+(y(t)+4)+'" font-size="12" text-anchor="end" fill="var(--ink-3)">'+t.toLocaleString('es-CO')+'</text>';
   real.forEach(function(v,i){ var w=Math.min(narrow?16:28,bw*0.6), x0=pl+i*bw+(bw-w)/2, on=D.mes.indexOf(i)>=0, dim=D.mes.length&&!on, showLbl=v>0&&(!narrow||v===mxv||on);
-    g+='<g class="mbar" role="button" tabindex="0" aria-pressed="'+on+'" aria-label="'+MESC[i]+': '+ha(v)+' ha" data-dmes="'+i+'"'+tip(MESC[i]+' 2026: '+ha(v)+' ha realizadas')+'><rect x="'+(pl+i*bw)+'" y="'+pt+'" width="'+bw+'" height="'+(H-pt-pb)+'" fill="transparent"/>'+
+    g+='<g class="mbar" role="button" tabindex="0" aria-pressed="'+on+'" aria-label="'+MESC[i]+': '+ha(v)+' ha" data-dmes="'+i+'"'+tip(MESC[i]+' '+dashAno()+': '+ha(v)+' ha realizadas')+'><rect x="'+(pl+i*bw)+'" y="'+pt+'" width="'+bw+'" height="'+(H-pt-pb)+'" fill="transparent"/>'+
       (v>0?'<rect x="'+x0+'" y="'+y(v)+'" width="'+w+'" height="'+Math.max(1,y(0)-y(v))+'" rx="4" fill="var(--leaf)" opacity="'+(dim?0.3:1)+'"/>':'')+
       (showLbl?'<text x="'+(x0+w/2)+'" y="'+(y(v)-7)+'" font-size="12" font-weight="700" text-anchor="middle" fill="var(--ink-2)">'+Math.round(v).toLocaleString('es-CO')+'</text>':'')+
       '<text x="'+(pl+i*bw+bw/2)+'" y="'+(H-9)+'" font-size="12" text-anchor="middle" fill="'+(on?'var(--ink)':'var(--ink-3)')+'" font-weight="'+(on?700:400)+'">'+mlab(i)+'</text></g>'; });
@@ -1958,102 +1997,108 @@ function monthChart(recs, W){
   p+='</svg>';
   return {bars:g, rain:p};
 }
+function corL(i){return i===12?'antes de '+dashAno():MESC[i];}
 function timeline(kind, months){
-  var arr=D[kind];
-  return '<div class="tl">'+MESC.map(function(m,i){var has=months.indexOf(i)>=0, on=arr.indexOf(i)>=0;
-    return '<button class="'+(has?'has':'')+'" data-dtl="'+kind+'" data-dm="'+i+'" aria-pressed="'+on+'" '+(has?'':'disabled')+'>'+m+'</button>';}).join('')+'</div>';
+  var arr=D[kind], ms=MESC.map(function(m,i){return [i,m];}); if(kind==='corte'&&(months.indexOf(12)>=0||arr.indexOf(12)>=0))ms.unshift([12,'Antes']);
+  return '<div class="tl'+(ms.length>12?' t13':'')+'">'+ms.map(function(q){var i=q[0], has=months.indexOf(i)>=0, on=arr.indexOf(i)>=0;
+    return '<button class="'+(has?'has':'')+'" data-dtl="'+kind+'" data-dm="'+i+'" aria-pressed="'+on+'" '+(has||on?'':'disabled')+'>'+q[1]+'</button>';}).join('')+'</div>';
 }
 function renderDash(){
-  var tab=D.tab, all=dashRecs(tab);
+  var tab=D.tab, all=dashRecs(tab), ano=dashAno(), anos=dashAnos(), fe=tab.indexOf('fert')===0;
   var base=dfilter(all,null);
-  var prog=sum(base,'prog'), real=sum(base,'real'), pend=sum(base,'pend');
+  var prog=sum(base,'prog'), real=sum(base,'real'), pend=sum(base,'pend'), cerr=sum(base,'cerr');
   var withD=base.filter(function(x){return x.real>0 && x.dias>0;}), avgD=withD.length?withD.reduce(function(s,x){return s+x.dias;},0)/withD.length:0;
   var contr=base.filter(function(x){return x.real>0 && x.emp && x.emp!=='PROPIO';}), contrHa=sum(contr,'real'), propHa=sum(base.filter(function(x){return x.real>0 && x.emp==='PROPIO';}),'real'), empty=!base.length, nd=function(v){return empty?'—':v;};
   /* oportunidad (realizado) */
   var bOp=dfilter(all,'op'), realOp=sum(bOp,'real');
   var opv={IDEAL:0,NORMAL:0,TARDIO:0}; bOp.forEach(function(x){ if(opv[x.op]!=null) opv[x.op]+=x.real; });
   /* matriz */
-  var bCell=dfilter(all,'cell'), cellv={};
+  var bCell=dfilter(all,'cell'), cellv={}, sinS=sum(bCell.filter(function(x){return x.real>0&&!(x.suelo&&x.grp);}),'real');
   bCell.forEach(function(x){ if(x.real>0 && x.suelo && x.grp){ var k=x.suelo+'|'+x.grp; cellv[k]=(cellv[k]||0)+x.real; } });
   var rowTot=function(s){return (cellv[s+'|OPORTUNO']||0)+(cellv[s+'|TARDIO']||0);};
   /* implementos y contratistas */
-  var bImpl=dfilter(all,'impl'), implRows=groupBy(bImpl.filter(function(x){return x.real>0;}),'impl','real').map(function(r){return {k:r.k,l:implL(r.k),v:r.v};});
+  var bImpl=dfilter(all,'impl'), implRows=groupBy(bImpl.filter(function(x){return x.real>0;}),'impl','real').map(function(r){return {k:r.k,l:dImpl(r.k),v:r.v};});
   var bEmp=dfilter(all,'emp'), empRows=groupBy(bEmp.filter(function(x){return x.real>0;}),'emp','real').map(function(r){return {k:r.k,l:empL(r.k),v:r.v};});
   /* pendientes por oportunidad (hoy) */
-  var bPop=dfilter(all,'pop'), popv={IDEAL:0,NORMAL:0,TARDIO:0}; bPop.forEach(function(x){ if(x.pop) popv[x.pop]+=x.pend; }); var pendTot=popv.IDEAL+popv.NORMAL+popv.TARDIO;
+  var bPop=base, popv={IDEAL:0,NORMAL:0,TARDIO:0}; bPop.forEach(function(x){ if(x.pop) popv[x.pop]+=x.pend; }); var pendTot=popv.IDEAL+popv.NORMAL+popv.TARDIO;
   var mc=monthChart(dfilter(all,'mes'), Math.min(1320,dashEl.clientWidth||1000)-Math.max(32,2*16)-36);
   var monthsCorte=[], monthsLab=[]; all.forEach(function(x){ if(x.mc>=0&&monthsCorte.indexOf(x.mc)<0)monthsCorte.push(x.mc); if(x.ml>=0&&monthsLab.indexOf(x.ml)<0)monthsLab.push(x.ml); });
-  var r=tab==='fert'?null:S.rules[tab];
-  var params = tab==='fert'
-    ? '<span>Parámetros de oportunidad</span><span class="pi">Soca IDEAL ≤'+S.rules.fertSOCA1[0]+' · Plantilla ≤'+S.rules.fertPLANTILLA1[0]+'</span><span class="pn">NORMAL hasta '+S.rules.fertSOCA1[1]+' / '+S.rules.fertPLANTILLA1[1]+'</span><span class="pt">TARDÍO más de '+S.rules.fertSOCA1[1]+' / '+S.rules.fertPLANTILLA1[1]+'</span>'
+  var r=fe?null:S.rules[tab], rs=S.rules['fertSOCA'+(tab==='fert2'?2:1)], rp=S.rules['fertPLANTILLA'+(tab==='fert2'?2:1)];
+  var params = fe
+    ? '<span>Parámetros de oportunidad</span><span class="pi">Soca IDEAL ≤'+rs[0]+' · Plantilla ≤'+rp[0]+'</span><span class="pn">NORMAL hasta '+rs[1]+' / '+rp[1]+'</span><span class="pt">TARDÍO más de '+rs[1]+' / '+rp[1]+'</span>'
     : '<span>Parámetros de oportunidad</span><span class="pi">IDEAL (≤'+r[0]+')</span><span class="pn">NORMAL ('+(r[0]+1)+'–'+r[1]+')</span><span class="pt">TARDÍO (&gt;'+r[1]+')</span>';
-  var titles={rot1:'Primera labor de roturación', rot2:'Segunda labor de roturación', fert:'Fertilización (única y 1ra fracción)'};
-  var lab={rot1:'Fecha de roturación', rot2:'Fecha de roturación', fert:'Fecha de aplicación'}[tab];
-  var implT={rot1:'Por implemento', rot2:'Por implemento', fert:'Por tipo de fertilización'}[tab];
-  var diasT=tab==='fert'?'Promedio días fertilización':'Promedio días roturación';
+  var titles={rot1:'Primera labor de roturación', rot2:'Segunda labor de roturación', fert:'Fertilización (única y 1ra fracción)', fert2:'Fertilización (2da fracción)'};
+  var lab={rot1:'Fecha de roturación', rot2:'Fecha de roturación', fert:'Fecha de aplicación', fert2:'Fecha de aplicación'}[tab];
+  var implT={rot1:'Por implemento', rot2:'Por implemento', fert:'Por tipo de fertilización', fert2:'Por tipo de fertilización'}[tab];
+  var diasT=fe?'Promedio días fertilización':'Promedio días roturación';
   /* filtros activos */
-  var act=[], names={impl:'Implemento',emp:'Contratista',op:'Oportunidad',pop:'Pendiente',cell:'Suelo y oportunidad'};
-  Object.keys(D.f).forEach(function(k){ if(D.f[k]!=null){ var v=D.f[k]; var lbl=k==='emp'?empL(v):(k==='impl'?implL(v):(k==='cell'?cap(v.replace('|',' · ').toLowerCase()):cap(v.toLowerCase()))); act.push('<button data-drm="'+k+'">'+names[k]+': '+esc(lbl)+' ✕</button>'); } });
-  if(D.corte.length) act.push('<button data-drm="corte">Corte: '+D.corte.map(function(i){return MESC[i];}).join(', ')+' ✕</button>');
+  var act=[], names={impl:'Implemento',emp:'Contratista',op:'Oportunidad',cell:'Suelo y oportunidad'};
+  Object.keys(D.f).forEach(function(k){ if(D.f[k]!=null){ var v=D.f[k]; var lbl=k==='emp'?empL(v):(k==='impl'?dImpl(v):(k==='cell'?cap(v.replace('|',' · ').toLowerCase()):cap(v.toLowerCase()))); act.push('<button data-drm="'+k+'">'+names[k]+': '+esc(lbl)+' ✕</button>'); } });
+  if(D.corte.length) act.push('<button data-drm="corte">Corte: '+D.corte.map(corL).join(', ')+' ✕</button>');
   if(D.mes.length) act.push('<button data-drm="mes">'+lab+': '+D.mes.map(function(i){return MESC[i];}).join(', ')+' ✕</button>');
   var cell=function(s,g,label){var v=cellv[s+'|'+g]||0, t=rowTot(s), on=sel('cell',s+'|'+g), dim=anySel('cell')&&!on, col=g==='TARDIO'?'var(--bad)':'var(--ok)';
     return '<button class="cell'+(dim?' dim':'')+'" data-dk="cell" data-dv="'+s+'|'+g+'" aria-pressed="'+on+'"'+tip((s==='FRIABLE'?'Friable':'Húmedo')+' · '+label+': '+ha(v)+' ha ('+pf(pct(v,t))+' del suelo '+(s==='FRIABLE'?'friable':'húmedo')+')')+'>'+donut(t>0?pct(v,t):null,col,76)+'<b>'+ha(v)+' ha</b></button>';};
   var dcard=function(k,label,col,hint){var on=sel('op',k), dim=anySel('op')&&!on;
     return '<div class="dc s4"><button class="donutc'+(dim?' dim':'')+'" data-dk="op" data-dv="'+k+'" aria-pressed="'+on+'"'+tip(label+': '+ha(opv[k])+' ha realizadas ('+pf(pct(opv[k],realOp))+')')+'>'+donut(realOp>0?pct(opv[k],realOp):null,col,120)+'<span><span class="dnote">Condición</span><br><b style="font-size:20px"><i class="sw" style="background:'+col+'"></i>'+label+'</b><br><span class="dnote">Hectáreas</span><br><span class="big">'+nd(ha(opv[k]))+'</span><br><span class="dnote">'+hint+'</span></span></button></div>';};
-  var popRow=function(k,label,col){var on=sel('pop',k), dim=anySel('pop')&&!on;
-    return '<button class="brow'+(dim?' dim':'')+'" data-dk="pop" data-dv="'+k+'" aria-pressed="'+on+'"'+tip(label+': '+ha(popv[k])+' ha pendientes')+'><span class="bl"><i class="sw" style="background:'+col+'"></i>'+label+'</span><span class="bt"><i style="width:'+pct(popv[k],pendTot)+'%;background:'+col+'"></i></span><span class="bv"><b>'+ha(popv[k])+'</b><small>'+pf(pct(popv[k],pendTot))+'</small></span></button>';};
-  var rowsT=base.slice().sort(function(a,b){return (b.f||0)-(a.f||0);});
+  var popRow=function(k,label,col){var on=D.pop===k;
+    return '<button class="brow'+(on?' abre':'')+'" data-dpop="'+k+'" aria-expanded="'+on+'"'+tip(label+': '+ha(popv[k])+' ha pendientes · '+(on?'ocultar':'ver')+' las suertes')+'><span class="bl"><i class="sw" style="background:'+col+'"></i>'+label+'<span class="flch" aria-hidden="true">'+(on?'▴':'▾')+'</span></span><span class="bt"><i style="width:'+pct(popv[k],pendTot)+'%;background:'+col+'"></i></span><span class="bv"><b>'+ha(popv[k])+'</b><small>'+pf(pct(popv[k],pendTot))+'</small></span></button>';};
+  var rowsT=base.slice().sort(function(a,b){return (b.f||0)-(a.f||0);}), nSu=Object.keys(base.reduce(function(m,x){m[x.k]=1;return m;},{})).length;
   var h='<div class="dwrap">'+
-   '<div class="dhead"><div class="dtop"><div class="dtitle">'+ic('tablero',34,2)+'<div><h2>Tablero · '+titles[tab]+'</h2><small>Indicadores operativos · Zona Norte · 2026 · toque una gráfica para filtrar las demás</small></div></div>'+
+   '<div class="dhead"><div class="dtop"><div class="dtitle">'+ic('tablero',34,2)+'<div><h2>Tablero · '+titles[tab]+'</h2><small>Indicadores operativos · Zona Norte · '+ano+' · toque una gráfica para filtrar las demás</small></div></div>'+
      '<button class="dclose" data-dact="close" aria-label="Volver a la app">'+ic('atras',20,2.4)+'<span class="dcl">Volver a la app</span></button></div>'+
-     '<div class="dtop"><div class="dtabs">'+[['rot1','Roturación 1ra labor'],['rot2','Roturación 2da labor'],['fert','Fertilización']].map(function(t){return '<button data-dtab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</div><div class="params">'+params+'</div></div>'+
+     '<div class="dtop"><div class="dtabs">'+[['rot1','Roturación 1ra labor'],['rot2','Roturación 2da labor'],['fert','Fertilización única / 1ra'],['fert2','Fertilización 2da']].map(function(t){return '<button data-dtab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</div><div class="params">'+params+'</div></div>'+
      '<button class="ftoggle" data-dact="ftoggle" aria-expanded="'+!!D.fopen+'">'+ic('buscar',18,2.2)+'Filtros'+((act.length||0)?' ('+act.length+')':'')+'</button><div class="slicers'+(D.fopen?' open':'')+'"><div class="slicer"><span>Zona</span><div class="activef"><span class="zchip">Zona Norte</span></div></div>'+
-       '<div class="slicer"><span>Fecha de corte · 2026</span>'+timeline('corte',monthsCorte)+'</div>'+
-       '<div class="slicer"><span>'+lab+' · 2026</span>'+timeline('mes',monthsLab)+'</div>'+
+       (anos.length>1?'<div class="slicer"><span>Año</span><div class="activef">'+anos.map(function(a){return '<button class="zchip" data-dano="'+a+'" aria-pressed="'+(a===ano)+'">'+a+'</button>';}).join('')+'</div></div>':'')+
+       '<div class="slicer"><span>Fecha de corte o siembra · '+ano+'</span>'+timeline('corte',monthsCorte)+'</div>'+
+       '<div class="slicer"><span>'+lab+' · '+ano+'</span>'+timeline('mes',monthsLab)+'</div>'+
        (act.length?'<div class="slicer"><span>Filtros activos</span><div class="activef">'+act.join('')+'<button class="clr" data-dact="clear">Quitar todos</button></div></div>':'')+
      '</div></div>'+
    (empty?'<div class="dc dnote" role="status" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap">Ningún registro cumple los filtros elegidos. <button class="chip" data-dact="clear">Quitar filtros</button></div>':'')+
    '<div class="dgrid">'+
      '<div class="dc s3 kp"><span class="kic">'+ic('tractor',30)+'</span><span><b>'+nd(ha(prog))+'</b><span>Acumulado año (ha programadas)</span></span></div>'+
      '<div class="dc s3 kp"><span class="kic" style="background:var(--ok-bg);color:var(--ok)">'+ic('check',30,2.4)+'</span><span><b>'+nd(ha(real))+'</b><span>Hectáreas realizadas</span><em>'+nd(pf(pct(real,prog)))+' de lo programado</em><span class="pb"><i style="width:'+Math.min(100,pct(real,prog))+'%;background:var(--ok)"></i></span></span></div>'+
-     '<div class="dc s3 kp"><span class="kic" style="background:var(--warn-bg);color:var(--warn)">'+ic('lista',30)+'</span><span><b>'+nd(ha(pend))+'</b><span>Hectáreas pendientes</span><em>'+nd(pf(pct(pend,prog)))+' de lo programado</em><span class="pb"><i style="width:'+Math.min(100,pct(pend,prog))+'%;background:var(--warn)"></i></span></span></div>'+
+     '<div class="dc s3 kp"><span class="kic" style="background:var(--warn-bg);color:var(--warn)">'+ic('lista',30)+'</span><span><b>'+nd(ha(pend))+'</b><span>Hectáreas pendientes</span><em>'+nd(pf(pct(pend,prog)))+' de lo programado'+(cerr>0?' · '+ha(cerr)+' ha cerradas sin realizar':'')+'</em><span class="pb"><i style="width:'+Math.min(100,pct(pend,prog))+'%;background:var(--warn)"></i></span></span></div>'+
      '<div class="dc s3 kp dark"><span class="kic">'+ic('reloj',30)+'</span><span><b>'+nd(avgD.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1}))+'</b><span>'+diasT+' después del corte</span><em>Propio (Cavi) '+nd(pf(pct(propHa,real)))+' · Contratistas '+nd(pf(pct(contrHa,real)))+'</em></span></div>'+
      '<div class="dc s4"><h3>Distribución condición de suelo y oportunidad<small>Hectáreas realizadas · el anillo es el % dentro de cada condición de suelo</small></h3>'+
        '<div class="matrix"><div></div><div class="mh">Oportuno</div><div class="mh">Tardío</div>'+
        '<div class="mh">Friable</div>'+cell('FRIABLE','OPORTUNO','Oportuno')+cell('FRIABLE','TARDIO','Tardío')+
-       '<div class="mh">Húmedo</div>'+cell('HUMEDO','OPORTUNO','Oportuno')+cell('HUMEDO','TARDIO','Tardío')+'</div></div>'+
+       '<div class="mh">Húmedo</div>'+cell('HUMEDO','OPORTUNO','Oportuno')+cell('HUMEDO','TARDIO','Tardío')+'</div>'+(sinS>0.001?'<div class="dnote">'+ha(sinS)+' ha realizadas no tienen dato de suelo.</div>':'')+'</div>'+
      '<div class="s8" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px">'+
        dcard('IDEAL','Ideal','var(--ok)', '% del área realizada')+dcard('NORMAL','Normal','var(--warn)','% del área realizada')+dcard('TARDIO','Tardía','var(--bad)','% del área realizada')+
-       '<div class="dc s12"><h3>Oportunidad del área pendiente<small>Calculada hoy, '+fdate(HOY)+', con las reglas vigentes · '+ha(pendTot)+' ha</small></h3><div class="bars">'+popRow('IDEAL','Ideal','var(--ok)')+popRow('NORMAL','Normal','var(--warn)')+popRow('TARDIO','Tardía','var(--bad)')+'</div></div>'+
-     '</div>'+
+       '<div class="dc s12"><h3>Oportunidad del área pendiente<small>Calculada hoy, '+fdate(HOY)+', con las reglas vigentes · '+ha(pendTot)+' ha</small></h3><div class="bars">'+popRow('IDEAL','Ideal','var(--ok)')+popRow('NORMAL','Normal','var(--warn)')+popRow('TARDIO','Tardía','var(--bad)')+'</div><div class="dnote">Toque una barra para ver sus suertes pendientes.</div></div>'+
+     '</div>'+(D.pop?'<div class="dc s12" style="padding:0;border:0;background:none;box-shadow:none">'+popLista(bPop,D.pop)+'</div>':'')+
      '<div class="dc s6"><h3>Área realizada<small>'+implT+' · hectáreas y porcentaje</small></h3>'+bars(implRows,'impl',sum(implRows,'v'))+'</div>'+
      '<div class="dc s6"><h3>Área realizada<small>Por contratista · hectáreas y porcentaje</small></h3>'+bars(empRows,'emp',sum(empRows,'v'))+'</div>'+
      '<div class="dc s12 mchart"><h3>Área realizada por mes<small>Hectáreas realizadas según '+lab.toLowerCase()+' · toque un mes para filtrar</small></h3>'+mc.bars+'<div class="dnote">La precipitación se mostrará aquí cuando se registre la lluvia diaria de los pluviómetros en la app.</div></div>'+
-     '<div class="dc s12"><div class="dchead"><h3>Detalle por suerte<small>'+rowsT.length+(rowsT.length===1?' suerte':' suertes')+' con los filtros actuales</small></h3><button class="chip" data-dact="tabla">'+(D.tabla?'Ocultar detalle':'Ver detalle')+'</button></div>'+
-       (D.tabla?'<div class="tblwrap"><table class="dtable"><thead><tr><th>Suerte</th><th>Lote</th><th>ZA</th><th>Corte</th><th>'+lab+'</th><th>'+(tab==='fert'?'Tipo':'Implemento')+'</th><th>Contratista</th><th class="n">Prog. ha</th><th class="n">Real. ha</th><th class="n">Pend. ha</th><th class="n">Días</th><th>Oportunidad</th><th>Suelo</th></tr></thead><tbody>'+
-         rowsT.map(function(x){var o=x.op||(x.pop?x.pop+' (pend.)':''); return '<tr><td><b>'+esc(x.s)+'</b></td><td>'+esc(x.lt||'')+'</td><td>'+esc(x.za||'')+'</td><td>'+(x.fc?fshort(x.fc):'')+'</td><td>'+(x.f?fshort(x.f):'—')+'</td><td>'+esc(implL(x.impl))+'</td><td>'+esc(empL(x.emp))+'</td><td class="n">'+ha(x.prog)+'</td><td class="n">'+ha(x.real)+'</td><td class="n">'+ha(x.pend)+'</td><td class="n">'+(x.dias||'')+'</td><td>'+esc(cap(o.toLowerCase()))+'</td><td>'+esc(cap(String(x.suelo).toLowerCase()))+'</td></tr>';}).join('')+
+     '<div class="dc s12"><div class="dchead"><h3>Detalle por suerte<small>'+nSu+(nSu===1?' suerte':' suertes')+(rowsT.length!==nSu?' · '+rowsT.length+' registros':'')+' con los filtros actuales</small></h3><button class="chip" data-dact="tabla">'+(D.tabla?'Ocultar detalle':'Ver detalle')+'</button></div>'+
+       (D.tabla?'<div class="tblwrap"><table class="dtable"><thead><tr><th>Lote</th><th>Suerte</th><th>ZA</th><th>Siembra / corte</th><th>'+lab+'</th><th>'+(fe?'Tipo':'Implemento')+'</th><th>Contratista</th><th class="n">Prog. ha</th><th class="n">Real. ha</th><th class="n">Pend. ha</th><th class="n">Días</th><th>Oportunidad</th><th>Suelo</th></tr></thead><tbody>'+
+         rowsT.map(function(x){var o=x.op||(x.pop?x.pop+' (pend.)':(x.cerr?'No realizada':'')); return '<tr><td><b>'+esc(x.lt||'')+'</b></td><td>'+esc(x.s)+'</td><td>'+esc(x.za||'')+'</td><td>'+(x.fc?fshort(x.fc):'')+'</td><td>'+(x.f?fshort(x.f):'—')+'</td><td>'+esc(dImpl(x.impl))+'</td><td>'+esc(empL(x.emp))+'</td><td class="n">'+ha(x.prog)+'</td><td class="n">'+ha(x.real)+'</td><td class="n">'+ha(x.pend)+'</td><td class="n">'+(x.dias||'')+'</td><td>'+esc(cap(o.toLowerCase()))+'</td><td>'+esc(cap(String(x.suelo).toLowerCase()))+'</td></tr>';}).join('')+
          '</tbody></table></div>':'')+
      '</div>'+
    '</div>'+
-   '<div class="dnote">Datos: B.D. Roturación y B.D. Fertilización (libros de control 2026, Zona Norte). En la app real se calcula en vivo desde la base de datos.</div>'+
+   '<div class="dnote">Datos de la app: lo mismo que Pendientes. Lo hecho antes de la app viene de los libros de control 2026. Zona Norte.</div>'+
   '</div>';
-  var sc=dashEl.scrollTop; dashEl.innerHTML=h; dashEl.scrollTop=sc;
+  var sc=dashEl.scrollTop, tw=[].map.call(dashEl.querySelectorAll('.tblwrap'),function(e){return [e.scrollTop,e.scrollLeft];}); dashEl.innerHTML=h; dashEl.scrollTop=sc; [].forEach.call(dashEl.querySelectorAll('.tblwrap'),function(e,i){ if(tw[i]){ e.scrollTop=tw[i][0]; e.scrollLeft=tw[i][1]; } });
 }
+function dImpl(v){ return v==='POR DEFINIR'?'Por definir':nomImpl(v); }
 function openDash(){ dashEl.hidden=false; document.body.style.overflow='hidden'; renderDash(); dashEl.scrollTop=0; }
 function closeDash(){ if(location.hash==='#tablero'){ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){} } dashEl.hidden=true; document.body.style.overflow=''; tipEl.hidden=true; }
 dashEl.addEventListener('click', function(ev){
-  var t=ev.target.closest('[data-dk],[data-dtab],[data-dact],[data-dtl],[data-drm],[data-dmes]'); if(!t) return;
+  var t=ev.target.closest('[data-dk],[data-dtab],[data-dact],[data-dtl],[data-drm],[data-dmes],[data-dpop],[data-pl],[data-dano]'); if(!t) return;
   ev.stopPropagation();
   var a;
-  if((a=t.getAttribute('data-dk'))){ var v=t.getAttribute('data-dv'); D.f[a]=(D.f[a]===v?null:v); }
-  else if((a=t.getAttribute('data-dtab'))){ D.tab=a; D.f={}; D.corte=[]; D.mes=[]; }
+  if((a=t.getAttribute('data-pl'))){ tipEl.hidden=true; abrirSuerte(a,t.getAttribute('data-pg')); return; }
+  if((a=t.getAttribute('data-dpop'))){ D.pop=D.pop===a?null:a; tipEl.hidden=true; renderDash(); var pl=document.getElementById('poplist'), pb=dashEl.querySelector('[data-dpop="'+a+'"]'); if(pb)pb.focus({preventScroll:true}); if(pl)pl.scrollIntoView({block:'nearest',behavior:'smooth'}); tipEl.hidden=true; return; }
+  if((a=t.getAttribute('data-dano'))){ D.ano=+a; D.corte=[]; D.mes=[]; }
+  else if((a=t.getAttribute('data-dk'))){ var v=t.getAttribute('data-dv'); D.f[a]=(D.f[a]===v?null:v); }
+  else if((a=t.getAttribute('data-dtab'))){ D.tab=a; D.f={}; D.corte=[]; D.mes=[]; D.pop=null; }
   else if((a=t.getAttribute('data-dtl'))){ var m=+t.getAttribute('data-dm'), arr=D[a], i=arr.indexOf(m); if(i>=0)arr.splice(i,1); else arr.push(m); }
   else if(t.hasAttribute('data-dmes')){ var mm=+t.getAttribute('data-dmes'), j=D.mes.indexOf(mm); if(j>=0)D.mes.splice(j,1); else D.mes=[mm]; }
   else if((a=t.getAttribute('data-drm'))){ if(a==='corte'||a==='mes') D[a]=[]; else D.f[a]=null; }
-  else if((a=t.getAttribute('data-dact'))){ if(a==='close'){ closeDash(); return; } if(a==='clear'){ D.f={}; D.corte=[]; D.mes=[]; } if(a==='tabla'){ D.tabla=!D.tabla; } if(a==='ftoggle'){ D.fopen=!D.fopen; } }
+  else if((a=t.getAttribute('data-dact'))){ if(a==='close'){ closeDash(); return; } if(a==='clear'){ D.f={}; D.corte=[]; D.mes=[]; } if(a==='popx'){ D.pop=null; } if(a==='tabla'){ D.tabla=!D.tabla; } if(a==='ftoggle'){ D.fopen=!D.fopen; } }
   tipEl.hidden=true; renderDash();
 });
-document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && !dashEl.hidden) closeDash(); });
+document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && !dashEl.hidden && SM.hidden) closeDash(); });
 dashEl.addEventListener('mousemove', function(ev){
   var t=ev.target.closest('[data-tip]'); if(!t){ tipEl.hidden=true; return; }
   tipEl.textContent=t.getAttribute('data-tip'); tipEl.hidden=false;
@@ -2235,7 +2280,7 @@ function nombreLab(x){
 function filaDe(k){ var l=filas(); for(var i=0;i<l.length;i++)if(l[i].k===k)return l[i]; return null; }
 var GRP_N={R1:'Primera roturación',R2:'Segunda roturación',F:'Fertilización',F1:'Fertilización',F2:'Fertilización · 2da fracción',M1:'Malezas · 1ra aplicación',M2:'Malezas · 2da aplicación',M3:'Malezas · otras aplicaciones',M:'Malezas'};
 function abrirSuerte(k,grp){ V.sm={k:k,tab:grp?'prog':(V.sm&&V.sm.k===k?V.sm.tab:'prog'),form:null,grp:grp||null}; SM.hidden=false; document.documentElement.style.overflow='hidden'; document.body.classList.add('smopen'); pintarSuerte(); }
-function cerrarSuerte(){ if(!SM||SM.hidden)return; SM.hidden=true; V.sm=null; document.documentElement.style.overflow=''; document.body.classList.remove('smopen'); if(abierta&&V.screen==='pendientes')refreshPend(); if(RD&&!RD.hidden){ document.documentElement.style.overflow='hidden'; pintarRes(); } }
+function cerrarSuerte(){ if(!SM||SM.hidden)return; SM.hidden=true; V.sm=null; document.documentElement.style.overflow=''; document.body.classList.remove('smopen'); if(!dashEl.hidden)renderDash(); if(abierta&&V.screen==='pendientes')refreshPend(); if(RD&&!RD.hidden){ document.documentElement.style.overflow='hidden'; pintarRes(); } }
 function pintarSuerte(){
   if(!V.sm)return; var r=filaDe(V.sm.k); if(!r){ cerrarSuerte(); return; }
   var ed=puedeEditar(), pl=r.tipo==='PLANTILLA', tab=V.sm.tab;
