@@ -213,7 +213,7 @@ var st=document.createElement('style'); st.textContent=css; document.head.append
 /* ================= Ingreso ================= */
 /* Pasos: lista (elegir usuario) → clave → cambiar (obligatorio la primera vez, o voluntario) */
 var L={paso:'lista',u:null,err:''}, INTENTOS={};
-var login=document.createElement('div'); login.className='acc'; login.hidden=true; login.setAttribute('role','dialog'); login.setAttribute('aria-label','Ingreso');
+var login=document.createElement('div'); login.className='acc men men-in'; login.hidden=true; login.setAttribute('role','dialog'); login.setAttribute('aria-label','Ingreso');
 document.body.appendChild(login);
 function ini(n){var w=String(n).split(/\s+/).filter(function(x){return x&&!/^(de|del|la|las|los|y)$/i.test(x);}); return (w.length>1?w[0].charAt(0)+w[w.length-1].charAt(0):String(n).slice(0,2)).toUpperCase();}
 var OJO='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -226,38 +226,37 @@ function avatar(u,big){ return '<span class="acc-av" style="background:'+esc(u.c
 function bloqueo(id){ var b=INTENTOS[id]; return b&&b.hasta>Date.now()?Math.ceil((b.hasta-Date.now())/1000):0; }
 function renderLogin(){
   if(login.hidden)return;
-  var h='<div class="acc-card">';
+  /* Dibujo: ENTRADA_CANA en menu.js (2026-12-25). Aquí solo el contenido y la lógica. */
+  var vis=function(u){ return {id:esc(u.id),nombre:esc(u.nombre),cargo:esc(cargoDe(u)),ini:esc(ini(u.nombre)),color:esc(u.color||'#4A574E')}; };
+  var pie=NB?(L.ocupado?'Conectando con la base de datos…':'CAVI · datos guardados en la base de datos'):'Prototipo · las contraseñas se guardan cifradas en este equipo.';
   if(L.paso==='lista'){
     var act=NB?(A.lista||[]):A.usuarios.filter(function(u){return u.activo;});
-    if(NB&&!act.length)h+='<p class="acc-note">'+(L.cargandoLista?'Cargando usuarios…':'No se pudo traer la lista de usuarios. Revise la conexión a internet.')+'</p>';
-    var grupos=[['jefe','Jefes de zona'],['tec','Tecnólogos'],['cons','Gerencia'],['admin','Administración']];
-    h+='<h1>'+(NB?'CañaLabores':'Inventario de suertes')+'<small>¿Quién va a entrar? Toque su nombre.</small></h1>'+
-      grupos.map(function(g){ var us=act.filter(function(u){return u.rol===g[0]||(g[0]==='admin'&&u.rol==='perm');}); if(!us.length)return '';
-        return '<div class="acc-grp">'+g[1]+'</div><div style="display:grid;gap:8px">'+us.map(function(u){
-          return '<button class="acc-u" data-l="'+u.id+'">'+avatar(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(cargoDe(u))+'</small></span></button>';}).join('')+'</div>';}).join('');
+    var de=function(r){ return act.filter(function(u){return r.indexOf(u.rol)>=0;}).sort(function(a,b){return r.indexOf(a.rol)-r.indexOf(b.rol);}).map(vis); };
+    login.innerHTML=window.ENTRADA_CANA.lista([['Jefes de zona','ent-jefe','#EBB03A',de(['jefe'])],['Tecnólogos','ent-tec','#7FC46F',de(['tec'])],['Administración','ent-adm','#8FB0CF',de(['cons','admin','perm'])]],
+      NB&&!act.length?(L.cargandoLista?'Cargando usuarios…':'No se pudo traer la lista de usuarios. Revise la conexión a internet.'):'',pie);
   } else {
-    var u=user(L.u);
-    var head='<div class="acc-row"><button class="acc-btn" data-l="atras">← '+(L.paso==='cambiar'&&L.voluntario&&me()?'Volver':'Cambiar de usuario')+'</button></div>'+
-      '<div style="display:flex;gap:12px;align-items:center">'+avatar(u,true)+'<div><b style="font-size:20px;display:block">'+esc(u.nombre)+'</b><span class="acc-note">'+esc(cargoDe(u))+'</span></div></div>';
+    var u=user(L.u), obligado=L.paso==='cambiar'&&u.debeCambiar&&!L.voluntario, c, no=L.ocupado?' disabled':'';
+    /* Saluda por el nombre solo a personas; los usuarios de oficina (Gerencia, Administrador…) no llevan nombre propio */
+    var hola='Hola'+(u.rol==='jefe'||u.rol==='tec'?', '+esc(String(u.nombre).split(/\s+/)[0]):'');
     if(L.paso==='clave'){
       var seg=bloqueo(u.id);
-      h+=head+'<form class="acc-form" data-form="entrar" novalidate>'+campoClave('lClave','Contraseña','current-password')+
+      c='<form class="acc-form" data-form="entrar" novalidate>'+campoClave('lClave','Contraseña','current-password')+
         '<div class="acc-err" role="alert">'+esc(seg?'Demasiados intentos. Espere '+seg+' segundos.':L.err)+'</div>'+
-        '<button class="acc-btn pri" type="submit"'+(seg?' disabled':'')+'>Entrar</button></form>'+
-        '<button class="acc-link" data-l="cambiar">Cambiar mi contraseña</button>'+
-        '<details><summary class="acc-link" style="list-style:none">¿Olvidó su contraseña?</summary><p class="acc-note">Pídale al Administrador que se la restablezca. Él le dará una contraseña temporal y la app le pedirá cambiarla al entrar.</p></details>';
+        '<button class="ent-ok" type="submit"'+(seg?' disabled':no)+'>'+(L.ocupado?'Entrando…':'Entrar')+'</button></form>'+
+        '<div class="ent-ot"><button type="button" class="acc-link" data-l="cambiar">Cambiar mi contraseña</button>'+
+        '<details><summary class="acc-link" style="list-style:none">¿Olvidó su contraseña?</summary><p>Pídale al Administrador que se la restablezca. Él le dará una contraseña temporal y la app le pedirá cambiarla al entrar.</p></details></div>';
     } else {
-      var obligado=u.debeCambiar&&!L.voluntario;
-      h+=head+(obligado?'<p class="acc-warn">Es su primera entrada o le restablecieron la contraseña. Cree una contraseña nueva para continuar.</p>':'<h1 style="font-size:22px">Cambiar contraseña</h1>')+
-        '<form class="acc-form" data-form="cambiar" novalidate>'+(obligado&&L.actualOk?'':campoClave('cActual',obligado?'Contraseña temporal':'Contraseña actual','current-password'))+
+      c='<form class="acc-form" data-form="cambiar" novalidate>'+(obligado&&L.actualOk?'':campoClave('cActual',obligado?'Contraseña temporal':'Contraseña actual','current-password'))+
         campoClave('cNueva','Contraseña nueva','new-password')+campoClave('cConf','Repita la contraseña nueva','new-password')+
         '<ul class="acc-rules" id="cReglas">'+reglasHTML('')+'</ul>'+
         '<div class="acc-err" role="alert">'+esc(L.err)+'</div>'+
-        '<button class="acc-btn pri" type="submit">Guardar contraseña'+(obligado?' y entrar':'')+'</button></form>';
+        '<button class="ent-ok" type="submit"'+no+'>'+(L.ocupado?'Guardando…':'Guardar contraseña'+(obligado?' y entrar':''))+'</button></form>';
     }
+    login.innerHTML=window.ENTRADA_CANA.clave({u:vis(u),cuerpo:c,volver:L.paso==='cambiar'&&L.voluntario&&me()?'Volver':'Cambiar de usuario',
+      titulo:L.paso==='clave'||obligado?hola:'Cambiar contraseña',
+      texto:L.paso==='clave'?'Escriba su contraseña para entrar':obligado?'Es su primera entrada o le restablecieron la contraseña. Cree una contraseña nueva para continuar.':'Escriba la actual y luego la nueva'});
   }
-  if(L.ocupado)h=h.replace(/(<button class="acc-btn pri" type="submit")/,'$1 disabled');
-  login.innerHTML=h+'<p class="acc-note" style="text-align:center">'+(NB?(L.ocupado?'Conectando con la base de datos…':'CAVI · Zona Norte · datos guardados en la base de datos'):'Prototipo · las contraseñas se guardan cifradas en este equipo.')+'</p></div>';
+  if(login.getAttribute('data-paso')!==L.paso+L.u){ login.setAttribute('data-paso',L.paso+L.u); login.scrollTop=0; }
   var f=login.querySelector('input[type=password]'); if(f)setTimeout(function(){try{f.focus();}catch(e){}},30);
 }
 function reglasHTML(c){ var cf=document.getElementById('cConf'); var lista=reglas(c).concat([[!!c&&cf&&cf.value===c,'Las dos contraseñas coinciden']]);
