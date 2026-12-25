@@ -3,7 +3,7 @@
   --verde:#1f9a3a; --verde-ink:#13692a; --verde-oscuro:#0b3d18; --verde-claro:#e3f4e6;
   --paja:#f2b705; --paja-claro:#fff6d6; --tinta:#111813; --tinta-2:#45514a; --borde:#8a958e; --linea:#d5dbd7;
   --fondo:#ffffff; --superficie:#f4f6f4; --error:#b3261e; --error-claro:#fdecea; --ok:#13692a; --borrador:#8a5a00; --pendiente:#5b4bb5;
-  --herb:#0b5e8a; --herb-claro:#e3f1fa; --bio:#6a3d9a; --bio-claro:#f1e9f9; --ins:#a12a5e; --ins-claro:#fbe8f0; --abono:#8a5a00; --abono-claro:#fdf0d0; --siembra:#13692a; --siembra-claro:#e3f4e6;
+  --herb:#0b5e8a; --herb-claro:#e3f1fa; --bio:#6a3d9a; --bio-claro:#f1e9f9; --ins:#a12a5e; --ins-claro:#fbe8f0; --abono:#8a5a00; --abono-claro:#fdf0d0; --ref:#0f6b6b; --ref-claro:#ddf3f1; --siembra:#13692a; --siembra-claro:#e3f4e6;
   --f:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;
   /* nombres que usa acceso.js (pantalla de entrada) */
   --bg:var(--superficie); --ink:var(--tinta); --ink-2:var(--tinta-2); --ink-3:var(--tinta-2); --surface:#fff; --surface-2:var(--superficie);
@@ -20,7 +20,7 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 svg.i.s{width:16px;height:16px}
 .n,td.r,th.r{font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.tipo-herbicida{--t:var(--herb);--tc:var(--herb-claro)} .tipo-bioestimulacion{--t:var(--bio);--tc:var(--bio-claro)} .tipo-insecticida{--t:var(--ins);--tc:var(--ins-claro)} .tipo-abono{--t:var(--abono);--tc:var(--abono-claro)} .tipo-siembra{--t:var(--siembra);--tc:var(--siembra-claro)}
+.tipo-herbicida{--t:var(--herb);--tc:var(--herb-claro)} .tipo-bioestimulacion{--t:var(--bio);--tc:var(--bio-claro)} .tipo-insecticida{--t:var(--ins);--tc:var(--ins-claro)} .tipo-abono{--t:var(--abono);--tc:var(--abono-claro)} .tipo-refuerzo{--t:var(--ref);--tc:var(--ref-claro)} .tipo-siembra{--t:var(--siembra);--tc:var(--siembra-claro)}
 
 /* Barra superior (igual a Madurantes) */
 .top{position:sticky;top:0;z-index:30;background:var(--verde-oscuro);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;
@@ -109,7 +109,7 @@ table.t td.tot{background:var(--tc,var(--verde-claro));font-weight:800;font-size
 table.t tr.suma td{font-weight:800;background:var(--superficie)}
 table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
 .nut{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.nut div{background:var(--abono-claro);border-radius:12px;padding:10px;text-align:center}
+.nut div{background:var(--tc,var(--abono-claro));border-radius:12px;padding:10px;text-align:center}
 .nut b{display:block;font-size:24px;font-weight:800}.nut small{color:var(--tinta-2)}
 
 /* Hojas (detalle, catálogo, vista previa) */
@@ -209,7 +209,7 @@ table.t tr.agua td{color:var(--t,var(--herb));font-style:italic}
   .pr .cmp-u{grid-column:2/4}
 }
 .apl{border-radius:14px;overflow:hidden;border:1px solid var(--linea);background:#fff}
-.apl>h3{margin:0;background:var(--abono-claro);color:var(--abono);padding:10px 14px;font-size:17px}
+.apl>h3{margin:0;background:var(--tc,var(--abono-claro));color:var(--t,var(--abono));padding:10px 14px;font-size:17px}
 .apl .prods{padding:8px}
 .sw{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
 .sw input{width:24px;height:24px}
