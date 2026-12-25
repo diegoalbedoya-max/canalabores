@@ -352,29 +352,19 @@ function entrar(){
 }
 
 /* ================= Menú de inicio (después de la contraseña) ================= */
-var menu=document.createElement('div'); menu.className='acc acc-menu'; menu.hidden=true; menu.setAttribute('role','dialog'); menu.setAttribute('aria-label','Menú');
+var menu=document.createElement('div'); menu.className='acc acc-menu men'; menu.hidden=true; menu.setAttribute('role','dialog'); menu.setAttribute('aria-label','Menú');
 document.body.appendChild(menu);
 var APS_P=null; /* sesión aparte para el Resumen APS, pedida al entrar con la contraseña */
 function mostrarMenu(){
   var u=me(); if(!u){ abrirLogin(); return; }
   if(window.INV&&window.INV.ocultar)window.INV.ocultar(); if(window.TEC){ window.TEC.ocultar(); window.TEC.revisar(); } adm.hidden=true; login.hidden=true; menu.hidden=false;
   var verInv=permiso(u.rol,'ver_inventario'), soloPerm=u.rol==='perm';
-  menu.innerHTML='<div class="acc-card">'+
-    '<div style="display:flex;gap:12px;align-items:center">'+avatar(u,true)+'<h1>CañaLabores<small>'+esc(u.nombre)+' · '+esc(cargoDe(u))+'</small></h1></div>'+
-    '<p class="acc-note" style="margin:0">¿Qué quiere abrir?</p>'+
-    (verInv?'<button class="acc-op" data-m="inv"><span class="ic" aria-hidden="true">📋</span><span><b>Inventario de suertes</b><small>Cronológico CAVI · cosechas, PPTO 2027, Excel Final</small></span></button>':'')+
-    (soloPerm?'':'<button class="acc-op" data-m="aps"><span class="ic" aria-hidden="true">🚜</span><span><b>Resumen APS</b><small>Adecuación, preparación y siembra · Zona Norte y Sur</small></span></button>'+
-    '<button class="acc-op" data-m="riegos"><span class="ic" aria-hidden="true">💧</span><span><b>Programación de riegos</b><small>Balance hídrico · prioridades, reporte por técnico, Excel</small></span></button>')+
-    '<button class="acc-op" data-m="permisos"><span class="ic" aria-hidden="true">📝</span><span><b>Permisos</b><small>Solicitud de permiso personal · firma, foto y PDF</small></span></button>'+
-    (verInv?'<button class="acc-op" data-m="madurantes"><span class="ic" aria-hidden="true">🌾</span><span><b>Madurantes</b><small>Fecha de aplicación y dosis de madurante · PDF y Excel</small></span></button>':'')+
-    (verInv?'<button class="acc-op" data-m="formulaciones"><span class="ic" aria-hidden="true">🧪</span><span><b>Formulaciones</b><small>Herbicidas, abonos y semilla · total de insumos, imagen y PDF</small></span></button>':'')+
-    (verInv?'<button class="acc-op" data-m="suelos"><span class="ic" aria-hidden="true">🌱</span><span><b>Análisis de suelos</b><small>Química por suerte · rangos, mapa de MO y pH, Excel</small></span></button>':'')+ /* Suelos (2026-12-19): ve quien ve el Inventario; edita solo el Jefe de zona Norte */
-    (verInv?'<button class="acc-op" data-m="labores"><span class="ic" aria-hidden="true">🗓️</span><span><b>Labores de campo</b><small>Roturación, abono, malezas y lluvia · semáforo y tablero</small></span></button>':'')+ /* Labores (2026-12-20): ve quien ve el Inventario; registra solo el Jefe de zona Norte */
-    (window.TEC&&window.TEC.puede()?'<button class="acc-op" data-m="tecnicos"><span class="ic" aria-hidden="true">👷</span><span><b>Técnicos por lote</b><small>Solo usted · qué técnico atiende cada lote, editable</small></span></button>':'')+ /* Técnicos por lote (2026-12-15): solo el Jefe de zona Norte */
-    (u.edita||soloPerm?'':'<p class="acc-note" style="margin:0">Su usuario es de <b>solo consulta</b>: puede ver y descargar, no modificar.</p>')+
-    '<div class="acc-row">'+(window.CLAPP.puede('administrar_usuarios')?'<button class="acc-btn" data-m="usuarios">👥 Usuarios</button>':'')+
-      '<button class="acc-btn" data-m="clave">🔑 Mi contraseña</button><button class="acc-btn" data-m="salir" title="Cerrar la sesión y volver a la pantalla de ingreso">⎋ Salir</button></div>'+
-  '</div>';
+  /* Dibujo del menú: menu.js («El ciclo de la caña», 2026-12-25). Aquí solo se decide qué ve cada usuario. */
+  var ve={permisos:1}; if(!soloPerm){ ve.aps=1; ve.riegos=1; }
+  if(verInv)['inv','madurantes','formulaciones','suelos','labores'].forEach(function(k){ve[k]=1;}); /* Suelos y Labores: las ve quien ve el Inventario; edita solo el Jefe de zona Norte */
+  if(window.TEC&&window.TEC.puede())ve.tecnicos=1; /* Técnicos por lote: solo el Jefe de zona Norte */
+  if(window.CLAPP.puede('administrar_usuarios'))ve.usuarios=1;
+  menu.innerHTML=window.MENU_CANA({nombre:esc(u.nombre),cargo:esc(cargoDe(u)),ini:avatar(u,true).replace(/<[^>]*>/g,''),ve:ve,consulta:!(u.edita||soloPerm)});
   menu.scrollTop=0;
 }
 if(NB)window.CLAPP.menu=function(){ mostrarMenu(); };
