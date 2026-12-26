@@ -2,7 +2,7 @@
    Estilo común para las demás apps: cielo claro con caña, franja azul con raya dorada, ícono verde, dorado solo para lo principal,
    y rojo / amarillo / verde solo para Tardío / Normal / Ideal. */
 :root,:root[data-theme="light"]{--sol:#EBB03A;--sol-2:#F5C04F;--verde:#DFEDDB;--verde-t:#17603A;--borde:#8C988F;
-  --ok:#2F6E3D;--ok-bg:#DFEDDB;--warn:#8A6412;--warn-bg:#F8EACB;--warn-ink:#6E4900;--bad:#B3372C;--bad-bg:#F8E1DD;--na:#5F6B63;
+  --ok:#2F6E3D;--ok-bg:#DFEDDB;--warn:#F5C518;--warn-bg:#FFF1B3;--warn-ink:#6E4900;--bad:#B3372C;--bad-bg:#F8E1DD;--na:#5F6B63;
   --dhead:#17324D;--dsel:#EBB03A}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #17324D;outline-offset:1px;box-shadow:0 0 0 6px #F2B632}
 
@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .lh{font:700 26px/1.08 var(--f-head);margin:4px 0 -4px}
 .light3{gap:10px}
 .light{align-items:flex-start;text-align:left;padding:14px 18px;gap:0;border-radius:14px;color:#fff}
-.light.k-bad{background:var(--bad);color:#fff}.light.k-warn{background:var(--warn);color:#fff}.light.k-ok{background:var(--ok);color:#fff}
+.light.k-bad{background:var(--bad);color:#fff}.light.k-warn{background:var(--warn);color:#15201A}.light.k-ok{background:var(--ok);color:#fff}
 .light .n{font-size:48px}.light .t{font-size:18px}
 .light:hover{filter:brightness(1.1)}
 .tile.big{position:relative;overflow:hidden;width:100%;min-height:124px;background:var(--sol);color:#15201A;border-radius:18px;padding:18px 28px;gap:22px}
@@ -131,6 +131,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c,var(--na));flex:none}
 .o-bad{--c:var(--bad)}.o-warn{--c:var(--warn)}.o-ok{--c:var(--ok)}.o-na{--c:var(--na)}
 .pley .dot{margin-right:7px}
+/* Normal = amarillo de semáforo: encima siempre letra oscura (él, 25-dic) */
+.o-warn .dot{box-shadow:0 0 0 1px #A87F00}
+:is(.ptab,.pcs) .stb.o-warn{background:#FFF6D0;color:#5C4300}
+.sb.op.o-warn{color:#15201A}
+.tb-b button.warn,.tb-o .tb-br i.warn{color:#15201A}
 .ptw{border-radius:16px}
 .ptab{font-size:16px;border-collapse:separate;border-spacing:0}
 .ptab th{background:#17324D;color:#fff;font-size:15px;line-height:1.15;text-transform:none;letter-spacing:0;white-space:normal;vertical-align:bottom;padding:12px 6px}
