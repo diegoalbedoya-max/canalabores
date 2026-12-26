@@ -79,7 +79,7 @@ table.junta th,table.junta td{padding-left:7px;padding-right:7px}
 /* ---------- Ficha ---------- */
 .det{gap:0}.hoja.ficha>.det{margin:0 -26px}
 .det-h{display:flex;align-items:center;gap:18px;padding:18px 26px;background:linear-gradient(#F7F9F5,#E3EAE4);border-bottom:5px solid #17324D}
-.det-h .tit{flex:1;display:grid;gap:8px;justify-items:start}.det .nom{font:700 38px/1.05 var(--fh);color:var(--tinta)}.det .fecha-f{min-height:0;flex:none}.det .fecha-f b{font-size:31px}.det .fecha-f b::first-letter{text-transform:uppercase}
+.det-h .tit{flex:1;min-width:0;display:grid;gap:8px;justify-items:start}.det .nom{overflow-wrap:anywhere;font:700 38px/1.05 var(--fh);color:var(--tinta)}.det .fecha-f{min-height:0;flex:none}.det .fecha-f b{font-size:31px}.det .fecha-f b::first-letter{text-transform:uppercase}
 .det-h .d-pm{margin-bottom:-18px;flex:0 1 190px}
 .hoja.ficha .det-h{position:sticky;top:0;z-index:3}
 .det-c{padding:22px 26px;display:grid;gap:16px}.det-c>div{display:grid;gap:12px;align-content:start}.det h3{font-size:24px;color:var(--tinta);margin:4px 0 -4px}

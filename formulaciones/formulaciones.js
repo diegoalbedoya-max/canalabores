@@ -164,7 +164,7 @@ function mapasHTML(r){ var l=mapasDe(r); return l.map(function(m){ return '<figu
 function faltaArea(ds){ var t={}, a={}; ds.forEach(function(d){ (d.suertes||[]).forEach(function(s){ t[s.k]=Math.max(t[s.k]||0,M.num(s.areaT)||M.num(s.area)||0); a[s.k]=(a[s.k]||0)+(M.num(s.area)||0); }); });
   return M.red(Object.keys(t).reduce(function(x,k){ return x+Math.max(0,t[k]-a[k]); },0),2); }
 function nombreDe(r){ var p=parteInfo(r); return nombreBase(r)+(p?' · '+p.corta:''); }
-function nombreBase(r){ var d=r.d; if(d.nombre)return d.nombre; var l=lotesTxt(r.tipo,d); return (r.tipo==='siembra'?'Siembra ':'Fórmula ')+(l.length?y_(l.map(String)):'sin suertes'); }
+function nombreBase(r){ var d=r.d; if(d.nombre)return String(d.nombre).replace(/(\d{2,}[A-Za-z]?),(?=\d{2,})/g,'$1, '); var l=lotesTxt(r.tipo,d); return (r.tipo==='siembra'?'Siembra ':'Fórmula ')+(l.length?y_(l.map(String)):'sin suertes'); }
 function metodoTxt(d){ var m=d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual'; return m+(d.metodo==='manual'?' · bomba de espalda':''); }
 /* Ajustes de una fórmula ya guardada (13-dic-2026): se conserva la fecha de formulación y queda el registro de qué cambió */
 function aplTxt(d){ return (d.metodo==='dron'?'Dron':d.metodo==='tractor'?'Tractor':'Manual')+' '+nf(d.agua,0)+' L'; }
