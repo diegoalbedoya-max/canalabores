@@ -27,25 +27,26 @@ var CAMPOS=[
 var TEXTO={planta:1,empresa:1,hda:1,prof:1,id:1,textura:1,ste:1};
 var NUM=CAMPOS.map(function(c){return c[0];}).filter(function(k){ return !TEXTO[k]&&['reg','anio','fecha','sec'].indexOf(k)<0; });
 
-/* Variables que se analizan (por suerte). r = reglas del rango; col = colores (bajo, medio, alto) */
+/* Variables que se analizan (por suerte). r = reglas del rango; col = colores (bajo, medio, alto).
+   Colores decididos por él el 26-dic-2026: rojo / amarillo / verde como semáforo. Ca/Mg: lo deseable es 2:1. Boro, cobre, hierro, manganeso y zinc: verde el medio y azul el alto («por encima de lo necesario»). pH alcalino en azul. Los límites no cambiaron. */
 var VAR=[
- {k:'mo',n:'Materia orgánica',u:'%',d:2,f:'L',a:2,b:4,hi:'gt',et:['<2','2-4','>4'],ni:['BAJA','MEDIA','ALTA'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F3E3C3','#2E5E1E']},
- {k:'ph',n:'pH',u:'',d:2,f:'L',a:5.5,b:7.3,hi:'gt',et:['<5.5','5.5-7.3','>7.3'],ni:['ÁCIDO','NEUTRO','ALCALINO'],col:['#D0573A','#2E7D32','#3F5FB0'],sec:['#D0573A','#3F5FB0'],div:true},
- {k:'camg',n:'Relación Ca/Mg',u:'',d:2,f:'T',a:1,b:2,hi:'ge',et:['1:2','1:1','2:1'],ni:['1:2','1:1','2:1'],col:['#B5562C','#2E7D32','#4F6FB5'],sec:['#B5562C','#4F6FB5'],div:true,ordenGen:[0,1,2]},
- {k:'na',n:'Sodio (Na)',u:'meq/100g',d:3,f:'L',a:0.05,b:0.1,hi:'gt',et:['<0.05','0.05-0.1','>0.1'],ni:['BAJO','MEDIO','ALTO'],col:['#2E7D32','#E2A53A','#C0392B'],sec:['#E8F2E4','#9C2A20']},
- {k:'p',n:'Fósforo (P)',u:'ppm',d:1,f:'L',a:5,b:10,hi:'gt',et:['<5','5-10','>10'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'k',n:'Potasio (K)',u:'meq/100g',d:2,f:'L',a:0.2,b:0.4,hi:'gt',et:['<0,2','0,2-0,4','>0,4'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'camgk',n:'Relación (Ca+Mg)/K',u:'',d:1,f:'T',a:70,b:100,hi:'gt',et:['<70','70-100','>100'],ni:['<70','70-100','>100'],col:['#2E7D32','#E2A53A','#C0392B'],sec:['#E8F2E4','#9C2A20']},
- {k:'ca',n:'Calcio (Ca)',u:'meq/100g',d:1,f:'L',a:3,b:6,hi:'gt',et:['<3','3-6','>6'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'mg',n:'Magnesio (Mg)',u:'meq/100g',d:1,f:'L',a:1.5,b:2.5,hi:'gt',et:['<1.5','1.5-2.5','>2.5'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'cic',n:'CIC',u:'meq/100g',d:1,f:'L',a:10,b:20,hi:'gt',et:['<10','10-20','>20'],ni:['BAJA','MEDIA','ALTA'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'ce',n:'Conductividad (CE)',u:'dS/m',d:2,f:'L',a:2,b:4,hi:'gt',et:['<2','2-4','>4'],ni:['BAJA','MEDIA','ALTA'],col:['#2E7D32','#E2A53A','#C0392B'],sec:['#E8F2E4','#9C2A20']},
- {k:'s',n:'Azufre (S)',u:'ppm',d:1,f:'L',a:6,b:12,hi:'gt',et:['<6','6-12','>12'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'b',n:'Boro (B)',u:'ppm',d:2,f:'L',a:0.4,b:0.6,hi:'gt',et:['<0.4','0.4-0.6','>0.6'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'cu',n:'Cobre (Cu)',u:'ppm',d:2,f:'L',a:1,b:3,hi:'gt',et:['<1','1-3','>3'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'fe',n:'Hierro (Fe)',u:'ppm',d:1,f:'L',a:40,b:80,hi:'gt',et:['<40','40-80','>80'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'mn',n:'Manganeso (Mn)',u:'ppm',d:1,f:'L',a:20,b:40,hi:'gt',et:['<20','20-40','>40'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
- {k:'zn',n:'Zinc (Zn)',u:'ppm',d:2,f:'L',a:1,b:1.5,hi:'gt',et:['<1','1-1.5','>1.5'],ni:['BAJO','MEDIO','ALTO'],col:['#C0392B','#E2A53A','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'mo',n:'Materia orgánica',u:'%',d:2,f:'L',a:2,b:4,hi:'gt',et:['<2','2-4','>4'],ni:['BAJA','MEDIA','ALTA'],col:['#B3261E','#F2C230','#2E7D32'],sec:['#F3E3C3','#2E5E1E']},
+ {k:'ph',n:'pH',u:'',d:2,f:'L',a:5.5,b:7.3,hi:'gt',et:['<5.5','5.5-7.3','>7.3'],ni:['ÁCIDO','NEUTRO','ALCALINO'],col:['#B3261E','#2E7D32','#3F5FB0'],sec:['#D0573A','#3F5FB0'],div:true},
+ {k:'camg',n:'Relación Ca/Mg',u:'',d:2,f:'T',a:1,b:2,hi:'ge',et:['1:2','1:1','2:1'],ni:['1:2','1:1','2:1'],col:['#B3261E','#F2C230','#2E7D32'],sec:['#B5562C','#4F6FB5'],div:true,ordenGen:[0,1,2]},
+ {k:'na',n:'Sodio (Na)',u:'meq/100g',d:3,f:'L',a:0.05,b:0.1,hi:'gt',et:['<0.05','0.05-0.1','>0.1'],ni:['BAJO','MEDIO','ALTO'],col:['#2E7D32','#F2C230','#B3261E'],sec:['#E8F2E4','#9C2A20']},
+ {k:'p',n:'Fósforo (P)',u:'ppm',d:1,f:'L',a:5,b:10,hi:'gt',et:['<5','5-10','>10'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#F2C230','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'k',n:'Potasio (K)',u:'meq/100g',d:2,f:'L',a:0.2,b:0.4,hi:'gt',et:['<0,2','0,2-0,4','>0,4'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#F2C230','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'camgk',n:'Relación (Ca+Mg)/K',u:'',d:1,f:'T',a:70,b:100,hi:'gt',et:['<70','70-100','>100'],ni:['<70','70-100','>100'],col:['#2E7D32','#F2C230','#B3261E'],sec:['#E8F2E4','#9C2A20']},
+ {k:'ca',n:'Calcio (Ca)',u:'meq/100g',d:1,f:'L',a:3,b:6,hi:'gt',et:['<3','3-6','>6'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#F2C230','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'mg',n:'Magnesio (Mg)',u:'meq/100g',d:1,f:'L',a:1.5,b:2.5,hi:'gt',et:['<1.5','1.5-2.5','>2.5'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#F2C230','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'cic',n:'CIC',u:'meq/100g',d:1,f:'L',a:10,b:20,hi:'gt',et:['<10','10-20','>20'],ni:['BAJA','MEDIA','ALTA'],col:['#B3261E','#F2C230','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'ce',n:'Conductividad (CE)',u:'dS/m',d:2,f:'L',a:2,b:4,hi:'gt',et:['<2','2-4','>4'],ni:['BAJA','MEDIA','ALTA'],col:['#2E7D32','#F2C230','#B3261E'],sec:['#E8F2E4','#9C2A20']},
+ {k:'s',n:'Azufre (S)',u:'ppm',d:1,f:'L',a:6,b:12,hi:'gt',et:['<6','6-12','>12'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#F2C230','#2E7D32'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'b',n:'Boro (B)',u:'ppm',d:2,f:'L',a:0.4,b:0.6,hi:'gt',et:['<0.4','0.4-0.6','>0.6'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#2E7D32','#3F5FB0'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'cu',n:'Cobre (Cu)',u:'ppm',d:2,f:'L',a:1,b:3,hi:'gt',et:['<1','1-3','>3'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#2E7D32','#3F5FB0'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'fe',n:'Hierro (Fe)',u:'ppm',d:1,f:'L',a:40,b:80,hi:'gt',et:['<40','40-80','>80'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#2E7D32','#3F5FB0'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'mn',n:'Manganeso (Mn)',u:'ppm',d:1,f:'L',a:20,b:40,hi:'gt',et:['<20','20-40','>40'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#2E7D32','#3F5FB0'],sec:['#F6E7C8','#1F5C3A']},
+ {k:'zn',n:'Zinc (Zn)',u:'ppm',d:2,f:'L',a:1,b:1.5,hi:'gt',et:['<1','1-1.5','>1.5'],ni:['BAJO','MEDIO','ALTO'],col:['#B3261E','#2E7D32','#3F5FB0'],sec:['#F6E7C8','#1F5C3A']},
  {k:'arcilla',n:'Arcilla',u:'%',d:1,f:'L',a:20,b:35,hi:'gt',et:['<20','20-35','>35'],ni:['BAJA','MEDIA','ALTA'],col:['#D9B26F','#A0784A','#6B4A2B'],sec:['#F1E2C2','#5A3B1E']}
 ];
 var VARK={}; VAR.forEach(function(v){ VARK[v.k]=v; });
