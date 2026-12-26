@@ -674,6 +674,113 @@ function descargarPdfTodos(){ var ts=tecnicosAlcance(), n=0, p=Promise.resolve()
   p.then(function(){toast(n+' PDF guardados, uno por técnico');}); }
 function tecnicosAlcance(){ var m={}; ROWS.forEach(function(r){ if(r.v.tecnico&&enAlcance(r))m[r.v.tecnico]=1; }); return Object.keys(m).sort(); }
 
+/* ================= Compartir el informe del Resumen (imagen o PDF, 25-dic-2026) =================
+   Dibuja lo mismo que se ve en «Resumen y gráficos», en el mismo orden y con los filtros puestos.
+   Bloques {h: alto, d: dibujar(g,y), sig: no dejarlo solo al final de una página}. */
+var INF={W:540,L:20,navy:'#17324D',mute:'#4A574E',line:'#D5DCD2',soft:'#F2F5F0',red:'#B3261E'};
+function tactil(){ try{ return matchMedia('(pointer:coarse)').matches; }catch(e){ return false; } }
+function infUtil(g){ var u={
+  F:function(sz,w){ g.font=(w||400)+' '+sz+'px '+NV.font; }, W:function(s){ return g.measureText(String(s)).width; },
+  T:function(s,x,y,c,al){ g.fillStyle=c||NV.ink; g.textAlign=al||'left'; g.fillText(String(s),x,y); },
+  fit:function(s,w){ s=String(s); if(u.W(s)<=w)return s; while(s.length>1&&u.W(s+'…')>w)s=s.slice(0,-1); return s+'…'; },
+  R:function(x,y,w,h,c){ g.fillStyle=c; g.fillRect(x,y,w,h); },
+  RR:function(x,y,w,h,r,c){ r=Math.min(r,w/2,h/2); g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); g.fillStyle=c; g.fill(); },
+  chip:function(p,x,y,s){ var c=gpc(p); u.RR(x,y,s,s,5,c[0]); u.F(Math.round(s*.58),800); u.T(p,x+s/2,y+s*.71,c[1],'center'); },
+  ray:function(x,y,w,h){ u.R(x,y,w,h,INF.soft); g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.strokeStyle=INF.line; g.lineWidth=2; for(var i=-h;i<w;i+=8){ g.beginPath(); g.moveTo(x+i,y+h); g.lineTo(x+i+h,y); g.stroke(); } g.restore(); },
+  /* texto en renglones; partes = [[texto, peso, color]] */
+  par:function(partes,sz,w){ var ls=[[]], x=0; partes.forEach(function(q){ u.F(sz,q[1]); String(q[0]).split(/(\s+)/).forEach(function(p){ if(!p)return; var pw=u.W(p); if(x+pw>w&&p.trim()&&x>0){ ls.push([]); x=0; } if(!p.trim()&&x===0)return; ls[ls.length-1].push({t:p,x:x,w:q[1],c:q[2]}); x+=pw; }); }); return ls; },
+  pinta:function(ls,sz,x,y,lh){ ls.forEach(function(l,i){ l.forEach(function(p){ u.F(sz,p.w); u.T(p.t,x+p.x,y+i*lh,p.c); }); }); }
+ }; return u; }
+/* Barra por tramos, con la misma regla de la pantalla (gerCallouts): el número va adentro si cabe; si no, debajo con una rayita de su color */
+function infTramos(u,seg,sp,ancho,txt,textoSp){
+  var it=[]; seg.forEach(function(a,i){ if(a>0)it.push({a:a,c:gpc(i+1),t:txt(a)}); }); if(sp>0)it.push({a:sp,sp:1,t:textoSp}); if(!it.length)return null;
+  var tot=it.reduce(function(s,q){return s+q.a;},0), libre=Math.max(0,ancho-2*(it.length-1)-3*it.length), x=0, fuera=[];
+  it.forEach(function(q){ q.x=x; q.w=3+q.a/tot*libre; x+=q.w+2; q.f=q.w<=44?11:12.5; u.F(q.f,800); q.d=u.W(q.t)+(q.sp?16:6)<=q.w; if(!q.d)fuera.push(q); });
+  var prev=-1e9; u.F(11.5,800); fuera.forEach(function(q){ var bw=u.W(q.t), m=q.x+q.w/2; q.lx=Math.max(m,prev+bw/2+9,bw/2); prev=q.lx+bw/2; q.m=m; });
+  return {it:it,fuera:fuera,h:32+(fuera.length?22:0),d:function(x0,y){ it.forEach(function(q){ if(q.sp)u.ray(x0+q.x,y,q.w,32); else u.R(x0+q.x,y,q.w,32,q.c[0]);
+      if(!q.d)return; u.F(q.f,800); if(q.sp){ var w=u.W(q.t)+10; u.RR(x0+q.x+q.w/2-w/2,y+8,w,17,4,'#fff'); u.T(q.t,x0+q.x+q.w/2,y+21,INF.mute,'center'); } else u.T(q.t,x0+q.x+q.w/2,y+21,q.c[1],'center'); });
+    fuera.forEach(function(q){ u.R(x0+q.m-1,y+33,2,7,q.sp?'#9AA49D':q.c[0]); u.F(11.5,800); u.T(q.t,x0+q.lx,y+52,INF.mute,'center'); }); }};
+}
+function infDona(x,P){ /* la misma torta de la pantalla, como imagen */
+  var s=gDona(x,150,P).svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--ink\)/g,NV.ink).replace(/var\(--ink-3\)/g,INF.mute).replace(/var\(--f-(body|head)\)/g,'Arial, sans-serif');
+  return new Promise(function(ok,ko){ var im=new Image(); im.onload=function(){ok(im);}; im.onerror=function(){ko(new Error('torta'));}; im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s); }); }
+function infBloques(){
+  var b=scopeList(), G=gerDatos(b), V=gerVista(), T=G.T, tot=G.tot, W=INF.W, L=INF.L, A=W-2*L, R=W-L, B=[];
+  var u=infUtil(document.createElement('canvas').getContext('2d')), corto=ST.base.fecha?fcorta(ST.base.fecha).replace('-',' '):'día del balance';
+  function add(h,d,sig){ B.push({h:h,d:d,sig:sig}); }
+  function linea(q,y){ q.R(L,y,A,1,INF.line); }
+  function parrafo(partes,sz,lh,h0,sig){ var ls=u.par(partes,sz,A); add(ls.length*lh+h0,function(q,y){ q.pinta(ls,sz,L,y+lh-4,lh); },sig); }
+  function seccion(t,s){ add(46,function(q,y){ q.R(L,y+12,A,3,INF.navy); q.F(20,800); q.T(q.fit(t,A),L,y+39,NV.ink); },1); if(s)parrafo([[s,400,INF.mute]],12.5,16,8,1); }
+  function leyenda(sp,desc){ var xs=[], x=0, y=0; [1,2,3,4,5,6,7].concat(sp?[8]:[]).forEach(function(p){ var s=p===8?'Sin prioridad':desc?p+' · '+NV.pd[p]:String(p); u.F(12,400); var w=17+u.W(s)+14; if(x+w-14>A){x=0;y+=18;} xs.push({p:p,s:s,x:x,y:y}); x+=w; });
+    add(y+32,function(q,y0){ xs.forEach(function(k){ if(k.p===8)q.ray(L+k.x,y0+k.y+7,12,12); else q.RR(L+k.x,y0+k.y+7,12,12,3,gpc(k.p)[0]); q.F(12,400); q.T(k.s,L+k.x+17,y0+k.y+17,INF.mute); }); }); }
+  function cuadros(cs,h,sig){ add(h+12,function(q,y){ var w=(A-10*(cs.length-1))/cs.length; cs.forEach(function(c,i){ var x=L+i*(w+10); q.RR(x,y,w,h,10,INF.line); q.RR(x+1,y+1,w-2,h-2,9,'#fff'); var yy=y+20; if(c[0]){ q.F(12.5,700); q.T(q.fit(c[0],w-20),x+11,yy,NV.ink); yy+=30; } else yy+=9; q.F(26,800); q.T(c[1],x+11,yy,c[3]?INF.red:NV.ink); q.F(11.5,400); q.T(q.fit(c[2],w-16),x+11,yy+19,INF.mute); }); },sig); }
+  /* título y resumen */
+  add(64,function(q,y){ q.F(27,800); q.T('Informe gerencial de riego',L,y+36,NV.ink); q.F(13,400); q.T(q.fit('Balance hídrico al '+G.fe+' · '+G.filtro+' · '+b.length+' suertes · '+nf(tot,1)+' ha',A),L,y+56,INF.mute); });
+  var cp=sumA(G.conP), la=sumA(G.late), pa=[[nf(cp,1)+' ha ('+pct(cp,tot)+' %)',700,NV.ink],[' necesitan riego en menos de 7 días',400,NV.ink]];
+  if(G.late.length)pa.push([', de ellas ',400,NV.ink],[nf(la,1)+' ha ya están atrasadas',700,INF.red],[' ('+G.late.length+' suertes)',400,NV.ink]); pa.push(['.',400,NV.ink]);
+  if(T[0]&&T[0].cp>0)pa.push([' El técnico con más área prioritaria es ',400,NV.ink],[T[0].t,700,NV.ink],[': '+nf(T[0].cp,1)+' ha ('+pct(T[0].cp,T[0].tot)+' % de su área).',400,NV.ink]);
+  parrafo(pa,15.5,22,14);
+  cuadros([['Área total',nf(tot,1),'ha · '+b.length+' suertes'],['Con prioridad (1–7)',nf(cp,1),'ha · '+pct(cp,tot)+' % del área',1],['Atrasadas',nf(la,1),'ha · '+G.late.length+' suertes, al '+corto,1]],78);
+  /* por técnico: barras o torta */
+  var P=V.p, uni=function(x){ return function(a){ if(!P)return nf(a,1); var q=x.tot?a/x.tot*100:0; return (q>0&&q<1?'<1':Math.round(q))+' %'; }; };
+  if(V.k==='pie'){
+    seccion('Área con prioridad por técnico','Cada torta es el área del técnico, agrupada por urgencia: rojo prioridades 1–2, zapote 3–4, amarillo 5–6, azul 7 y gris sin prioridad.');
+    var Z={t:'Total ('+T.length+' técnicos)',n:0,tot:0,cp:0,sp:0,seg:[0,0,0,0,0,0,0]}; T.forEach(function(x){Z.n+=x.n;Z.tot+=x.tot;Z.cp+=x.cp;Z.sp+=x.sp;x.seg.forEach(function(a,i){Z.seg[i]+=a;});});
+    var todas=(T.length>1?[Z]:[]).concat(T), por=todas.map(function(x){ return infDona(x,P); });
+    return Promise.all(por).then(function(ims){ for(var i=0;i<todas.length;i+=2)(function(i){ add(268,function(q,y,g){ [0,1].forEach(function(k){ var x=todas[i+k]; if(!x)return; var w=(A-14)/2, x0=L+k*(w+14); q.RR(x0,y+4,w,256,10,INF.line); q.RR(x0+1,y+5,w-2,254,9,'#fff'); q.F(15,800); q.T(q.fit(x.t,w-24),x0+12,y+25,NV.ink); q.F(12,400); q.T(x.n+' suertes · '+nf(x.tot,1)+' ha',x0+12,y+41,INF.mute); g.drawImage(ims[i+k],x0+w/2-66,y+42,132,132);
+        gDona(x,150,P).parts.forEach(function(s,j){ var yy=y+188+j*15; q.RR(x0+12,yy-9,10,10,3,gGc(s.g)[0]); q.F(11.5,400); q.T(s.g.n,x0+27,yy,INF.mute); q.T(s.v>0?nf(s.v,1)+' ha':'—',x0+w-52,yy,NV.ink,'right'); q.T(s.v>0?pct(s.v,x.tot)+' %':'',x0+w-12,yy,NV.ink,'right'); }); }); }); })(i); resto(); return B; });
+  }
+  seccion('Área con prioridad por técnico',P?'Cada barra es el 100 % del área del técnico; los colores son las prioridades 1 a 7 y el gris, la parte sin prioridad.':'Cada barra es el área total del técnico; los colores son las prioridades 1 a 7 y el gris, el área sin prioridad.');
+  var mx=Math.max.apply(null,T.map(function(x){return x.tot;}).concat([1]));
+  T.forEach(function(x){ var f=uni(x), tr=infTramos(u,x.seg,x.sp,(P?1:x.tot/mx)*A,f,f(x.sp)); add(48+(tr?tr.h:0)+4,function(q,y){ q.F(15,700); q.T(q.fit(x.t,A-190),L,y+18,NV.ink); q.T(P?pct(x.cp,x.tot)+' % con prioridad':nf(x.cp,1)+' ha',R,y+18,NV.ink,'right'); q.F(12,400); q.T(q.fit(x.hdas.join(', ')+' · '+x.n+' suertes',A-150),L,y+34,INF.mute); q.T(P?nf(x.cp,1)+' de '+nf(x.tot,1)+' ha':pct(x.cp,x.tot)+' % de '+nf(x.tot,1),R,y+34,INF.mute,'right'); var k=infTramos(q,x.seg,x.sp,(P?1:x.tot/mx)*A,f,f(x.sp)); if(k)k.d(L,y+41); }); });
+  leyenda(1,1); resto(); return Promise.resolve(B);
+  function resto(){
+    /* prioridad y técnico */
+    var S=function(f){return T.reduce(function(s,x){return s+f(x);},0);};
+    seccion('Área por prioridad y técnico (ha)');
+    T.concat(T.length>1?[{t:'Total',n:b.length,tot:tot,seg:[0,1,2,3,4,5,6].map(function(i){return S(function(x){return x.seg[i];});}),cp:S(function(x){return x.cp;}),sp:S(function(x){return x.sp;}),late:S(function(x){return x.late;}),z:1}]:[]).forEach(function(x){
+      add(88,function(q,y){ if(x.z)q.R(L,y,A,88,'#E3EAF2'); linea(q,y); var x0=L+(x.z?8:0), r=R-(x.z?8:0); q.F(15,800); q.T(q.fit(x.t,250),x0,y+20,NV.ink); q.F(12,400); q.T(x.n+' suertes · '+nf(x.tot,1)+' ha en total · '+pct(x.cp,x.tot)+' % prior.',r,y+20,INF.mute,'right');
+        var xx=x0; x.seg.forEach(function(a,i){ if(!(a>0))return; q.chip(i+1,xx,y+30,20); q.F(13,700); var s=nf(a,1); q.T(s,xx+25,y+45,NV.ink); xx+=25+q.W(s)+13; });
+        var c=(r-x0)/3, dx=[0,c+28,2*c+10]; [['Con prioridad (1 a 7)',nf(x.cp,1)],['Atrasadas',x.late?nf(x.late,1):'—',x.late],['Sin prioridad',nf(x.sp,1)]].forEach(function(k,i){ var kx=x0+dx[i]; q.F(12,400); q.T(k[0],kx,y+73,INF.mute); var w=q.W(k[0]); q.F(13.5,800); q.T(k[1],kx+w+6,y+73,k[2]?INF.red:NV.ink); }); }); });
+    /* prioridad */
+    var ps=[1,2,3,4,5,6,7,8].map(function(p){var l=b.filter(function(r){return r.v.prio===p;});return {p:p,a:sumA(l)};}), mp=Math.max.apply(null,ps.map(function(x){return x.a;}).concat([1]));
+    seccion('Área por prioridad de riego',nf(tot,2)+' ha en '+b.length+' suertes');
+    ps.forEach(function(x){ add(32,function(q,y){ linea(q,y); q.chip(x.p,L,y+6,20); q.F(13,400); q.T(x.p===8?'Sin prioridad':PDESC[x.p],L+28,y+21,NV.ink); if(x.a>0)q.RR(L+205,y+7,Math.max(2,x.a/mp*215),18,3,gpc(x.p)[0]); q.F(13,700); q.T(nf(x.a,1)+' ha',R,y+21,NV.ink,'right'); },x.p<8); });
+    /* hacienda */
+    var hs={}; b.forEach(function(r){(hs[r.v.hda]=hs[r.v.hda]||[]).push(r);}); var hl=Object.keys(hs).sort().map(function(k){return {h:k,s:[1,2,3,4,5,6,7].map(function(p){return sumA(hs[k].filter(function(r){return r.v.prio===p;}));})};}); hl.forEach(function(x){x.t=x.s.reduce(function(a,c){return a+c;},0);});
+    var mh=Math.max.apply(null,hl.map(function(x){return x.t;}).concat([1])), f1=function(a){return nf(a,1);};
+    seccion('Área con prioridad por hacienda','Prioridades 1 a 7 (menos de 7 días para riego)');
+    hl.forEach(function(x){ var w=x.t/mh*(A-190), tr=infTramos(u,x.s,0,w,f1,''); add((tr?tr.h:32)+10,function(q,y){ q.F(13,700); q.T(q.fit(x.h,108),L,y+25,NV.ink); var k=infTramos(q,x.s,0,w,f1,''); if(k)k.d(L+115,y+4); q.F(13,700); q.T(nf(x.t,1)+' ha',R,y+25,NV.ink,'right'); }); });
+    leyenda(0,0);
+    /* fechas */
+    var hoy=todaySerial(), fs={}; b.forEach(function(r){if(typeof r.v.fechaEst==='number')fs[r.v.fechaEst]=(fs[r.v.fechaEst]||0)+(num(r.v.area)||0);});
+    var fl=Object.keys(fs).map(Number).sort(function(a,c){return a-c;}), mf=Math.max.apply(null,fl.map(function(k){return fs[k];}).concat([1])), su=function(c){return fl.filter(c).reduce(function(s,k){return s+fs[k];},0);}, ve=su(function(k){return k<hoy;}), se=su(function(k){return k>=hoy&&k<hoy+7;});
+    seccion('Área próxima a regar','Por fecha estimada del próximo riego, vista el '+fdate(hoy)+'. Rojo = fecha ya pasada · azul oscuro = hoy.');
+    cuadros([['',nf(ve,1),'ha con fecha vencida',1],['',nf(se,1),'ha en los próximos 7 días'],['',nf(tot-ve-se,1),'ha después']],60,fl.length);
+    if(fl.length)add(250,function(q,y,g){ var c=A/fl.length, w=Math.min(26,c*.78), sz=Math.min(11,Math.max(7,c*.72)); fl.forEach(function(k,i){ var x=L+c*(i+.5), h=Math.max(2,fs[k]/mf*140), y0=y+196; q.R(x-w/2,y0-h,w,h,k<hoy?'#D7301F':k===hoy?INF.navy:'#7FB0DC');
+      [[nf(fs[k],1),y0-h-5,0,700,NV.ink],[fcorta(k).replace('-',' '),y0+6,1,400,INF.mute]].forEach(function(s){ g.save(); g.translate(x+sz*.36,s[1]); g.rotate(-Math.PI/2); q.F(sz,s[3]); q.T(s[0],0,0,s[4],s[2]?'right':'left'); g.restore(); }); }); q.R(L,y+196,A,1,INF.line); });
+  }
+}
+function infHoja(bs,H,S,ip,np){ var cv=document.createElement('canvas'); cv.width=Math.round(INF.W*S); cv.height=Math.ceil(H*S); var g=cv.getContext('2d'); g.scale(S,S); g.textBaseline='alphabetic'; var q=infUtil(g), y=44;
+  q.R(0,0,INF.W,H,'#fff'); q.R(0,0,INF.W,36,INF.navy); q.R(0,36,INF.W,4,'#EBB03A'); q.F(12.5,700); q.T('PRODUCCIONES AGRÍCOLAS CAVI',INF.L,23,'#fff'); q.T('BALANCE HÍDRICO',INF.W-INF.L,23,'#F5C04F','right');
+  bs.forEach(function(b){ b.d(q,y,g); y+=b.h; });
+  q.F(11,400); q.T('Datos del balance hídrico de Cenicaña al '+(ST.base.fecha?fdmy(ST.base.fecha):'—'),INF.L,H-12,INF.mute); if(np>1)q.T('Página '+(ip+1)+' de '+np,INF.W-INF.L,H-12,INF.mute,'right');
+  return cv; }
+function infPaginas(B){ var MAX=PDF_H-28, ps=[[]], y=44; B.forEach(function(b,i){ var n=b.h; for(var j=i;B[j].sig&&B[j+1];j++)n+=B[j+1].h; if(y+n>MAX&&ps[ps.length-1].length&&!(i&&B[i-1].sig)){ ps.push([]); y=44; } ps[ps.length-1].push(b); y+=b.h; }); return ps; }
+function abrirCompartir(){
+  var m={tipo:'compartir'}, nom='Informe de riegos '+fechaArchivo(); U.modal=m; render();
+  /* Los dos archivos quedan listos antes de tocar: el iPhone solo deja compartir si se hace en el mismo toque */
+  infBloques().then(function(B){ var H=B.reduce(function(s,b){return s+b.h;},44)+34, S=Math.min(2,15e6/(INF.W*H)>4?2:Math.sqrt(15e6/(INF.W*H))), ps=infPaginas(B);
+    return Promise.all([cvBlob(infHoja(B,H,S,0,1)),Promise.all(ps.map(function(p,i){return cvJpeg(infHoja(p,PDF_H,3,i,ps.length));}))]); })
+  .then(function(x){ if(!x[0])throw new Error('imagen vacía'); m.infImg={b:x[0],name:nom+'.png',tipo:'image/png'}; m.infPdf={b:pdfArmar(x[1],nom),name:nom+'.pdf',tipo:'application/pdf',n:x[1].length}; if(U.modal===m)render(); })
+  .catch(function(e){ console.error(e); m.err=1; if(U.modal===m)render(); });
+}
+function enviarInforme(f){
+  function baja(){ guardarImg(f.b,f.name).then(function(){ toast('Guardado: '+f.name); },function(){ toast('No se pudo guardar el archivo'); }); }
+  var fl; try{ fl=new File([f.b],f.name,{type:f.tipo}); if(!tactil()||!navigator.canShare||!navigator.canShare({files:[fl]}))return baja(); }catch(e){ return baja(); }
+  navigator.share({files:[fl],title:f.name.replace(/\.\w+$/,'')}).then(function(){ U.modal=null; render(); },function(e){ if(e&&e.name==='AbortError')return; baja(); });
+}
+
 /* ================= Interfaz ================= */
 var css=
 '.rie{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);font-family:var(--f-body);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}'+
@@ -770,7 +877,6 @@ var css=
 '.gr-pb{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-weight:800;font-size:12.5px}'+
 '.gr-pct{display:inline-block;width:46px;height:6px;border-radius:3px;background:var(--surface-2);margin-right:6px;vertical-align:middle;overflow:hidden}.gr-pct i{display:block;height:100%;background:var(--bad)}'+
 '@media (max-width:640px){.gr-bars{grid-template-columns:minmax(0,1fr) auto;grid-auto-flow:row dense}.gr-bars .gr-trw{grid-column:1/-1;order:0}.gr-kpi b{font-size:24px}.gr-kpis{grid-template-columns:1fr 1fr}.gr-kpi:last-child:nth-child(odd){grid-column:1/-1}}'+
-'@media print{body.rie-printing>*:not(.rie){display:none!important}body.rie-printing .rie{position:static!important;display:block!important;overflow:visible!important;height:auto!important}body.rie-printing .rie-head,body.rie-printing .rie-tabs,body.rie-printing .rie-bar,body.rie-printing .gr-print,body.rie-printing .rie-toast{display:none!important}body.rie-printing .rie-main{overflow:visible!important;height:auto!important}body.rie-printing .rie-panel{break-inside:avoid;border-color:#bbb}body.rie-printing *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
 '.rie-dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;padding-top:12px}'+
 '.rie-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start;min-width:0}'+
 '.gr-hd{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-start;justify-content:space-between}.gr-hd>h2{flex:1 1 280px}.gr-segs{display:flex;gap:8px;flex-wrap:wrap}.gr-seg{display:inline-flex;flex-shrink:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}.gr-seg button{font:700 14px var(--f-body);min-width:48px;min-height:36px;padding:0 12px;border:0;background:transparent;color:var(--ink-2);cursor:pointer}.gr-seg button+button{border-left:1px solid var(--line)}.gr-seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}@media print{.gr-segs{display:none}.gr-pie{break-inside:avoid}}.gr-pies{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}.gr-pie{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;justify-items:center;gap:6px;background:var(--surface)}.gr-pie.tot{background:var(--panel);border-color:var(--ink-3)}.gr-pie>b{justify-self:start;font-size:15px}.gr-pie>small{justify-self:start;color:var(--ink-3);font-size:12px;margin-top:-6px}.gr-pie ul{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:3px;font-size:12.5px}.gr-pie li{display:grid;grid-template-columns:12px 1fr auto 38px;gap:6px;align-items:center;font-variant-numeric:tabular-nums}.gr-pie li i{width:12px;height:12px;border-radius:3px}.gr-pie li span:nth-child(n+3){text-align:right}.gr-pie li span:last-child{font-weight:800}.gr-pie li.z{color:var(--ink-3)}.gr-pw{container-type:inline-size}@container (min-width:840px){.gr-pies{grid-template-columns:repeat(3,minmax(0,1fr))}.gr-pie{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px}.gr-pie>b,.gr-pie>small{grid-column:1/-1}}.rie-panel h2{margin:0;font-family:var(--f-head);font-size:20px}.rie-panel h2 small{display:block;font:13px var(--f-body);color:var(--ink-3);margin-top:2px}'+
@@ -794,10 +900,13 @@ document.body.appendChild(root);
 var U={tab:'prog',zona:'',hda:'',tec:'',q:'',prio:0,solo:'',sel:null,modal:null,toast:null};
 var file=document.createElement('input'); file.type='file'; file.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; file.hidden=true; document.body.appendChild(file);
 
+/* Diseño (25-dic-2026): los dibujos salen de dibujos.js y el estilo de estilo.js */
+function ic(k,s,w){ return window.DIB&&window.DIB.ic?window.DIB.ic(k,s,w):''; }
+function dib(k){ return window.DIB&&window.DIB[k]||''; }
+function redHTML(){ var x=redTxt(), mal=x.charAt(0)==='⚠'; return '<span class="rie-red'+(mal?' mal':'')+'"'+(x?'':' hidden')+'>'+(mal?'':ic('nube',20))+esc(x.replace(/^[☁⚠]\s*/,''))+'</span>'; }
+function btn(ia,i,txt,cls,extra){ return '<button class="rie-btn '+(cls||'lt')+'" data-ia="'+ia+'"'+(extra||'')+'>'+ic(i,20)+'<span>'+txt+'</span></button>'; }
 function pbadge(p){return '<span class="pb" style="background:'+PCOL[p]+';color:'+(PINK[p]||'#15201A')+'" title="Prioridad '+p+(PDESC[p]?' · '+esc(PDESC[p]):'')+'">'+p+'</span>';}
-function tagsOf(r){return (r.rg?'<span class="tag t-rg">💧 Regada '+fcorta(r.rg.fecha)+'</span>':'')+(r.ed?'<span class="tag t-ed">Corregida</span>':'')+(r.v.nota?'<span class="tag t-nt">📝 Nota</span>':'')+(r.tsrc==='asumido'||!r.v.tecnico?'<span class="tag t-as">Técnico por confirmar</span>':'');}
-var SHOW=[['tecnico','Técnico'],['sector','Sector'],['suerte','Suerte'],['variedad','Variedad'],['area','Área (ha)','n2'],['estado','Estado actual'],['edad','Edad (m)','n1'],['nriegos','Riegos','n0'],
-  ['dias','Días p/ riego','n0'],['fechaEst','Fecha est. riego','d'],['faltan','Faltan hoy','n0'],['esuerte','Estado de la suerte'],['obs','Observaciones'],['las','LAS (mm)','n1'],['evt','EVT (mm)','n2'],['pp','Precip. acum. (mm)','n1'],['zona','Zona']];
+function tagsOf(r){return (r.rg?'<span class="tag t-rg">💧 Regada '+fcorta(r.rg.fecha)+'</span>':'')+(r.ed?'<span class="tag t-ed">Corregida</span>':'')+(r.v.nota?'<span class="tag t-nt">'+ic('lap',14)+'Nota</span>':'')+(r.tsrc==='asumido'||!r.v.tecnico?'<span class="tag t-as">Técnico por confirmar</span>':'');}
 function fmt(r,c){ var v=r.v[c[0]], t=c[2];
   if(v===''||v==null)return '';
   if(t==='d')return fcorta(v)+' '+String(sd(v).getUTCFullYear()).slice(-2);
@@ -814,7 +923,7 @@ function filtered(){
     if(U.hda&&r.v.hda!==U.hda)return false;
     if(U.tec&&r.v.tecnico!==U.tec)return false;
     if(U.prio&&r.v.prio!==U.prio)return false;
-    if(U.solo==='urg'&&r.v.prio>7)return false; if(U.solo==='rep'&&r.v.prio>REPORTAR)return false;
+    if(U.solo==='urg'&&r.v.prio>7)return false;
     if(U.solo==='rg'&&!r.rg)return false; if(U.solo==='ed'&&!(r.ed||r.v.nota||r.mark.tecnico==='ed'))return false; if(U.solo==='as'&&!(r.tsrc==='asumido'||!r.v.tecnico))return false;
     if(w.length){var t=norm([r.v.hda,r.v.sector,r.v.cod,r.v.suerte,r.v.variedad,r.v.tecnico,r.v.estado,r.v.esuerte,r.v.nota].join(' | ')); if(!w.every(function(x){return t.indexOf(x)>=0;}))return false;}
     return true;
@@ -823,25 +932,33 @@ function filtered(){
 function sumA(list){return list.reduce(function(s,r){var a=num(r.v.area);return s+(isNaN(a)?0:a);},0);}
 function scopeList(){return ROWS.filter(function(r){return enAlcance(r)&&(!U.zona||String(r.v.zona)===U.zona)&&(!U.hda||r.v.hda===U.hda)&&(!U.tec||r.v.tecnico===U.tec);});}
 function kpis(){
-  var b=scopeList(), urg=b.filter(function(r){return r.v.prio<=7;}), rep=b.filter(function(r){return r.v.prio<=REPORTAR;}), rg=b.filter(function(r){return r.rg;}), ed=b.filter(function(r){return r.ed||r.v.nota||r.mark.tecnico==='ed';}), as=b.filter(function(r){return r.tsrc==='asumido'||!r.v.tecnico;});
-  function k(id,n,a,lbl,col){return '<button class="rie-kpi" data-solo="'+id+'" aria-pressed="'+(U.solo===id)+'"><b'+(col?' style="color:'+col+'"':'')+'>'+n+'</b><span>'+lbl+(a!=null?' · '+nf(a,1)+' ha':'')+'</span></button>';}
-  var h='<div class="rie-kpis">'+k('',b.length,sumA(b),'suertes')+k('urg',urg.length,sumA(urg),'con prioridad (menos de 7 días)','var(--bad)')+k('rep',rep.length,sumA(rep),'área a reportar (prioridad 1–'+REPORTAR+')')+(REGISTRO_RIEGOS?k('rg',rg.length,sumA(rg),'riegos registrados','var(--water)'):'')+
-    (ed.length?k('ed',ed.length,null,'con cambios o notas','var(--warn)'):'')+(as.length?k('as',as.length,null,'técnico por confirmar','var(--bad)'):'')+'</div>';
-  h+='<div class="rie-prios" role="group" aria-label="Filtrar por prioridad"><button class="rie-pc" data-prio="0" aria-pressed="'+(U.prio===0)+'">Todas</button>'+[1,2,3,4,5,6,7,8].map(function(p){var l=b.filter(function(r){return r.v.prio===p;}); if(!l.length&&U.prio!==p)return ''; return '<button class="rie-pc" data-prio="'+p+'" aria-pressed="'+(U.prio===p)+'" title="'+esc(p===8?'Sin prioridad':PDESC[p])+'">'+pbadge(p)+nf(sumA(l),1)+' ha</button>';}).join('')+'</div>';
+  var b=scopeList(), urg=b.filter(function(r){return r.v.prio<=7;}), rg=b.filter(function(r){return r.rg;}), ed=b.filter(function(r){return r.ed||r.v.nota||r.mark.tecnico==='ed';}), as=b.filter(function(r){return r.tsrc==='asumido'||!r.v.tecnico;});
+  function k(id,l,lbl,sub){return '<button class="rie-kpi" data-solo="'+id+'" aria-pressed="'+(U.solo===id)+'"><b>'+l.length+'</b><span>'+lbl+'</span><small>'+nf(sumA(l),1)+' ha'+(sub?' · '+sub:'')+'</small></button>';}
+  var h='<div class="rie-kpis">'+k('',b,'suertes')+k('urg',urg,'con prioridad','menos de 7 días para riego')+(REGISTRO_RIEGOS?k('rg',rg,'riegos registrados'):'')+
+    (ed.length?k('ed',ed,'con cambios o notas'):'')+(as.length?k('as',as,'técnico por confirmar'):'')+'</div>';
+  h+='<div class="rie-prios" role="group" aria-label="Filtrar por prioridad"><button class="rie-pc" data-prio="0" aria-pressed="'+(U.prio===0)+'"><b>Todas</b></button>'+[1,2,3,4,5,6,7,8].map(function(p){var l=b.filter(function(r){return r.v.prio===p;}), n=p===8?'Sin prioridad':NV.pd[p]; if(!l.length&&U.prio!==p)return ''; return '<button class="rie-pc" data-prio="'+p+'" aria-pressed="'+(U.prio===p)+'" aria-label="Prioridad '+p+', '+esc(n)+': '+nf(sumA(l),1)+' hectáreas">'+pbadge(p)+'<span><b>'+nf(sumA(l),1)+' ha</b><small>'+esc(n)+'</small></span></button>';}).join('')+'</div>';
   return h;
 }
+function faltan(r){ var v=r.v.faltan; return v===''||v==null?'':'<span class="fp '+(v<0?'ve':v===0?'ho':'fa')+'">'+(v<0?'vencido '+(-v)+' d':v===0?'hoy':v+' d')+'</span>'; }
 function tableHTML(list){
   if(!list.length)return '<div class="rie-empty">No hay suertes con esos filtros.</div>';
-  return '<div class="rie-tw"><table><thead><tr><th>Prior.</th>'+SHOW.map(function(c){return '<th class="'+(c[2]&&c[2].charAt(0)==='n'?'n':'')+'">'+esc(c[1])+'</th>';}).join('')+'<th>Marcas</th></tr></thead><tbody>'+
-    list.map(function(r){return '<tr data-k="'+esc(r.k)+'"><td>'+pbadge(r.v.prio)+'</td>'+SHOW.map(function(c){return '<td class="'+[(c[2]&&c[2].charAt(0)==='n')?'n':'',r.mark[c[0]]==='ed'?'ed':''].join(' ')+'">'+fmt(r,c)+'</td>';}).join('')+'<td>'+tagsOf(r)+'</td></tr>';}).join('')+'</tbody></table></div>';
+  function td(r,f,cls,x){ return '<td class="'+(cls||'')+(r.mark[f]==='ed'?' ed':'')+'">'+x+'</td>'; }
+  return '<div class="rie-tw"><table class="lst"><thead><tr>'+[['Prior.','cc'],['Lote',''],['Técnico',''],['Variedad',''],['Área (ha)','n'],['Estado actual',''],['Edad (m)','cc'],['Riegos','cc']].map(function(c){return '<th rowspan="2" scope="col" class="'+c[1]+'">'+c[0]+'</th>';}).join('')+
+    '<th colspan="2" scope="colgroup" class="ga">Próximo riego</th><th colspan="4" scope="colgroup" class="ga">Balance hídrico al '+(ST.base.fecha?fcorta(ST.base.fecha).replace('-',' '):'día')+'</th></tr>'+
+    '<tr><th class="gb g1 cc">Fecha estimada</th><th class="gb gz cc">Faltan hoy</th><th class="gb g1">Días para riego</th><th class="gb n">LAS (mm)</th><th class="gb n">EVT (mm)</th><th class="gb gz n">Precip. acum. (mm)</th></tr></thead><tbody>'+
+    list.map(function(r){ var tg=tagsOf(r);
+      return '<tr data-k="'+esc(r.k)+'"><td class="cc">'+pbadge(r.v.prio)+'</td><td class="lt"><button type="button" class="lo" aria-label="Abrir el lote '+esc(r.v.suerte)+'">'+esc(r.v.suerte)+'</button><small>'+esc(r.v.sector)+(r.v.zona!=null&&r.v.zona!==''?' · <span class="nb">Zona '+esc(r.v.zona)+'</span>':'')+'</small>'+(tg?'<span class="tgs">'+tg+'</span>':'')+'</td>'+
+        td(r,'tecnico','tc',esc(r.v.tecnico))+td(r,'variedad','nb',esc(r.v.variedad))+td(r,'area','n','<b>'+fmt(r,['area','','n2'])+'</b>')+td(r,'estado','',esc(r.v.estado)+'<small>'+esc(r.v.esuerte)+'</small>')+td(r,'edad','cc',fmt(r,['edad','','n1']))+td(r,'nriegos','cc',fmt(r,['nriegos','','n0']))+
+        '<td class="cc g1 nb">'+(r.v.fechaEst!==''?fdate(r.v.fechaEst):'')+'</td><td class="cc gz">'+faltan(r)+'</td>'+td(r,'dias','g1','<b>'+fmt(r,['dias','','n0'])+'</b><small>'+esc(r.v.obs)+'</small>')+
+        '<td class="n">'+fmt(r,['las','','n1'])+'</td><td class="n">'+fmt(r,['evt','','n2'])+'</td><td class="n gz">'+fmt(r,['pp','','n1'])+'</td></tr>';}).join('')+'</tbody></table></div>';
 }
 function cardsHTML(list){
-  return '<div class="rie-cards">'+list.slice(0,400).map(function(r){
-    return '<button class="rie-card" data-k="'+esc(r.k)+'" style="border-left-color:'+PCOL[r.v.prio]+'"><span class="t"><span>'+pbadge(r.v.prio)+' Suerte '+esc(r.v.suerte)+'</span><span>'+nf(num(r.v.area),2)+' ha</span></span>'+
+  return '<div class="rie-cards">'+list.slice(0,400).map(function(r){ var tg=tagsOf(r);
+    return '<button class="rie-card" data-k="'+esc(r.k)+'" style="border-left-color:'+PCOL[r.v.prio]+'"><span class="t"><span>'+pbadge(r.v.prio)+'Lote '+esc(r.v.suerte)+' · '+nf(num(r.v.area),2)+' ha</span>'+faltan(r)+'</span>'+
       '<span class="m">'+esc(r.v.sector)+' · '+esc(r.v.tecnico||'sin técnico')+' · '+esc(r.v.variedad)+'</span>'+
-      '<span class="m"><b>'+fmt(r,['dias','','n0'])+' días para riego</b> · '+(r.v.fechaEst!==''?'próximo riego '+fdate(r.v.fechaEst):'')+' · '+fmt(r,['faltan'])+'</span>'+
-      '<span class="m">'+esc(r.v.esuerte)+' · edad '+nf(num(r.v.edad),1)+' m · '+esc(r.v.nriegos)+' riegos</span>'+
-      (tagsOf(r)?'<span>'+tagsOf(r)+'</span>':'')+'</button>';
+      '<span>'+(r.v.fechaEst!==''?'Próximo riego <b>'+fcorta(r.v.fechaEst).replace('-',' ')+'</b> · ':'')+'<b>'+fmt(r,['dias','','n0'])+' días</b> al '+(ST.base.fecha?fcorta(ST.base.fecha).replace('-',' '):'día del balance')+'</span>'+
+      '<span class="m">'+esc(r.v.esuerte)+' · edad '+nf(num(r.v.edad),1)+' m · <span class="nb">'+esc(r.v.nriegos)+' riegos</span></span>'+
+      (tg?'<span class="tgs">'+tg+'</span>':'')+'</button>';
   }).join('')+'</div>';
 }
 /* ---------- Resumen (mismas vistas que las hojas del Excel) ---------- */
@@ -880,9 +997,9 @@ function gPies(T,P){
 }
 function gbadge(p){var c=gpc(p);return '<span class="gr-pb" style="background:'+c[0]+';color:'+c[1]+'">'+p+'</span>';}
 function pct(a,b){return b?Math.round(a/b*100):0;}
-function gerHTML(b){
+function gerDatos(b){
   var tot=sumA(b), act=b.filter(function(r){return !r.rg;});
-  var conP=act.filter(function(r){return r.v.prio<=7;}), rep=act.filter(function(r){return r.v.prio<=REPORTAR;});
+  var conP=act.filter(function(r){return r.v.prio<=7;});
   var late=act.filter(function(r){var d=num(r.v.dias);return !isNaN(d)&&d<0;}), reg=b.filter(function(r){return r.rg;});
   /* por técnico */
   var tm={}; b.forEach(function(r){var t=r.v.tecnico||'(sin técnico)'; (tm[t]=tm[t]||[]).push(r);});
@@ -890,25 +1007,29 @@ function gerHTML(b){
     var seg=[1,2,3,4,5,6,7].map(function(p){return sumA(la.filter(function(r){return r.v.prio===p;}));});
     var cp=seg.reduce(function(a,c){return a+c;},0), at=la.filter(function(r){var d=num(r.v.dias);return !isNaN(d)&&d<0;});
     var hs={}; l.forEach(function(r){hs[r.v.hda]=1;});
-    return {t:t,n:l.length,tot:sumA(l),seg:seg,cp:cp,sp:sumA(l)-cp,rep:seg.slice(0,REPORTAR).reduce(function(a,c){return a+c;},0),late:sumA(at),nlate:at.length,hdas:Object.keys(hs).sort()}; })
+    return {t:t,n:l.length,tot:sumA(l),seg:seg,cp:cp,sp:sumA(l)-cp,late:sumA(at),nlate:at.length,hdas:Object.keys(hs).sort()}; })
     .sort(function(a,c){return c.cp-a.cp||c.tot-a.tot;});
+  return {tot:tot,conP:conP,late:late,reg:reg,T:T,n:b.length,fe:ST.base.fecha?fdmy(ST.base.fecha):'—',filtro:[U.zona?'Zona '+U.zona:'',U.hda||'',U.tec||''].filter(Boolean).join(' · ')||'Todas las zonas'};
+}
+/* Cómo se ve el gráfico por técnico: barras o torta, ha o % (cada usuario conserva el suyo) */
+function gerVista(){ var me=window.CLAPP&&window.CLAPP.me(); return {k:(U.gtypeFor===(me?me.nombre:'')&&U.gtype)||(me&&me.rol==='cons'?'pie':'bar'),p:U.gunit==='pct'}; }
+function gerHTML(b){
+  var G=gerDatos(b), tot=G.tot, conP=G.conP, late=G.late, reg=G.reg, T=G.T;
   var mx=Math.max.apply(null,T.map(function(x){return x.tot;}).concat([1]));
-  var top=T[0], fe=ST.base.fecha?fdmy(ST.base.fecha):'—';
-  var filtro=[U.zona?'Zona '+U.zona:'',U.hda||'',U.tec||''].filter(Boolean).join(' · ')||'Todas las zonas';
+  var top=T[0], fe=G.fe, filtro=G.filtro;
   var h='<section class="rie-panel gr-hero" style="grid-column:1/-1">'+
     '<div class="gr-top"><div><h2 class="gr-h">Informe gerencial de riego</h2><p class="gr-sub">Balance hídrico al '+fe+' · '+esc(filtro)+' · '+b.length+' suertes · '+nf(tot,1)+' ha</p></div>'+
-    '<button class="rie-btn lt gr-print" data-ia="imprimir" title="Imprimir o guardar como PDF">🖨 Imprimir / PDF</button></div>'+
+    btn('compartir','comp','Compartir','lt',' title="Enviar o guardar como imagen o PDF"')+'</div>'+
     '<p class="gr-find"><b>'+nf(sumA(conP),1)+' ha ('+pct(sumA(conP),tot)+' %)</b> necesitan riego en menos de 7 días'+(late.length?', de ellas <b class="neg">'+nf(sumA(late),1)+' ha ya están atrasadas</b> ('+late.length+' suertes)':'')+'.'+
       (top&&top.cp>0?' El técnico con más área prioritaria es <b>'+esc(top.t)+'</b>: '+nf(top.cp,1)+' ha ('+pct(top.cp,top.tot)+' % de su área).':'')+'</p>'+
     '<div class="gr-kpis">'+[
       ['Área total',nf(tot,1),'ha · '+b.length+' suertes',''],
       ['Con prioridad (1–7)',nf(sumA(conP),1),'ha · '+pct(sumA(conP),tot)+' % del área','var(--bad)'],
-      ['Área a reportar (1–'+REPORTAR+')',nf(sumA(rep),1),'ha · '+rep.length+' suertes',''],
-      ['Atrasadas',nf(sumA(late),1),'ha · '+late.length+' suertes','var(--bad)'],
+      ['Atrasadas',nf(sumA(late),1),'ha · '+late.length+' suertes, al '+(ST.base.fecha?fcorta(ST.base.fecha).replace('-',' '):'día del balance'),'var(--bad)'],
       ['Regadas (app)',nf(sumA(reg),1),'ha · '+reg.length+' suertes','var(--water)']
     ].filter(function(k){return REGISTRO_RIEGOS||k[0]!=='Regadas (app)';}).map(function(k){return '<div class="gr-kpi"><span>'+k[0]+'</span><b'+(k[3]?' style="color:'+k[3]+'"':'')+'>'+k[1]+'</b><small>'+k[2]+'</small></div>';}).join('')+'</div></section>';
   /* barras apiladas por técnico */
-  var gMe=window.CLAPP&&window.CLAPP.me(), gWho=gMe?gMe.nombre:'', gK=(U.gtypeFor===gWho&&U.gtype)||(gMe&&gMe.rol==='cons'?'pie':'bar'), gP=U.gunit==='pct', gM=gK==='pie'?'pie':gP?'pct':'ha', gV=function(a,x){if(!gP)return nf(a,1); var q=x.tot?a/x.tot*100:0; return (q>0&&q<1?'<1':Math.round(q))+' %';},
+  var gv=gerVista(), gK=gv.k, gP=gv.p, gM=gK==='pie'?'pie':gP?'pct':'ha', gV=function(a,x){if(!gP)return nf(a,1); var q=x.tot?a/x.tot*100:0; return (q>0&&q<1?'<1':Math.round(q))+' %';},
     gT=function(a,x){return nf(a,2)+' ha · '+pct(a,x.tot)+' % del área de '+x.t;};
   h+='<section class="rie-panel" style="grid-column:1/-1"><div class="gr-hd"><h2>Área con prioridad por técnico<small>'+(gM==='pie'?'Cada torta es el área del técnico, agrupada por urgencia: rojo prioridades 1–2, zapote 3–4, amarillo 5–6, azul 7 y gris sin prioridad. La primera es el total; en el centro, '+(gP?'el % con prioridad.':'las hectáreas con prioridad.'):gP?'Cada barra es el 100 % del área del técnico; cada color muestra qué parte es de cada prioridad (1 a 7) y el gris, la parte sin prioridad. Ordenado de mayor a menor área prioritaria.':'Cada barra es el área total del técnico; los colores son las prioridades 1 a 7 y el gris, el área sin prioridad. Ordenado de mayor a menor área prioritaria.')+'</small></h2>'+
     '<div class="gr-segs"><div class="gr-seg" role="group" aria-label="Tipo de gráfico">'+[['bar','Barras'],['pie','Torta']].map(function(m){return '<button type="button" data-gtype="'+m[0]+'" aria-pressed="'+(gK===m[0])+'">'+m[1]+'</button>';}).join('')+'</div>'+
@@ -926,14 +1047,17 @@ function gerHTML(b){
   var mcell=Math.max.apply(null,T.map(function(x){return Math.max.apply(null,x.seg);}).concat([1]));
   function cell(a,p){ if(!a)return '<td class="n gr-0">—</td>'; var c=gpc(p)[0], al=Math.round(18+60*a/mcell); return '<td class="n" style="background:'+c+al.toString(16).padStart(2,'0')+'">'+nf(a,1)+'</td>'; }
   var sum=function(f){return T.reduce(function(s,x){return s+f(x);},0);};
-  h+='<section class="rie-panel" style="grid-column:1/-1"><h2>Área por prioridad y técnico (ha)<small>El tono de cada celda crece con el área. «A reportar» = prioridades 1 a '+REPORTAR+'.</small></h2>'+
+  h+='<section class="rie-panel" style="grid-column:1/-1"><h2>Área por prioridad y técnico (ha)<small class="lg">El tono de cada celda crece con el área.</small></h2>'+
     '<div class="gr-tw"><table class="gr-tb"><thead><tr><th>Técnico</th>'+cols.map(function(p){return '<th class="n" title="'+esc(NV.pd[p])+'">'+gbadge(p)+'</th>';}).join('')+
-      '<th class="n gr-k">Con prioridad</th><th class="n">A reportar</th><th class="n">Atrasadas</th><th class="n">Sin prioridad</th><th class="n">Total</th><th class="n">% prior.</th></tr></thead><tbody>'+
+      '<th class="n gr-k">Con prioridad (1 a 7)</th><th class="n">Atrasadas</th><th class="n">Sin prioridad</th><th class="n">Total</th><th class="n">% prior.</th></tr></thead><tbody>'+
     T.map(function(x){return '<tr><th scope="row">'+esc(x.t)+'<small>'+x.n+' suertes</small></th>'+cols.map(function(p){return cell(x.seg[p-1],p);}).join('')+
-      '<td class="n gr-k">'+nf(x.cp,1)+'</td><td class="n">'+nf(x.rep,1)+'</td><td class="n'+(x.late?' neg':'')+'">'+(x.late?nf(x.late,1):'—')+'</td><td class="n">'+nf(x.sp,1)+'</td><td class="n"><b>'+nf(x.tot,1)+'</b></td>'+
+      '<td class="n gr-k">'+nf(x.cp,1)+'</td><td class="n'+(x.late?' neg':'')+'">'+(x.late?nf(x.late,1):'—')+'</td><td class="n">'+nf(x.sp,1)+'</td><td class="n"><b>'+nf(x.tot,1)+'</b></td>'+
       '<td class="n"><span class="gr-pct"><i style="width:'+pct(x.cp,x.tot)+'%"></i></span>'+pct(x.cp,x.tot)+' %</td></tr>';}).join('')+
     '</tbody><tfoot><tr><th scope="row">Total</th>'+ct.map(function(a){return '<td class="n">'+nf(a,1)+'</td>';}).join('')+
-      '<td class="n gr-k">'+nf(sum(function(x){return x.cp;}),1)+'</td><td class="n">'+nf(sum(function(x){return x.rep;}),1)+'</td><td class="n neg">'+nf(sum(function(x){return x.late;}),1)+'</td><td class="n">'+nf(sum(function(x){return x.sp;}),1)+'</td><td class="n"><b>'+nf(tot,1)+'</b></td><td class="n">'+pct(sum(function(x){return x.cp;}),tot)+' %</td></tr></tfoot></table></div></section>';
+      '<td class="n gr-k">'+nf(sum(function(x){return x.cp;}),1)+'</td><td class="n neg">'+nf(sum(function(x){return x.late;}),1)+'</td><td class="n">'+nf(sum(function(x){return x.sp;}),1)+'</td><td class="n"><b>'+nf(tot,1)+'</b></td><td class="n">'+pct(sum(function(x){return x.cp;}),tot)+' %</td></tr></tfoot></table></div>'+
+    '<div class="gr-tcs">'+T.concat(T.length>1?[{t:'Total',n:b.length,tot:tot,seg:[0,1,2,3,4,5,6].map(function(i){return T.reduce(function(s,x){return s+x.seg[i];},0);}),cp:sum(function(x){return x.cp;}),sp:sum(function(x){return x.sp;}),late:sum(function(x){return x.late;})}]:[]).map(function(x){
+      return '<div><p><b>'+esc(x.t)+'</b><b>'+pct(x.cp,x.tot)+' % prior.</b></p><small>'+x.n+' suertes · '+nf(x.tot,1)+' ha en total</small><p class="ps">'+x.seg.map(function(a,i){return a>0?'<span>'+gbadge(i+1)+'<b>'+nf(a,1)+'</b></span>':'';}).join('')+'</p>'+
+        '<p><span>Con prioridad (1 a 7)</span><b>'+nf(x.cp,1)+'</b></p><p><span>Atrasadas</span><b'+(x.late?' class="neg"':'')+'>'+(x.late?nf(x.late,1):'—')+'</b></p><p><span>Sin prioridad</span><b>'+nf(x.sp,1)+'</b></p></div>';}).join('')+'</div></section>';
   return h;
 }
 function dashHTML(){
@@ -955,9 +1079,9 @@ function dashHTML(){
   var hoy=todaySerial(), fs={}; b.forEach(function(r){if(typeof r.v.fechaEst==='number')fs[r.v.fechaEst]=(fs[r.v.fechaEst]||0)+(num(r.v.area)||0);});
   var fl=Object.keys(fs).map(Number).sort(function(a,c){return a-c;}), mf=Math.max.apply(null,fl.map(function(f){return fs[f];}).concat([1]));
   var venc=fl.filter(function(f){return f<hoy;}).reduce(function(s,f){return s+fs[f];},0), sem=fl.filter(function(f){return f>=hoy&&f<hoy+7;}).reduce(function(s,f){return s+fs[f];},0);
-  h+='<section class="rie-panel" style="grid-column:1/-1"><h2>Área próxima a regar<small>Por fecha estimada del próximo riego (fecha del reporte + días para riego). Rojo = fecha ya pasada · negro = hoy.</small></h2>'+
+  h+='<section class="rie-panel" style="grid-column:1/-1"><h2>Área próxima a regar<small>Por fecha estimada del próximo riego (fecha del reporte + días para riego). Rojo = fecha ya pasada · azul oscuro = hoy.</small></h2>'+
     '<div class="rie-st"><div><b class="neg">'+nf(venc,1)+'</b><span>ha con fecha vencida</span></div><div><b>'+nf(sem,1)+'</b><span>ha en los próximos 7 días</span></div><div><b>'+nf(tot-venc-sem,1)+'</b><span>ha después</span></div></div>'+
-    '<div class="vb">'+fl.map(function(f){return '<span class="c'+(f<hoy?' past':f===hoy?' hoy':'')+'" title="'+fdate(f)+': '+nf(fs[f],2)+' ha"><span class="bw"><i style="height:'+(fs[f]/mf*100)+'%"></i></span><small>'+fcorta(f)+'</small></span>';}).join('')+'</div>'+
+    '<div class="vb">'+fl.map(function(f,i){return '<span class="c'+(f<hoy?' past':f===hoy?' hoy':'')+(i%Math.max(1,Math.ceil(fl.length/7))?'':' l')+'" title="'+fdate(f)+': '+nf(fs[f],2)+' ha"><span class="bw"><b>'+nf(fs[f],fs[f]<10?1:0)+'</b><i style="height:'+(fs[f]/mf*85)+'%"></i></span><small>'+fcorta(f).replace('-','<br>')+'</small></span>';}).join('')+'</div>'+
     '<details><summary style="cursor:pointer;font-weight:700">Ver como tabla</summary><table class="rie-mini"><thead><tr><th>Fecha</th><th class="n">Área (ha)</th></tr></thead><tbody>'+fl.map(function(f){return '<tr><td>'+fdate(f)+'</td><td class="n">'+nf(fs[f],2)+'</td></tr>';}).join('')+'</tbody></table></details></section>';
   return h+'</div>';
 }
@@ -994,25 +1118,32 @@ function render(){
   var list=filtered();
   var hd={}, tc={}; ROWS.forEach(function(r){if(enAlcance(r)){hd[r.v.hda]=1; if(r.v.tecnico)tc[r.v.tecnico]=1;}});
   var zs={}; ROWS.forEach(function(r){if(enAlcance(r)&&r.v.zona!=null)zs[r.v.zona]=1;});
-  var h='<div class="rie-head"><h1>💧 Programación de riegos · CAVI<small>'+(window.CLAPP&&window.CLAPP.etiqueta?esc(window.CLAPP.etiqueta())+' · ':'')+'Inicial del '+(ST.base.fecha?fdate(ST.base.fecha):'sin fecha')+' · '+ROWS.filter(enAlcance).length+' suertes'+(redTxt()?' · <b class="rie-red">'+esc(redTxt())+'</b>':'')+'</small></h1>'+
-    (puede('cargar_inicial')?'<button class="rie-btn" data-ia="cargar" title="Cargar el archivo Inicial nuevo (.xlsx)">⬆ <span>Cargar Inicial nuevo</span></button>':'')+
-    (puede('descargar_excel')?'<button class="rie-btn pri" data-ia="excel" title="Descargar el Excel de programación">⬇ <span>Descargar Excel</span></button>':'')+
-    (puede('descargar_excel')?'<button class="rie-btn" data-ia="whats" title="Imagen con las suertes de cada técnico, para enviar por WhatsApp">🖼 <span>Reporte por técnico</span></button>':'')+
-    (puede('administrar_usuarios')?'<button class="rie-btn" data-ia="usuarios">👥 <span>Usuarios</span></button>':'')+
-    (window.CLAPP&&window.CLAPP.alMenu?'<button class="rie-btn" data-ia="inicio" title="Volver al menú de aplicaciones">⎋ <span>Salir</span></button>':'')+'</div>'+
-    '<div class="rie-tabs" role="group" aria-label="Vista">'+[['prog','Programación'],['dash','Resumen y gráficos']].map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+
-    (puede('ver_historial')?'<button data-ia="log" style="margin-left:auto">Historial</button>':'')+'</div>'+
-    '<div class="rie-bar">'+(U.tab==='prog'?'<div class="rie-search"><span aria-hidden="true">🔍</span><input id="rieQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar suerte, hacienda, técnico, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>':'')+
-    (Object.keys(zs).length>1?'<div class="rie-seg" role="group" aria-label="Zona"><button data-zona="" aria-pressed="'+(U.zona==='')+'">Todas</button>'+Object.keys(zs).sort().map(function(z){return '<button data-zona="'+esc(z)+'" aria-pressed="'+(U.zona===String(z))+'">Zona '+esc(z)+'</button>';}).join('')+'</div>':'')+
+  var who=''; try{who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():''; var pw=who.split(' · '); if(pw.length===2&&pw[0]===pw[1])who=pw[0];}catch(e){}
+  var ini='Inicial del '+(ST.base.fecha?fdate(ST.base.fecha):'sin fecha'), ns=ROWS.filter(enAlcance).length, prog=U.tab==='prog', enLog=!!(U.modal&&U.modal.tipo==='log');
+  var h='<header class="rie-head"><span class="rie-logo">'+ic('gota',36,2)+'</span><h1>Programación de riegos<small>'+ini+' · <span class="nb">'+ns+' suertes</span></small></h1>'+dib('pl')+
+    '<div class="rie-est">'+redHTML()+(who?'<small>'+esc(who)+'</small>':'')+'</div>'+
+    (puede('administrar_usuarios')?btn('usuarios','gente','Usuarios','cab'):'')+
+    (window.CLAPP&&window.CLAPP.alMenu?btn('inicio','salir','Salir','cab',' title="Volver al menú de aplicaciones"'):'')+
+    '<button class="rie-btn mas" data-ia="menu" aria-label="Más opciones">'+ic('menu',22)+'</button></header>'+
+    '<nav class="rie-tabs" aria-label="Secciones">'+[['prog','Programación','','lista'],['dash','Resumen',' y gráficos','tab']].map(function(x){return '<button data-tab="'+x[0]+'" aria-pressed="'+(U.tab===x[0]&&!enLog)+'">'+ic(x[3],25)+'<span>'+x[1]+(x[2]?'<span class="lg">'+x[2]+'</span>':'')+'</span></button>';}).join('')+
+    (puede('ver_historial')?'<button data-ia="log" aria-pressed="'+enLog+'">'+ic('hist',25)+'<span>Historial</span></button>':'')+'</nav>'+
+    '<div class="rie-main t-'+U.tab+'"><div class="rie-bar"><div class="rie-acc">'+
+      (puede('descargar_excel')?btn('whats','img','Reporte por técnico','oro',' title="Imagen o PDF con las suertes de cada técnico, para enviar por WhatsApp"'):'')+
+      (puede('cargar_inicial')?btn('cargar','sube','Cargar Inicial<span class="lg"> nuevo</span>','lt',' title="Cargar el archivo Inicial nuevo (.xlsx)"'):'')+
+      (puede('descargar_excel')?btn('excel','baja','<span class="lg">Descargar </span>Excel','lt',' title="Descargar el Excel de programación"'):'')+'</div>'+
+    (prog?'<label class="rie-search">'+ic('busca',22)+'<input id="rieQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote, hacienda, técnico…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></label>':'')+
+    '<div class="rie-fil">'+(Object.keys(zs).length>1?'<div class="rie-seg" role="group" aria-label="Zona"><button data-zona="" aria-pressed="'+(U.zona==='')+'">Todas</button>'+Object.keys(zs).sort().map(function(z){return '<button data-zona="'+esc(z)+'" aria-pressed="'+(U.zona===String(z))+'">Zona '+esc(z)+'</button>';}).join('')+'</div>':'')+
     '<select id="rieHda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hd).sort().map(function(x){return '<option'+(U.hda===x?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'+
-    '<select id="rieTec" aria-label="Técnico"><option value="">Todos los técnicos</option>'+Object.keys(tc).sort().map(function(x){return '<option'+(U.tec===x?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></div>';
-  if(U.tab==='prog') h+=kpis()+'<div class="rie-main">'+tableHTML(list)+cardsHTML(list)+
-    '<p class="rie-note">Mismo orden del Excel: prioridad 1 primero. Prioridad = tabla de estados cuando faltan menos de 7 días; 8 si faltan 7 o más, o si ya se registró el riego. Amarillo = dato corregido. Toque una suerte para registrar el riego, cambiar el técnico, corregir datos o dejar una nota.</p></div>';
-  else h+='<div class="rie-main">'+dashHTML()+'</div>';
+    '<select id="rieTec" aria-label="Técnico"><option value="">Todos los técnicos</option>'+Object.keys(tc).sort().map(function(x){return '<option'+(U.tec===x?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></div></div>';
+  if(prog) h+=kpis()+tableHTML(list)+cardsHTML(list)+
+    '<p class="rie-note">Mismo orden del Excel: prioridad 1 primero. Prioridad = tabla de estados cuando faltan menos de 7 días; 8 si faltan 7 o más'+(REGISTRO_RIEGOS?', o si ya se registró el riego':'')+'. Amarillo = dato corregido. Toque un lote para cambiar el técnico, corregir datos o dejar una nota.</p>';
+  else h+=dashHTML();
+  h+='</div>';
   var sc=root.querySelector('.rie-main'), top=sc?sc.scrollTop:0, tw=root.querySelector('.rie-tw'), tl=tw?tw.scrollLeft:0, tt=tw?tw.scrollTop:0;
+  var db=root.querySelector('.rie-db'), dt=db&&db.getAttribute('data-de')===U.sel?db.scrollTop:0;
   var focusQ=document.activeElement&&document.activeElement.id==='rieQ', caret=focusQ?document.activeElement.selectionStart:0;
   pintaFocoR(root,h+drawerHTML()+modalHTML()+(U.toast?'<div class="rie-toast" role="status">'+esc(U.toast)+'</div>':''));
-  sc=root.querySelector('.rie-main'); if(sc)sc.scrollTop=top; tw=root.querySelector('.rie-tw'); if(tw){tw.scrollLeft=tl;tw.scrollTop=tt;}
+  sc=root.querySelector('.rie-main'); if(sc)sc.scrollTop=top; tw=root.querySelector('.rie-tw'); if(tw){tw.scrollLeft=tl;tw.scrollTop=tt;} db=root.querySelector('.rie-db'); if(db&&dt)db.scrollTop=dt;
   if(focusQ){var q=document.getElementById('rieQ'); if(q&&document.activeElement!==q){q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}}
   if(U.tab==='dash')gerCallouts();
 }
@@ -1020,10 +1151,10 @@ function rowByKey(k){for(var i=0;i<ROWS.length;i++)if(ROWS[i].k===k)return ROWS[
 function drawerHTML(){
   if(!U.sel)return ''; var r=rowByKey(U.sel); if(!r||!enAlcance(r))return '';
   var prg=puede('registrar_riego'), pt=puede('cambiar_tecnico'), pc=puede('corregir_datos'), pn=puede('notas'), rg=ST.riegos[r.k];
-  var h='<aside class="rie-drawer" aria-label="Suerte '+esc(r.v.suerte)+'"><div class="rie-dh"><h2>'+pbadge(r.v.prio)+' Suerte '+esc(r.v.suerte)+
-    '<small>'+esc(r.v.sector)+(r.v.sector!==r.v.hda?' · '+esc(r.v.hda):'')+' ('+esc(r.v.cod)+') · Zona '+esc(r.v.zona)+' · '+esc(r.v.variedad)+' · '+nf(num(r.v.area),2)+' ha · '+esc(r.v.tecnico||'sin técnico')+'</small></h2><button class="rie-x" data-ia="cerrarSel" aria-label="Cerrar">✕</button></div><div class="rie-db">';
-  h+='<div class="rie-st"><div><b class="'+(num(r.v.dias)<7?'neg':'')+'">'+esc(r.v.dias)+'</b><span>días para riego</span></div><div><b>'+(r.v.fechaEst!==''?fcorta(r.v.fechaEst):'—')+'</b><span>fecha estimada</span></div><div><b>'+esc(r.v.nriegos)+'</b><span>riegos recibidos</span></div></div>'+
-    '<p style="margin:0;font-size:14px"><b>'+esc(r.v.esuerte)+'</b> · '+esc(r.v.obs)+(r.rg?' · <b style="color:var(--water)">riego registrado: prioridad '+r.v.prioSinRiego+' → 8</b>':'')+'</p>';
+  var h='<div class="rie-velo"></div><aside class="rie-drawer" role="dialog" aria-label="Lote '+esc(r.v.suerte)+'"><div class="rie-dh"><button class="rie-btn lt atras" data-ia="cerrarSel" aria-label="Volver al listado">'+ic('atras',24)+'</button><h2><span>'+esc(r.v.suerte)+pbadge(r.v.prio)+'</span>'+
+    '<small>'+esc(r.v.sector)+(r.v.sector!==r.v.hda?' · '+esc(r.v.hda):'')+' ('+esc(r.v.cod)+') · Zona '+esc(r.v.zona)+' · '+esc(r.v.variedad)+' · '+nf(num(r.v.area),2)+' ha</small></h2>'+dib('pm')+btn('cerrarSel','x','Cerrar','lt cer')+'</div><div class="rie-db" data-de="'+esc(r.k)+'"><div class="c1">';
+  h+='<div class="rie-st"><div><span>Días para riego</span><b class="'+(num(r.v.dias)<7?'neg':'')+'">'+esc(r.v.dias)+'</b><span>al '+(ST.base.fecha?fcorta(ST.base.fecha).replace('-',' '):'día del balance')+'</span></div><div><span>Fecha estimada</span><b>'+(r.v.fechaEst!==''?fcorta(r.v.fechaEst).replace('-',' '):'—')+'</b><span>'+(r.v.faltan===''||r.v.faltan==null?'':r.v.faltan<0?'vencido '+(-r.v.faltan)+' d':r.v.faltan===0?'hoy':'faltan '+r.v.faltan+' d')+'</span></div><div><span>Riegos</span><b>'+esc(r.v.nriegos)+'</b><span>recibidos</span></div></div>'+
+    '<p class="rie-es"><b>'+esc(r.v.esuerte)+'</b> · '+esc(r.v.obs)+(r.rg?' · <b style="color:var(--water)">riego registrado: prioridad '+r.v.prioSinRiego+' → 8</b>':'')+'</p>';
   /* Riego */
   if(REGISTRO_RIEGOS)h+='<section class="rie-box"><h3>💧 Registrar riego</h3>'+
     '<div class="rie-f"><label for="rFe">Fecha en que se regó</label><input id="rFe" type="date" value="'+(rg?isoOf(rg.fecha):isoOf(todaySerial()))+'"'+(prg?'':' disabled')+'></div>'+
@@ -1032,34 +1163,35 @@ function drawerHTML(){
     '<div style="font-size:12.5px;color:var(--ink-3)">La suerte pasa a prioridad 8 (sin prioridad) y sale del área a reportar. Se conserva hasta que cargue un Inicial con fecha igual o posterior al riego.</div></section>';
   /* Técnico */
   var tl=tecnicos();
-  if(r.tsrc==='lista')h+='<section class="rie-box"><h3>👤 Técnico responsable</h3><div style="font-size:16px;font-weight:700;margin:2px 0 6px">'+esc(r.v.tecnico)+'</div>'+
-    '<div style="font-size:12.5px;color:var(--ink-3)">Sale de la lista de técnicos del Inventario (👷 Técnicos por lote). Para cambiarlo, hágalo allá: el cambio se ve en todas las apps.</div></section>';
-  else h+='<section class="rie-box"><h3>👤 Técnico responsable</h3><div class="rie-f"><label for="tSel">Técnico</label><select id="tSel"'+(pt?'':' disabled')+'>'+(r.v.tecnico?'':'<option value="" selected>— Escoger técnico —</option>')+tl.map(function(t){return '<option'+(t===r.v.tecnico?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'<option value="__otro">Otro (escribir nombre)…</option></select></div>'+
+  if(r.tsrc==='lista')h+='<section class="rie-box"><h3><small>Técnico responsable</small>'+esc(r.v.tecnico)+'</h3>'+
+    '<div style="font-size:12.5px;color:var(--ink-3)">Sale de la lista de técnicos del Inventario (Técnicos por lote). Para cambiarlo, hágalo allá: el cambio se ve en todas las apps.</div></section>';
+  else h+='<section class="rie-box"><h3>Técnico responsable</h3><div class="rie-f"><label for="tSel">Técnico</label><select id="tSel"'+(pt?'':' disabled')+'>'+(r.v.tecnico?'':'<option value="" selected>— Escoger técnico —</option>')+tl.map(function(t){return '<option'+(t===r.v.tecnico?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'<option value="__otro">Otro (escribir nombre)…</option></select></div>'+
     '<div class="rie-f" id="tOtroW" hidden><label for="tOtro">Nombre del técnico</label><input id="tOtro" autocomplete="off"></div>'+
     '<div style="font-size:12.5px;color:var(--ink-3)">'+({app:'Asignado en la app.',excel:'Viene de la programación anterior.',asumido:'Asumido por hacienda.','':'⚠ No está en la base: escoja el técnico en la lista'+(r.v.tecSug?' (sugerido: '+esc(r.v.tecSug)+')':'')+'.'}[r.tsrc])+'</div>'+
     (pt?'<div class="rie-row"><button class="rie-btn lt pri" data-ia="guardarTec" style="flex:1">Guardar técnico</button>'+(ST.tecApp[r.k]?'<button class="rie-btn lt" data-ia="revertTec" title="Volver al técnico anterior">↺</button>':'')+'</div>':'')+'</section>';
+  /* Nota */
+  h+='<section class="rie-box"><h3>Nota</h3><div class="rie-f"><textarea id="nTx" aria-label="Nota de la suerte" placeholder="Ej. compuerta dañada, pendiente revisar"'+(pn?'':' disabled')+'>'+esc(r.v.nota)+'</textarea></div>'+(pn?'<div class="rie-row"><button class="rie-btn lt pri" data-ia="guardarNota" style="flex:1">Guardar nota</button></div>':'')+'</section>';
+  h+='</div><div class="c2">';
   /* Correcciones */
-  h+='<section class="rie-box"><h3>✏️ Corregir datos del Inicial</h3>'+EDITABLES.map(function(e){
+  h+='<section class="rie-box"><h3>Corregir datos del Inicial</h3><div class="rie-eds">'+EDITABLES.map(function(e){
       var f=e[0], o=r.b[f], m=r.mark[f], cur=r.v[f];
       return '<div class="rie-ed"><div class="rie-f"><label for="e_'+f+'">'+e[1]+'</label><input id="e_'+f+'" data-f="'+f+'" '+(e[2]==='num'?'inputmode="decimal"':'')+' value="'+esc(cur==null?'':cur)+'"'+(pc?'':' disabled')+'>'+
         '<span class="osa">Inicial: '+esc(o==null?'—':o)+(m==='ed'?' · <b>corregido</b>':'')+(m==='old'?' · el Inicial ya cambió, se usa el del Inicial':'')+'</span></div>'+
         (pc?'<div class="rie-row">'+(m==='ed'?'<button class="rie-btn lt" data-ia="revert" data-f="'+f+'" title="Volver al valor del Inicial">↺</button>':'')+'<button class="rie-btn lt pri" data-ia="corregir" data-f="'+f+'">Guardar</button></div>':'')+'</div>';
-    }).join('')+'<div style="font-size:12.5px;color:var(--ink-3)">Al cambiar estado o edad se recalcula el «Estado de la suerte»; al cambiar los días se recalculan observación, fecha y prioridad. La corrección se mantiene mientras el Inicial siga trayendo el valor viejo.</div></section>';
-  /* Nota */
-  h+='<section class="rie-box"><h3>📝 Nota</h3><div class="rie-f"><textarea id="nTx" aria-label="Nota de la suerte" placeholder="Ej. compuerta dañada, pendiente revisar"'+(pn?'':' disabled')+'>'+esc(r.v.nota)+'</textarea></div>'+(pn?'<div class="rie-row"><button class="rie-btn lt pri" data-ia="guardarNota" style="flex:1">Guardar nota</button></div>':'')+'</section>';
-  h+='<details class="rie-box"><summary style="font-weight:700;cursor:pointer">Ver todos los datos</summary><dl class="rie-all">'+WCOLS.map(function(c){var v=r.v[c[1]];return '<dt>'+esc(c[0].replace('\n',' '))+'</dt><dd>'+(v===''||v==null?'—':(c[2].indexOf('yy')>=0?fdate(v):esc(v)))+'</dd>';}).join('')+'</dl></details>';
+    }).join('')+'</div><div style="font-size:12.5px;color:var(--ink-3)">Al cambiar estado o edad se recalcula el «Estado de la suerte»; al cambiar los días se recalculan observación, fecha y prioridad. La corrección se mantiene mientras el Inicial siga trayendo el valor viejo.</div></section>';
+  h+='<details class="rie-pl"><summary>'+ic('lista',24)+'<span><b>Ver todos los datos</b><small>LAS, evaporación, EVT, precipitación y demás</small></span>'+ic('der',20)+'</summary><dl class="rie-all">'+WCOLS.map(function(c){var v=r.v[c[1]];return '<dt>'+esc(c[0].replace('\n',' '))+'</dt><dd>'+(v===''||v==null?'—':(c[2].indexOf('yy')>=0?fdate(v):esc(v)))+'</dd>';}).join('')+'</dl></details>';
   var lg=ST.log.filter(function(x){return x.k===r.k;}).slice(0,15);
-  if(lg.length)h+='<section class="rie-box"><h3>Cambios en esta suerte</h3><div class="rie-log">'+lg.map(logLine).join('')+'</div></section>';
-  return h+'</div></aside>';
+  if(lg.length)h+='<details class="rie-pl"><summary>'+ic('hist',24)+'<span><b>Cambios en esta suerte</b><small>'+(lg.length===1?'1 cambio':lg.length+' cambios')+'</small></span>'+ic('der',20)+'</summary><div class="rie-log">'+lg.map(logLine).join('')+'</div></details>';
+  return h+'</div></div></aside>';
 }
 function logLine(x){return '<div><b>'+esc(x.campo)+'</b>: '+esc(x.antes==null||x.antes===''?'—':x.antes)+' → '+esc(x.despues==null||x.despues===''?'—':x.despues)+' <span style="color:var(--ink-3)">· '+esc(x.u)+' · '+esc(x.t.slice(0,16).replace('T',' '))+'</span></div>';}
-function kname(k){var r=rowByKey(k); return r?'Suerte '+r.v.suerte+' · '+r.v.sector:k.replace('|',' · suerte ');}
+function kname(k){var r=rowByKey(k); return r?'Lote '+r.v.suerte+' · '+r.v.sector:k.replace('|',' · lote ');}
 /* Menú por suerte para escoger el técnico cuando no está en la base */
 function tecPickerHTML(items,asg){
   var tl=tecnicos();
   return '<div class="rie-asg">'+items.map(function(x){ var cur=asg[x.k]||'';
-    return '<div class="rie-asg-r"><div><b>Suerte '+esc(x.suerte)+'</b><span>'+esc(x.hda)+(x.cod?' ('+esc(x.cod)+')':'')+(x.area!=null&&x.area!==''?' · '+nf(num(x.area),2)+' ha':'')+'</span></div>'+
-      '<select data-asg="'+esc(x.k)+'" aria-label="Técnico de la suerte '+esc(x.suerte)+' de '+esc(x.hda)+'"><option value="">— Escoger técnico —</option>'+
+    return '<div class="rie-asg-r"><div><b>Lote '+esc(x.suerte)+'</b><span>'+esc(x.hda)+(x.cod?' ('+esc(x.cod)+')':'')+(x.area!=null&&x.area!==''?' · '+nf(num(x.area),2)+' ha':'')+'</span></div>'+
+      '<select data-asg="'+esc(x.k)+'" aria-label="Técnico del lote '+esc(x.suerte)+' de '+esc(x.hda)+'"><option value="">— Escoger técnico —</option>'+
       tl.map(function(t){return '<option value="'+esc(t)+'"'+(t===cur?' selected':'')+'>'+esc(t)+(t===x.sug?' (sugerido)':'')+'</option>';}).join('')+'</select></div>'; }).join('')+'</div>';
 }
 function sinTecnico(){ return ROWS.filter(function(r){return !r.v.tecnico&&enAlcance(r);}); }
@@ -1067,37 +1199,44 @@ function guardarAsignados(asg){ var n=0; Object.keys(asg).forEach(function(k){ v
     ST.tecApp[k]=t; logAdd(k,'Técnico',r?r.v.tecnico:'',t); n++; }); return n; }
 function modalHTML(){
   var m=U.modal; if(!m)return '';
+  function titulo(x){ return '<div class="rie-mh"><h2>'+x+'</h2>'+btn('cerrarModal','x','Cerrar','lt')+'</div>'; }
+  if(m.tipo==='menu')return '<div class="rie-modal"><div class="rie-mc">'+titulo('Más opciones')+'<div class="rie-est2">'+redHTML()+(window.CLAPP&&window.CLAPP.etiqueta?'<small>'+esc(window.CLAPP.etiqueta())+'</small>':'')+'</div><div class="rie-menu">'+
+    (puede('descargar_excel')?btn('whats','img','Reporte por técnico'):'')+(puede('cargar_inicial')?btn('cargar','sube','Cargar Inicial nuevo'):'')+(puede('descargar_excel')?btn('excel','baja','Descargar Excel'):'')+
+    (puede('administrar_usuarios')?btn('usuarios','gente','Usuarios'):'')+(window.CLAPP&&window.CLAPP.alMenu?btn('inicio','salir','Salir al menú de aplicaciones'):'')+'</div></div></div>';
+  if(m.tipo==='compartir'){ var gb=scopeList(), op=function(ia,i,x,s){ var ok=m[ia]; return '<button class="rie-op" data-ia="'+ia+'"'+(ok?'':' disabled')+'><i>'+ic(i,30)+'</i><span><b>'+x+'</b><small>'+(m.err?'No se pudo preparar':ok?s:'Preparando…')+'</small></span>'+ic('der',20)+'</button>'; };
+    return '<div class="rie-modal"><div class="rie-mc">'+titulo('Compartir informe')+'<p><b>Informe gerencial de riego</b><br>Balance hídrico al '+(ST.base.fecha?fdmy(ST.base.fecha):'—')+' · '+esc(gerDatos(gb).filtro)+' · '+gb.length+' suertes · '+nf(sumA(gb),1)+' ha</p>'+
+      '<div class="rie-ops">'+op('infImg','img','Imagen','Para verla de una vez en el chat')+op('infPdf','pdf','PDF','Para enviar, guardar o imprimir')+'</div>'+
+      '<p class="rie-note">Sale con la zona, la hacienda y el técnico que tenga filtrados. '+(tactil()?'Se abre el menú para escoger WhatsApp u otra aplicación.':'Se descarga el archivo en este computador.')+'</p></div></div>'; }
   if(m.tipo==='confirm')return '<div class="rie-modal"><div class="rie-mc"><h2>Confirmar</h2><p>'+esc(m.msg)+'</p><div class="rie-row"><button class="rie-btn lt" data-ia="cerrarModal">Cancelar</button><button class="rie-btn lt bad" data-ia="'+m.act+'" style="flex:1">'+esc(m.ok)+'</button></div></div></div>';
   if(m.tipo==='cargando')return '<div class="rie-modal"><div class="rie-mc"><h2>Leyendo el Inicial…</h2><p>'+esc(m.nombre)+'</p></div></div>';
   if(m.tipo==='error')return '<div class="rie-modal"><div class="rie-mc"><h2>No se pudo leer el archivo</h2><p>'+esc(m.msg)+'</p><div class="rie-row"><button class="rie-btn lt pri" data-ia="cerrarModal">Entendido</button></div></div></div>';
-  if(m.tipo==='log')return '<div class="rie-modal"><div class="rie-mc"><h2>Historial de cambios</h2><div class="rie-log">'+(ST.log.length?ST.log.slice(0,150).map(function(x){return '<div>'+(x.k!=='—'?'<b>'+esc(kname(x.k))+'</b> · ':'')+logLine(x).slice(5);}).join(''):'Aún no hay cambios hechos en la app.')+'</div>'+
-    (ST.historial.length?'<h2 style="font-size:19px">Riegos ya incluidos en un Inicial</h2><div class="rie-log">'+ST.historial.slice(0,80).map(function(c){return '<div>'+esc(c.k.replace('|',' · suerte '))+': regada '+fdate(c.fecha)+(c.u?' · '+esc(c.u):'')+'</div>';}).join('')+'</div>':'')+
-    '<div class="rie-row"><button class="rie-btn lt pri" data-ia="cerrarModal">Cerrar</button>'+(puede('cargar_inicial')?'<button class="rie-btn lt bad" data-ia="reset">Volver a los datos iniciales</button>':'')+'</div></div></div>';
+  if(m.tipo==='log')return '<div class="rie-modal"><div class="rie-mc wide">'+titulo('Historial de cambios')+'<div class="rie-log">'+(ST.log.length?ST.log.slice(0,150).map(function(x){return '<div>'+(x.k!=='—'?'<b>'+esc(kname(x.k))+'</b> · ':'')+logLine(x).slice(5);}).join(''):'Aún no hay cambios hechos en la app.')+'</div>'+
+    (ST.historial.length?'<h2 style="font-size:19px">Riegos ya incluidos en un Inicial</h2><div class="rie-log">'+ST.historial.slice(0,80).map(function(c){return '<div>'+esc(c.k.replace('|',' · lote '))+': regada '+fdate(c.fecha)+(c.u?' · '+esc(c.u):'')+'</div>';}).join('')+'</div>':'')+
+    ''+(puede('cargar_inicial')?'<div class="rie-row"><button class="rie-btn lt bad" data-ia="reset">Volver a los datos iniciales</button></div>':'')+'</div></div>';
   if(m.tipo==='whats'){ var ts=tecnicosAlcance(); if(!(m.tec==='*'&&ts.length>1)&&ts.indexOf(m.tec)<0)m.tec=ts.length>1?'*':(ts[0]||''); var TOD=m.tec==='*'; /* «Todos los técnicos» (2026-12-12) */
-    var fl=(m.tec&&!TOD)?filasTecnico(m.tec):[], urg=fl.filter(function(r){return r.v.prio<=REPORTAR;}), fmt=m.fmt||'nuevo', srcs=[]; if(m.tec&&!TOD){ if(m.srcKey!==m.tec+'|'+fmt){m.srcs=reportePaginas(m.tec,fmt).map(function(c){return c.toDataURL('image/png');});m.srcKey=m.tec+'|'+fmt;} srcs=m.srcs; } var src=TOD?ts.length:srcs.length;
-    var TL=TOD?ts.map(function(t){ var f=filasTecnico(t), u=f.filter(function(r){return r.v.prio<=REPORTAR;}); return {t:t,n:f.length,a:sumA(f),nu:u.length,au:sumA(u)}; }):[], TT=TL.reduce(function(s,x){s.n+=x.n;s.a+=x.a;s.nu+=x.nu;s.au+=x.au;return s;},{n:0,a:0,nu:0,au:0});
+    var fl=(m.tec&&!TOD)?filasTecnico(m.tec):[], urg=fl.filter(function(r){return r.v.prio<=7;}), fmt=m.fmt||'nuevo', srcs=[]; if(m.tec&&!TOD){ if(m.srcKey!==m.tec+'|'+fmt){m.srcs=reportePaginas(m.tec,fmt).map(function(c){return c.toDataURL('image/png');});m.srcKey=m.tec+'|'+fmt;} srcs=m.srcs; } var src=TOD?ts.length:srcs.length;
+    var TL=TOD?ts.map(function(t){ var f=filasTecnico(t), u=f.filter(function(r){return r.v.prio<=7;}); return {t:t,n:f.length,a:sumA(f),nu:u.length,au:sumA(u)}; }):[], TT=TL.reduce(function(s,x){s.n+=x.n;s.a+=x.a;s.nu+=x.nu;s.au+=x.au;return s;},{n:0,a:0,nu:0,au:0});
     var LISTA='<div class="rie-wl"><table><thead><tr><th>Técnico</th><th>Suertes</th><th>Hectáreas</th><th>Con prioridad</th></tr></thead><tbody>'+
       TL.map(function(x){return '<tr><td>'+esc(x.t)+'</td><td>'+x.n+'</td><td>'+nf(x.a,2)+' ha</td><td>'+x.nu+' · '+nf(x.au,2)+' ha</td></tr>';}).join('')+
       '</tbody><tfoot><tr><td>Total</td><td>'+TT.n+'</td><td>'+nf(TT.a,2)+' ha</td><td>'+TT.nu+' · '+nf(TT.au,2)+' ha</td></tr></tfoot></table></div>';
-    return '<div class="rie-modal"><div class="rie-mc wide"><h2>Reporte por técnico</h2>'+
+    return '<div class="rie-modal"><div class="rie-mc wide">'+titulo('Reporte por técnico')+
       '<div class="rie-row" style="align-items:end;flex-wrap:wrap"><div class="rie-f" style="flex:1;min-width:200px"><label for="wTec">Técnico</label><select id="wTec">'+(ts.length>1?'<option value="*"'+(TOD?' selected':'')+'>Todos los técnicos ('+ts.length+')</option>':'')+ts.map(function(x){return '<option'+(x===m.tec?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></div>'+
       '<div class="rie-seg" role="group" aria-label="Formato de la imagen">'+[['nuevo','Nuevo (celular)'],['clasico','Clásico (tabla Excel)']].map(function(f){return '<button data-wfmt="'+f[0]+'" aria-pressed="'+(fmt===f[0])+'">'+f[1]+'</button>';}).join('')+'</div></div>'+
       '<p style="margin:0">'+(TOD?'<b>Todos los técnicos</b> · '+ts.length+' técnicos · '+TT.n+' suertes · '+nf(TT.a,2)+' ha · '+TT.nu+' con prioridad de riego ('+nf(TT.au,2)+' ha)':'<b>'+esc(tituloBh(m.tec))+'</b> · '+fl.length+' suertes · '+nf(sumA(fl),2)+' ha · '+urg.length+' con prioridad de riego ('+nf(sumA(urg),2)+' ha)')+'. Inicial del '+(ST.base.fecha?fdate(ST.base.fecha):'—')+'.</p>'+
       (TOD?LISTA:src?'<div class="rie-prev'+(fmt==='nuevo'?' nv':'')+'">'+srcs.map(function(u,i){return '<img src="'+u+'" alt="Vista previa del reporte de '+esc(m.tec)+(srcs.length>1?', página '+(i+1)+' de '+srcs.length:'')+'">';}).join('')+'</div>'+(srcs.length>1?'<p style="margin:0;font-size:13px;color:var(--ink-3)">Salen '+srcs.length+' imágenes para que WhatsApp no las achique; se envían juntas.</p>':''):'<p>No hay técnicos con suertes.</p>')+
       '<p style="margin:0;font-size:13px;color:var(--ink-3)">'+(TOD?'Se descarga un archivo por técnico, cada uno solo con sus suertes; luego adjúntelo en el chat de cada técnico.':'Descargue la imagen o el PDF y adjúntelo en el chat del técnico.')+(fmt==='nuevo'?' Las suertes con riego registrado salen aparte, en «Ya regadas».':' Las suertes con riego registrado salen con prioridad 8 y «Regada el …».')+'</p>'+
-      '<div class="rie-row"><button class="rie-btn lt" data-ia="cerrarModal">Cerrar</button>'+
-      (src?'<button class="rie-btn lt pri" data-ia="wPdf" style="flex:1" title="PDF tamaño carta, por páginas, para leer o imprimir'+(TOD?'; uno por técnico':'')+'">📄 Descargar PDF'+(TOD?' ('+ts.length+')':'')+'</button>'+
-        '<button class="rie-btn lt pri" data-ia="wBajar" style="flex:1"'+(TOD?' title="Una imagen por técnico"':'')+'>🖼 Descargar '+(TOD?'imágenes ('+ts.length+')':srcs.length>1?'imágenes':'imagen')+'</button>':'')+'</div></div></div>'; }
+      '<div class="rie-row">'+(src?'<button class="rie-btn lt oro" data-ia="wBajar" style="flex:1"'+(TOD?' title="Una imagen por técnico"':'')+'>'+ic('img',20)+'Descargar '+(TOD?'imágenes ('+ts.length+')':srcs.length>1?'imágenes':'imagen')+'</button>'+
+        '<button class="rie-btn lt pri" data-ia="wPdf" style="flex:1" title="PDF tamaño carta, por páginas, para leer o imprimir'+(TOD?'; uno por técnico':'')+'">'+ic('pdf',20)+'Descargar PDF'+(TOD?' ('+ts.length+')':'')+'</button>':'')+'</div></div></div>'; }
   if(m.tipo==='plan'){var p=m.plan, n=m.nuevo;
     function lst(a,f){return a.length?'<ul>'+a.slice(0,12).map(f).join('')+(a.length>12?'<li>… y '+(a.length-12)+' más</li>':'')+'</ul>':'';}
-    function kk(k){return esc(k.replace('|',' · suerte '));}
+    function kk(k){return esc(k.replace('|',' · lote '));}
     return '<div class="rie-modal"><div class="rie-mc"><h2>Inicial nuevo</h2><p>'+n.rows.length+' suertes leídas de la hoja «'+esc(n.hoja)+'» de '+esc(n.nombre)+'.</p>'+
       '<div class="rie-f"><label for="mFe">Fecha del reporte (balance hídrico al día)</label><input id="mFe" type="date" value="'+isoOf(n.fecha!=null?n.fecha:todaySerial())+'"><span style="font-size:12.5px;color:var(--ink-3)">'+(n.fechaAdivinada?'Tomada del nombre del archivo. Revísela.':'El archivo no trae la fecha: escríbala.')+' Con ella se calcula la fecha estimada del próximo riego.</span></div>'+
       '<ul><li><b>'+p.nuevas.length+'</b> suertes nuevas · <b>'+p.retiradas.length+'</b> ya no aparecen</li>'+
       '<li><b>'+p.absorbidos.length+'</b> riegos registrados ya quedan dentro de este Inicial: pasan al historial · <b>'+p.siguen.length+'</b> se conservan</li>'+
       '<li><b>'+p.vigentes+'</b> correcciones se mantienen · <b>'+p.vencidas.length+'</b> se descartan porque el Inicial trae otro valor</li>'+
       '<li>Técnicos asignados y notas se conservan.</li></ul>'+
-      (p.sinTec.length?'<div class="rie-box"><h3 style="margin:0">👤 '+p.sinTec.length+(p.sinTec.length===1?' suerte no tiene técnico':' suertes no tienen técnico')+' en la base</h3><p style="margin:4px 0 0;font-size:13.5px;color:var(--ink-2)">Escoja el técnico de cada una.</p>'+
+      (p.sinTec.length?'<div class="rie-box"><h3 style="margin:0">'+p.sinTec.length+(p.sinTec.length===1?' suerte no tiene técnico':' suertes no tienen técnico')+' en la base</h3><p style="margin:4px 0 0;font-size:13.5px;color:var(--ink-2)">Escoja el técnico de cada una.</p>'+
         (p.sinTecInfo.some(function(x){return x.sug;})&&puede('cambiar_tecnico')?'<button class="rie-btn lt" data-ia="tecSug" style="margin:8px 0">Poner los sugeridos (técnico más común de la hacienda)</button>':'')+
         (puede('cambiar_tecnico')?tecPickerHTML(p.sinTecInfo,m.asg||{}):'<p>No tiene permiso para asignar técnicos.</p>')+'</div>':'')+
       (p.retiradas.length>Math.max(10,p.total*0.3)?'<p style="color:var(--bad);font-weight:700">⚠ '+p.retiradas.length+' de '+p.total+' suertes no aparecen en este archivo. Revise que sea el Inicial completo.</p>':'')+
@@ -1117,7 +1256,7 @@ root.addEventListener('click',function(ev){
   if(t.hasAttribute('data-wfmt')){ if(U.modal&&U.modal.tipo==='whats'){U.modal.fmt=t.getAttribute('data-wfmt');render();} return; }
   if(t.hasAttribute('data-gtype')){var gm=window.CLAPP&&window.CLAPP.me(); U.gtype=t.getAttribute('data-gtype'); U.gtypeFor=gm?gm.nombre:''; render();return;}
   if(t.hasAttribute('data-gunit')){U.gunit=t.getAttribute('data-gunit');render();return;}
-  if(t.hasAttribute('data-tab')){U.tab=t.getAttribute('data-tab');U.sel=null;render();return;}
+  if(t.hasAttribute('data-tab')){U.tab=t.getAttribute('data-tab');U.sel=null;render();var mt=root.querySelector('.rie-main');if(mt)mt.scrollTop=0;root.scrollTop=0;return;}
   if(t.hasAttribute('data-zona')){U.zona=t.getAttribute('data-zona');U.hda='';render();return;}
   if(t.hasAttribute('data-solo')){U.solo=t.getAttribute('data-solo');U.prio=0;render();return;}
   if(t.hasAttribute('data-prio')){var p=+t.getAttribute('data-prio'); U.prio=(U.prio===p&&U.tab==='prog')?0:p; U.solo=''; U.tab='prog'; render(); return;}
@@ -1125,11 +1264,14 @@ root.addEventListener('click',function(ev){
   a=t.getAttribute('data-ia'); var r=U.sel?rowByKey(U.sel):null;
   if(a==='cerrarSel'){U.sel=null;render();return;}
   if(a==='cerrarModal'){U.modal=null;render();return;}
+  if((a==='excel'||a==='cargar'||a==='usuarios')&&U.modal&&U.modal.tipo==='menu'){U.modal=null;render();}
   if(a==='excel'){if(puede('descargar_excel'))descargar();return;}
   if(a==='cargar'){if(puede('cargar_inicial')){file.value='';file.click();}return;}
   if(a==='tecSug'){ if(!U.modal||!puede('cambiar_tecnico'))return; if(U.modal.tipo==='plan'){var f0=serialOfIso(val('mFe')); if(f0)U.modal.nuevo.fecha=f0;} if(U.modal.tipo!=='plan')return; var lista=U.modal.plan.sinTecInfo; U.modal.asg=U.modal.asg||{};
     var nn=0; lista.forEach(function(x){ if(!U.modal.asg[x.k]&&x.sug){U.modal.asg[x.k]=x.sug;nn++;} }); render(); toast(nn?nn+' sugeridos puestos: revíselos antes de guardar':'No hay sugerencias para las que faltan'); return; }
-  if(a==='imprimir'){ document.body.classList.add('rie-printing'); setTimeout(function(){ window.print(); setTimeout(function(){document.body.classList.remove('rie-printing');},500); },50); return; }
+  if(a==='menu'){U.modal={tipo:'menu'};render();return;}
+  if(a==='compartir'){ abrirCompartir(); return; }
+  if(a==='infImg'||a==='infPdf'){ if(U.modal&&U.modal[a])enviarInforme(U.modal[a]); return; }
   if(a==='whats'){ if(puede('descargar_excel')){ U.modal={tipo:'whats',tec:U.tec}; render(); } return; }
   if(a==='wShare'){ if(U.modal&&U.modal.tec)compartirImg(U.modal.tec); return; }
   if(a==='wBajar'){ if(U.modal&&U.modal.tec){ if(U.modal.tec==='*')descargarTodas(); else descargarImg(U.modal.tec); } return; }
@@ -1180,7 +1322,7 @@ function ocultar(){ root.hidden=true; U.sel=null; U.modal=null; }
 build();
 if(SOLO){ if(!window.RIE_LOGIN){ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open); else open(); } }
 /* Conexión con la base de datos */
-function refrescarCabecera(){ var r=root.querySelector('.rie-red'); if(r)r.textContent=redTxt(); else if(!root.hidden&&!U.modal&&!U.sel&&redTxt())render(); }
+function refrescarCabecera(){ root.querySelectorAll('.rie-red').forEach(function(r){ r.outerHTML=redHTML(); }); }
 if(window.NUBE&&window.NUBE.activa){ window.NUBE.conectar({
   leer:function(){ return ST; },
   puedeEditar:function(){ return puede('cargar_inicial'); },
