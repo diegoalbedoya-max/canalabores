@@ -1,7 +1,7 @@
 /* Resumen APS · conexión con la base de datos (Supabase «canalabores», la misma del Inventario).
    Copiado y adaptado de inventario-app/nube.js (apps independientes: no se comparten archivos).
-   - Usuarios y contraseñas: los del Inventario (Supabase Auth). APS guarda su PROPIA sesión
-     (otra llave del equipo) para que las dos apps no se cierren la sesión una a la otra al renovarla.
+   - Usuarios y contraseñas: los del Inventario (Supabase Auth). Desde el 25-dic-2026 usa LA MISMA sesión
+     del menú de inicio (llave canalabores-nube-sesion), como Labores y Riegos: se entra una sola vez.
    - Datos: tablas aps_* (ver supabase/aps-esquema.sql). Quién modifica lo decide la base (aps_editores).
    - Sin internet la app sigue con la copia del equipo y sube los cambios cuando vuelve la señal. */
 (function(){
@@ -9,11 +9,12 @@
 var URL_='https://vvepotivptrdkveepagb.supabase.co';
 var LLAVE='sb_publishable_RboB2zTnpiAICLN9R0SwOw_WGpIStkG';
 var DOMINIO_CORREO='labores.desarrolloscavi.com';
-var KS='canalabores-aps-nube-sesion', KB='canalabores-aps-nube-base', KL='canalabores-aps-nube-lista';
+var KS='canalabores-nube-sesion', KS_VIEJA='canalabores-aps-nube-sesion', KB='canalabores-aps-nube-base', KL='canalabores-aps-nube-lista';
 
 function leer(k,d){ try{ var t=localStorage.getItem(k); return t?JSON.parse(t):d; }catch(e){ return d; } }
 function escribir(k,v){ try{ if(v==null)localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 var S=leer(KS,null);
+var UID0=S&&S.uid; /* con quién se abrió esta pestaña */
 function correo(id){ return String(id).toLowerCase()+'@'+DOMINIO_CORREO; }
 function error(status,j,txt){ var m=(j&&(j.msg||j.message||j.error_description||j.error))||txt||('Error '+status); var e=new Error(m); e.status=status; e.code=j&&(j.code||j.error_code); return e; }
 function sinRed(e){ return !e||!e.status; }
@@ -23,25 +24,30 @@ function pedir(metodo,ruta,cuerpo,op){ op=op||{};
     .then(function(r){ return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok)throw error(r.status,j,t); return j; }); }); }
 
 /* ---------------- Sesión ---------------- */
-function ponerSesion(j){ S={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id,id:S&&S.id}; escribir(KS,S); }
+function ponerSesion(j){ S={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id}; UID0=S.uid; escribir(KS,S); }
+function sincronizarS(){ var o=leer(KS,null); if(!o){ S=null; return; } if(!S||o.access_token!==S.access_token&&(o.expires_at||0)>=(S.expires_at||0)||o.uid!==S.uid)S=o; }
 var refrescando=null;
 function refrescar(){
   if(!S)return Promise.reject(error(401,null,'Sin sesión'));
   if(refrescando)return refrescando;
-  var otra=leer(KS,null); /* otra pestaña de APS pudo renovarla ya */
-  if(otra&&otra.refresh_token!==S.refresh_token&&otra.expires_at*1000-Date.now()>90000){ S=otra; return Promise.resolve(); }
+  var otra=leer(KS,null);
+  if(!otra){ S=null; return Promise.reject(Object.assign(error(401,null,'Sin sesión'),{sesionVencida:true})); }
+  if(otra.refresh_token!==S.refresh_token&&otra.expires_at*1000-Date.now()>90000){ S=otra; return Promise.resolve(); }
+  S=otra;
   refrescando=pedir('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:S.refresh_token},{anon:true})
-    .then(function(j){ var id=S&&S.id; ponerSesion(j); S.id=id; escribir(KS,S); refrescando=null; },
-          function(e){ refrescando=null; if(e.status===400||e.status===401||e.status===403){ S=null; escribir(KS,null); e.sesionVencida=true; } throw e; });
+    .then(function(j){ ponerSesion(j); refrescando=null; },
+          function(e){ refrescando=null;
+            var o=leer(KS,null); if(o&&S&&o.refresh_token!==S.refresh_token){ S=o; return; }
+            if(e.status===400||e.status===401||e.status===403){ S=null; escribir(KS,null); e.sesionVencida=true; } throw e; });
   return refrescando;
 }
-function vigente(){ if(!S)return Promise.reject(error(401,null,'Sin sesión')); if((S.expires_at*1000)-Date.now()>90000)return Promise.resolve(); return refrescar(); }
+function vigente(){ sincronizarS(); if(!S)return Promise.reject(Object.assign(error(401,null,'Sin sesión'),{sesionVencida:true})); if((S.expires_at*1000)-Date.now()>90000)return Promise.resolve(); return refrescar(); }
 function api(metodo,ruta,cuerpo,prefer){
   return vigente().then(function(){ return pedir(metodo,ruta,cuerpo,{prefer:prefer}); })
     .catch(function(e){ if(e.status===401&&!e.sesionVencida&&S){ return refrescar().then(function(){ return pedir(metodo,ruta,cuerpo,{prefer:prefer}); }); } throw e; });
 }
 function rpc(fn,args){ return api('POST','/rest/v1/rpc/'+fn,args||{}); }
-function entrar(id,clave){ return pedir('POST','/auth/v1/token?grant_type=password',{email:correo(id),password:clave},{anon:true}).then(function(j){ ponerSesion(j); S.id=id; escribir(KS,S); return true; }); }
+function entrar(id,clave){ return pedir('POST','/auth/v1/token?grant_type=password',{email:correo(id),password:clave},{anon:true}).then(function(j){ ponerSesion(j); return true; }); }
 function cambiarClave(nueva){ return vigente().then(function(){ return pedir('PUT','/auth/v1/user',{password:nueva}); }).then(function(){ return rpc('clave_cambiada'); }); }
 function salir(){ var s=S; S=null; escribir(KS,null); escribir(KB,null);
   if(s&&s.access_token){ fetch(URL_+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:LLAVE,Authorization:'Bearer '+s.access_token}}).catch(function(){}); } }
@@ -149,7 +155,10 @@ function combinar(ST,R,soloServidor){
 var APc=null, ocupado=false, otraVez=false, temporizador=null, estadoRed='';
 function avisar(e){ estadoRed=e; try{ if(APc&&APc.estado)APc.estado(e); }catch(x){} }
 function sincronizar(){
-  if(!APc||!S)return Promise.resolve();
+  sincronizarS();
+  if(S&&UID0&&S.uid!==UID0){ location.reload(); return Promise.resolve(); } /* en otra pestaña entró otra persona: se abre de nuevo con sus permisos, antes de subir nada */
+  if(!APc)return Promise.resolve();
+  if(!S){ if(UID0){ UID0=null; avisar('sesión vencida'); if(APc.sesionVencida)APc.sesionVencida(); } return Promise.resolve(); } /* se cerró la sesión en el menú */
   if(ocupado){ otraVez=true; return Promise.resolve(); }
   ocupado=true; avisar('sincronizando');
   var B0=base(), primera=!B0.lista, ESPERA={espera:true};
@@ -173,7 +182,7 @@ function sincronizar(){
     if(otraVez||pendientes(APc.leer()).length){ otraVez=false; programar(); }
   }).catch(function(e){
     ocupado=false;
-    if(e&&e.sesionVencida){ avisar('sesión vencida'); if(APc.sesionVencida)APc.sesionVencida(); return; }
+    if(e&&e.sesionVencida){ UID0=null; avisar('sesión vencida'); if(APc.sesionVencida)APc.sesionVencida(); return; }
     avisar(sinRed(e)?'sin señal':'error');
     if(!sinRed(e)&&APc.aviso)APc.aviso('No se pudo sincronizar: '+e.message);
   });
@@ -186,7 +195,8 @@ setInterval(function(){ if(!document.hidden)sincronizar(); },120000);
 
 window.NUBE={
   activa:true,
-  haySesion:function(){ return !!S; }, sesionId:function(){ return S&&S.id; },
+  haySesion:function(){ return !!S; }, sesionUid:function(){ return S&&S.uid; }, uidViejo:function(){ var v=leer(KS_VIEJA,null); return v&&v.uid; },
+  olvidarBase:function(){ escribir(KB,null); },
   entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin, miEstado:miEstado,
   listaGuardada:function(){ return leer(KL,[]); },
   rpc:rpc, sinRed:sinRed,

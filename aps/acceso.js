@@ -26,7 +26,7 @@ function alcanceDe(u,v){ if(!u)return false; if(u.todo)return true;
   var hda=nHda(v&&v.Hda), sec=nSec(v&&v.Sector);
   if(sec&&(u.sectores||[]).map(nSec).indexOf(sec)>=0)return true;
   return (A.grupos||[]).some(function(g){ return (u.grupos||[]).indexOf(g.id)>=0&&((g.haciendas||[]).map(nHda).indexOf(hda)>=0||(sec&&(g.sectores||[]).map(nSec).indexOf(sec)>=0)); }); }
-function aplicarEstado(e){ e=e||{}; A.yo=e.yo||null; A.aps=e.aps||{}; A.grupos=e.grupos||[]; save(); }
+function aplicarEstado(e){ e=e||{}; A.yo=e.yo||null; A.uid=NB.sesionUid(); A.aps=e.aps||{}; A.grupos=e.grupos||[]; save(); }
 function cargarEstado(){ return NB.miEstado().then(aplicarEstado); }
 function reglas(c){ return [[c.length>=8,'Mínimo 8 caracteres'],[/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(c),'Al menos una letra'],[/\d/.test(c),'Al menos un número']]; }
 
@@ -38,7 +38,8 @@ window.CLAPP={
   abrirAdmin:function(){},
   salir:function(){
     var p=NB.pendientes(); if(p){ toast('Hay '+p+(p===1?' cambio':' cambios')+' sin subir a la base de datos. Conéctese a internet y espere a que diga «Guardado» antes de salir.'); NB.sincronizar(); return; }
-    NB.salir(); A.yo=null; A.aps={}; save(); if(window.APS&&window.APS.olvidar)window.APS.olvidar(); if(window.APS&&window.APS.ocultar)window.APS.ocultar(); if(window.APS_MENU){ location.href="../?salir=1"; return; } abrirLogin(); },
+    /* La sesión es la del menú: «Salir» la cierra allá */
+    NB.olvidarBase(); A.yo=null; A.aps={}; save(); if(window.APS&&window.APS.olvidar)window.APS.olvidar(); if(window.APS&&window.APS.ocultar)window.APS.ocultar(); if(window.APS_MENU){ location.href="../?salir=1"; return; } abrirLogin(); },
   /* «Salir» dentro de la app (2026-12-09, regla de él): vuelve al menú de aplicaciones sin cerrar la sesión.
      Antes sube lo pendiente; si no hay señal, avisa y se queda (para no perder cambios si luego se cierra la sesión en el menú). */
   alMenu:function(){
@@ -163,18 +164,21 @@ login.addEventListener('submit',function(ev){
 });
 function abrirLogin(){ login.hidden=false; if(L.paso!=='cambiar')L={paso:'lista',u:null,err:''}; renderLogin();
   if(!cargandoLista){ cargandoLista=!(A.lista&&A.lista.length); NB.usuariosLogin().then(function(l){ A.lista=l; save(); cargandoLista=false; if(L.paso==='lista')renderLogin(); },function(){ cargandoLista=false; if(L.paso==='lista')renderLogin(); }); } }
+/* Sin permiso para APS: vuelve al menú sin cerrar la sesión (es la misma de las demás apps) */
+function sinPermiso(){ if(window.APS&&window.APS.ocultar)window.APS.ocultar(); toast('Su usuario no tiene permiso para ver el Resumen APS.'); setTimeout(function(){ location.href='../'; },2500); }
 function entrar(){
   var u=me(); if(!u){ abrirLogin(); return; }
   if(u.debe_cambiar){ login.hidden=false; L={paso:'cambiar',u:u.id,err:''}; renderLogin(); return; }
-  if(!permiso('ver_aps')){ toast('Su usuario no tiene permiso para ver el Resumen APS.'); NB.salir(); A.yo=null; save(); abrirLogin(); return; }
+  if(!permiso('ver_aps')){ sinPermiso(); return; }
   if(window.APS){ window.APS.open(); }
 }
 /* Al abrir: si ya hay sesión en este equipo, entra directo (también sin internet) y actualiza permisos en segundo plano */
 window.APS_LOGIN=true;
 window.APS_MENU=true; /* 2026-12-08: el menú de inicio (raíz del sitio) lleva a Inventario o a APS; Salir cierra la sesión de las dos */
 function arrancar(){
-  if(A.yo&&NB.sesionId&&NB.sesionId()&&NB.sesionId()!==A.yo.id){ A.yo=null; save(); } /* la sesión la abrió el menú con otro usuario */
-  if(me()){ entrar(); cargarEstado().then(function(){ if(!permiso('ver_aps')){ window.CLAPP.salir(); return; } if(window.APS&&window.APS.refrescar)window.APS.refrescar(); },function(e){ if(e&&e.sesionVencida)window.CLAPP.sesionVencida(); }); }
+  if(!A.uid&&A.yo)A.uid=NB.uidViejo(); /* primera vez con la sesión compartida */
+  if(A.yo&&NB.sesionUid()&&NB.sesionUid()!==A.uid){ A.yo=null; save(); } /* la sesión la abrió el menú con otro usuario */
+  if(me()){ entrar(); cargarEstado().then(function(){ if(!permiso('ver_aps')){ sinPermiso(); return; } if(window.APS&&window.APS.refrescar)window.APS.refrescar(); },function(e){ if(e&&e.sesionVencida)window.CLAPP.sesionVencida(); }); }
   else if(NB.haySesion()){ cargarEstado().then(function(){ if(me())entrar(); else abrirLogin(); },function(){ abrirLogin(); }); } /* viene del menú de inicio: sesión ya abierta con la contraseña */
   else abrirLogin();
 }
