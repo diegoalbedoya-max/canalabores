@@ -120,7 +120,7 @@ function ponerArea(s,v,que){ logAdd(s,'Área (ha) '+que,s.area,v.a); s.area=v.a;
 /* Ya sembrada: escoge dejar el área con la que se sembró (queda en s.aOk, para no volver a preguntar por esa misma área) o pasarla a la vigente */
 function filaSem(x){ var s=x.s, n='ars-'+esc(s.id); function op(v,t){ return '<label style="display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer"><input type="radio" name="'+n+'" data-ars="'+esc(s.id)+'" value="'+v+'" style="width:24px;height:24px;flex:0 0 auto"><span>'+t+'</span></label>'; }
   return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>Lote '+esc(s.lote)+'</b> · '+esc(s.sector||s.hda)+' · ya sembrada'+op('dejar','Dejar <b>'+nf(num(s.area),2)+' ha</b>, como se sembró')+op('pasar','Pasar a <b>'+nf(x.v.a,2)+' ha</b> '+(x.v.campo?'(campo)':'(OSA)'))+'</div>'; }
-function bandaAreas(){ var l=areasPorRevisar(); return l.length?'<button class="aps-btn lt" data-a="areas" style="width:100%;justify-content:flex-start;text-align:left;height:auto;min-height:52px;white-space:normal;margin-bottom:12px"><span>📐 <b>'+l.length+(l.length===1?' suerte tiene':' suertes tienen')+' un área distinta a la vigente</b><br><small>Lote '+esc(l.slice(0,6).map(function(x){return x.s.lote;}).join(', '))+(l.length>6?' y '+(l.length-6)+' más':'')+' · toque para revisar</small></span></button>':''; }
+function bandaAreas(){ var l=areasPorRevisar(); return l.length?'<button class="aps-btn lt aps-ban" data-a="areas"><span><b>'+l.length+(l.length===1?' suerte tiene':' suertes tienen')+' un área distinta a la vigente</b><br><small>Lote '+esc(l.slice(0,6).map(function(x){return x.s.lote;}).join(', '))+(l.length>6?' y '+(l.length-6)+' más':'')+' · toque para revisar</small></span></button>':''; }
 /* Cálculos */
 /* VISTA = cierre que se está consultando (solo lectura). Mientras se dibuja, ST.suertes/act/log apuntan a la foto del cierre
    y los días lucro quedan congelados al día del cierre (31-dic o el día en que se cerró, si fue antes). */
@@ -462,7 +462,7 @@ var CERRANDO=false; /* evita un segundo toque mientras se cierra */
 /* Un año se cierra UNA sola vez: después del cierre el botón queda bloqueado y solo vuelve en diciembre del año siguiente */
 function puedeCerrar(){ var h=todaySerial(); return puede('cerrar_anio')&&!VISTA&&!CERRANDO&&!cierreDe(ST.anio)&&(anioDe(h)>ST.anio||(anioDe(h)===ST.anio&&sd(h).getUTCMonth()===11)); }
 function ultimoCierreHTML(){ if(!puede('cerrar_anio')||VISTA||!ST.cierres.length)return ''; var c=ST.cierres[ST.cierres.length-1];
-  return '<button class="aps-btn lt big" disabled aria-disabled="true">✓ Año '+c.anio+' cerrado</button><p class="aps-note">Cerrado el '+fdate(c.cerrado)+' por '+esc(c.u)+'. El cierre de '+ST.anio+' se habilita en diciembre de '+ST.anio+'. Consulte el cierre en «Años anteriores».</p>'; }
+  return '<button class="aps-btn lt big" disabled aria-disabled="true">Año '+c.anio+' cerrado</button><p class="aps-note">Cerrado el '+fdate(c.cerrado)+' por '+esc(c.u)+'. El cierre de '+ST.anio+' se habilita en diciembre de '+ST.anio+'. Consulte el cierre en «Años anteriores».</p>'; }
 function cierrePendiente(){ return puede('cerrar_anio')&&!VISTA&&anioDe(todaySerial())>ST.anio; }
 function datosCierre(){ var sem=ST.suertes.filter(function(s){return s.labor===SEMBRADA;}), pro=ST.suertes.filter(function(s){return s.labor!==SEMBRADA;}), sip=pro.filter(function(s){return s.labor===SIEMBRA;});
   return {anio:ST.anio, ref:Math.min(todaySerial(),serialDe(ST.anio,12,31)), sem:sem, haSem:r2(sem.reduce(function(t,s){return t+haAnio(s);},0)), pro:pro, sip:sip, haSip:r2(sip.reduce(function(t,s){return t+haSembradas(s);},0))}; }
@@ -489,14 +489,14 @@ function cerrarAnio(){
           function(){ toast('Año '+anio+' cerrado. Descargue el Excel y la imagen desde «Años anteriores».'); });
 }
 function htmlConfirmaCierre(){ var d=datosCierre(), h=todaySerial();
-  return '<div class="aps-mc"><h2>📁 Cerrar el año '+d.anio+'</h2><ul class="aps-cl">'+
+  return '<div class="aps-mc"><h2>Cerrar el año '+d.anio+'</h2><ul class="aps-cl">'+
     '<li>Se guarda una <b>foto congelada</b> del informe al <b>'+fdate(d.ref)+'</b> (días lucro a esa fecha). No se puede modificar; se consulta en «Años anteriores».</li>'+
     '<li>Salen del informe y quedan en el cierre: <b>'+d.sem.length+' sembradas · '+nf(d.haSem,2)+' ha</b>. El área sembrada de '+(d.anio+1)+' arranca en 0.</li>'+
     '<li>Pasan a '+(d.anio+1)+' tal como están: <b>'+d.pro.length+' suertes en proceso</b> (labor, fecha de corte y días lucro).</li>'+
     (d.sip.length?'<li>'+d.sip.length+' en «Siembra en proceso»: las <b>'+nf(d.haSip,2)+' ha</b> ya sembradas cuentan para '+d.anio+'; en '+(d.anio+1)+' solo suma lo que se siembre después.</li>':'')+
     '<li>Se descargan el <b>Excel</b> y la <b>imagen</b> del cierre, para guardarlos fuera de la app.</li></ul>'+
     (anioDe(h)===d.anio?'<p class="aps-warn">Todavía es '+d.anio+': si cierra hoy, lo que se siembre de aquí al 31 de diciembre contará para '+(d.anio+1)+'.</p>':'')+
-    '<div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cancelar</button><button class="aps-btn lt pri" data-n="okCierre" style="flex:1">📁 Cerrar año '+d.anio+'</button></div></div>'; }
+    '<div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cancelar</button><button class="aps-btn lt pri" data-n="okCierre" style="flex:1">Cerrar año '+d.anio+'</button></div></div>'; }
 
 /* Avance de siembra: hectáreas sembradas EN CADA MES (no acumulado, decidido 6-dic-2026). Las tarjetas comparan el total con el año anterior A LA MISMA FECHA (mismo día y mes).
    Sembradas: por su fecha de siembra. Lo sembrado de «Siembra en proceso» (sin fecha) va al mes de la fecha de referencia. */
@@ -520,20 +520,21 @@ function vAvanceSiembra(list){ var c=comparaSiembra(list), a=c.act, p=c.ant, mx=
       '<div><span>'+(c.anio-1)+' al '+fdate(c.corte)+'</span><b>'+nf(p.al,2)+' ha</b><small>'+p.n+(p.n===1?' suerte sembrada':' suertes sembradas')+'</small></div>'+
       '<div class="'+(up?'up':'dn')+'"><span>Diferencia</span><b>'+(up?'+':'')+nf(dif,2)+' ha</b><small>'+(pc==null?'—':(up?'+':'')+pc+'% frente a '+(c.anio-1))+'</small></div></div>'; }
   h+='<div class="aps-cv" style="grid-template-columns:repeat('+nm+',minmax(0,1fr))" role="img" aria-label="Hectáreas sembradas por mes">'+MES3.slice(0,nm).map(function(m,i){ var va=i<=c.hasta?a.mes[i]:null, vp=p?p.mes[i]:null;
-      return '<div class="cm"><div class="bb">'+(p?'<i class="ant" style="height:'+(vp/mx*100)+'%" title="'+(c.anio-1)+' · '+m+': '+nf(vp,2)+' ha"></i>':'')+
-        (va!=null?'<i class="act" style="height:'+(va/mx*100)+'%" title="'+c.anio+' · '+m+': '+nf(va,2)+' ha"></i>':'<i class="act" style="height:0"></i>')+'</div>'+
-        '<b>'+(va!=null&&va>0?nf(va,va<10?1:0):'')+'</b><span>'+m+'</span></div>'; }).join('')+'</div>'+
-    '<div class="ley"><span><i style="background:#1E7F3C"></i>'+c.anio+'</span>'+(p?'<span><i style="background:#C9D3DD"></i>'+(c.anio-1)+'</span>':'')+'</div>';
+      var top=Math.max(va||0,vp||0)||1;
+      return '<div class="cm"><div class="bb"><b>'+(va!=null?(va>0?nf(va,va<10?1:0):'0'):'')+'</b><div class="par" style="height:'+(Math.max(va||0,vp||0)/mx*100)+'%">'+(p?'<i class="ant" style="height:'+(vp/top*100)+'%" title="'+(c.anio-1)+' · '+m+': '+nf(vp,2)+' ha"></i>':'')+
+        (va!=null?'<i class="act" style="height:'+(va/top*100)+'%" title="'+c.anio+' · '+m+': '+nf(va,2)+' ha"></i>':'')+'</div></div>'+
+        '<span>'+m+'</span></div>'; }).join('')+'</div>'+
+    (p?'<div class="ley"><span><i style="background:#6E9A40"></i>'+c.anio+'</span>'+'<span><i style="background:#B9C2BA"></i>'+(c.anio-1)+'</span></div>':'');
   if(p&&nm<12)h+='<p class="aps-note">El año '+(c.anio-1)+' cerró con '+nf(p.tot,2)+' ha sembradas.'+(c.hasta>=0&&c.hasta<11?' El mes de '+MES3[c.hasta]+' de '+c.anio+' va hasta el '+sd(c.ref).getUTCDate()+'.':'')+'</p>';
   if(!p)h+='<p class="aps-note">Cuando cierre el año '+c.anio+', aquí verá '+(c.anio+1)+' contra '+c.anio+' mes a mes y el total a la misma fecha. Total '+c.anio+': '+nf(a.tot,2)+' ha.</p>';
   return h+'</section>'; }
 function vAnios(){
-  if(!ST.cierres.length)return '<section class="aps-box"><h2>Años anteriores</h2><p class="aps-empty">Todavía no hay años cerrados. El cierre se hace con «☰ Más → Cerrar año» a fin de año.</p></section>';
+  if(!ST.cierres.length)return '<section class="aps-box"><h2>Años anteriores</h2><p class="aps-empty">Todavía no hay años cerrados. El cierre se hace con «Más → Cerrar año» a fin de año.</p></section>';
   return '<section class="aps-box"><h2>Años anteriores <small>foto congelada de cada cierre · solo consulta</small></h2><div class="aps-anios">'+
     ST.cierres.slice().sort(function(x,y){return y.anio-x.anio;}).map(function(c){ var T=c.resumen.TOTAL;
       return '<div class="aps-anio"><h3>Cierre '+c.anio+'</h3><p>Foto al '+fdate(c.ref)+' · cerrado el '+fdate(c.cerrado)+' por '+esc(c.u)+'</p>'+
         '<div class="kp"><span>Total APS<b>'+nf(T.tot,2)+' ha</b></span><span>Sembrada<b>'+nf(T.sem,2)+' ha</b><small>'+T.nsem+(T.nsem===1?' suerte':' suertes')+'</small></span><span>En proceso<b>'+nf(T.proc,2)+' ha</b><small>'+T.n+(T.n===1?' suerte':' suertes')+'</small></span></div>'+
-        '<button class="aps-btn lt pri" data-a="verCierre" data-y="'+c.anio+'">Ver el cierre '+c.anio+' ▶</button></div>'; }).join('')+'</div>'+
+        '<button class="aps-btn lt pri" data-a="verCierre" data-y="'+c.anio+'">Ver el cierre '+c.anio+'</button></div>'; }).join('')+'</div>'+
     '<p class="aps-note">Al abrir un cierre, toda la app (resumen, detalle, sembradas, Excel e imagen) muestra ese año tal como quedó. Los datos quedan en este equipo; guarde también el Excel del cierre.</p></section>'; }
 
 /* ================= Imagen para WhatsApp (una sola imagen) ================= */
@@ -907,10 +908,21 @@ fileIn.addEventListener('change',function(){ var f=fileIn.files[0]; fileIn.value
 var tst=null;
 function toast(m){ if(tst)tst.remove(); tst=document.createElement('div'); tst.className='aps-toast'; tst.setAttribute('role','status'); tst.textContent=m; document.body.appendChild(tst); var t=tst; setTimeout(function(){if(t.parentNode)t.remove();},3200); }
 
-function labHTML(l,s){ var p=pasoLabor(l), n=LABORES.length-1, b=''; for(var i=1;i<=n;i++)b+='<b class="'+(i<=p?'on':'')+'"></b>';
-  var av=l===SIEMBRA&&s?avance(s):null;
-  return '<span class="lab'+(l===SURCADA?' sur':l===SIEMBRA?' sip':'')+'" title="Paso '+p+' de '+n+'"><i aria-hidden="true">'+b+'</i>'+esc(l)+
-    (l===SIEMBRA&&s?' <em class="av">'+(av?nf(av.ha,2)+' ha · '+av.pct+'%':'falta área sembrada')+'</em>':'')+'</span>'; }
+/* Diseño (25-dic-2026): los dibujos salen de dibujos.js y el estilo de estilo.js */
+function ic(k,s,w){ return window.DIB&&window.DIB.ic?window.DIB.ic(k,s,w):''; }
+function dib(k){ return window.DIB&&window.DIB[k]||''; }
+function pl(n,u,v){ return n+' '+(n===1?u:v); }
+/* Nombre de la labor: «Surcada sin sembrar» y «Siembra en proceso» resaltadas */
+function labTx(l,s){ var av=l===SIEMBRA&&s?avance(s):null;
+  return '<span class="lbn'+(l===SURCADA?' sur':l===SIEMBRA?' sip':'')+'">'+esc(l)+(l===SIEMBRA&&s?' <em class="av">'+(av?nf(av.ha,2)+' ha · '+av.pct+'%':'falta área sembrada')+'</em>':'')+'</span>'; }
+function pasos(l){ var p=pasoLabor(l), n=LABORES.length-1, b=''; for(var i=1;i<=n;i++)b+='<i'+(i<=p?' class="on"':'')+'></i>'; return '<span class="pa" role="img" aria-label="Paso '+p+' de '+n+'" title="Paso '+p+' de '+n+'">'+b+'</span>'; }
+function notaTx(s){ return s.nota?'<span class="nota">'+ic('lap',17)+'<span>'+esc(s.nota)+'</span></span>':''; }
+function subLote(s){ return [s.suerte,s.sector].filter(Boolean).map(esc).join(' · ')||'—'; }
+/* Estado de la base en el encabezado */
+function redHTML(){ var x=redTxt(); if(!x)return ''; var mal=x.charAt(0)==='⚠'; return '<span class="aps-red'+(mal?' mal':'')+'" role="status">'+(mal?'':ic('nube',20))+'<span>'+x.replace(/^[☁⚠]\s*/,'')+'</span></span>'; }
+/* Ingresar, Excel e imagen: arriba de cada pestaña; en el celular también están en «Más» */
+function acciones(){ return (puede('ingresar_suerte')&&!VISTA?'<button class="aps-btn oro" data-a="nueva">'+ic('mas',20)+'Ingresar suerte</button>':'')+
+  (puede('descargar_excel')?'<button class="aps-btn" data-a="excel">'+ic('baja',20)+'<span><span class="lg">Descargar </span>Excel</span></button><button class="aps-btn" data-a="imagen">'+ic('img',20)+'Imagen</button>':''); }
 function luHTML(s,col){ var lu=lucro(s); return lu==null?'<span class="aps-note">Sin fecha</span>':'<span class="lu" style="background:'+col(lu)+'">'+lu+'</span>'; }
 function filtra(list){ var w=norm(U.q).split(' ').filter(Boolean);
   return list.filter(function(s){ if(U.zona&&s.zona!==U.zona)return false; if(!w.length)return true;
@@ -937,17 +949,21 @@ function parcheFocoP(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.
 function renderBase(){
   var list=visibles(), who=''; try{who=window.CLAPP?window.CLAPP.etiqueta():''; var pw=who.split(' · '); if(pw.length===2&&pw[0]===pw[1])who=pw[0];}catch(e){}
   if(U.tab==='anios'&&!ST.cierres.length)U.tab='resumen';
-  var h='<header class="aps-head"><h1>🚜 Resumen APS<small>Adecuación, preparación y siembra · Zona Norte y Zona Sur · '+(VISTA?'Cierre '+VISTA.anio+' (solo consulta)':'Año '+ST.anio+' · Actualizado '+fdate(fAct()))+(who?' · '+esc(who):'')+(redTxt()?' · <b class="aps-red">'+redTxt()+'</b>':'')+'</small></h1>'+
-    (puede('ingresar_suerte')&&!VISTA?'<button class="aps-btn pri" data-a="nueva">＋ Ingresar suerte</button>':'')+
-    (puede('descargar_excel')?'<button class="aps-btn" data-a="excel">⬇ Excel</button><button class="aps-btn" data-a="imagen">📷 Imagen</button>':'')+
-    (window.CLAPP&&window.CLAPP.alMenu?'<button class="aps-btn" data-a="inicio" title="Volver al menú de aplicaciones">⎋ Salir</button>':'')+
-    '<button class="aps-btn" data-a="menu" aria-label="Más opciones">☰ Más</button></header>'+
-    (VISTA?'<div class="aps-vista">📁 Está viendo el <b>cierre '+VISTA.anio+'</b>: la foto del informe al '+fdate(VISTA.ref)+'. Solo consulta; los días lucro quedan a esa fecha.<button class="aps-btn lt" data-a="salirCierre">Volver al año '+ST.anio+'</button></div>':'')+
-    '<nav class="aps-tabs">'+[['resumen','Resumen'],['mapa','Mapa'],['proceso','En proceso ('+enProceso(list).length+')'],['sembradas','Sembradas ('+sembradas(list).length+')']].concat(puede('ver_historial')?[['historial','Historial']]:[]).concat(ST.cierres.length?[['anios','Años anteriores']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav>';
-  if(U.tab==='proceso'||U.tab==='sembradas')h+='<div class="aps-bar"><div class="aps-seg" role="group" aria-label="Zona">'+[['','Todas'],['Norte','Norte'],['Sur','Sur']].map(function(z){return '<button data-z="'+z[0]+'" aria-pressed="'+(U.zona===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
-    '<label class="aps-search">🔍<input id="apsQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote, sector, suerte o labor" value="'+esc(U.q)+'" aria-label="Buscar"></label></div>';
-  h+='<div class="aps-main">'+(U.tab==='mapa'||U.tab==='anios'?'':bandaAreas())+(U.tab==='resumen'?vResumen(list):U.tab==='mapa'?vMapa(list):U.tab==='proceso'?vProceso(list):U.tab==='sembradas'?vSembradas(list):U.tab==='anios'?vAnios():vHistorial())+'</div>';
-  pintaFocoP(root,h); if(U.tab==='mapa')window.APS_MAPA.montar();
+  var np=enProceso(list).length, ns=sembradas(list).length, lista=U.tab==='proceso'||U.tab==='sembradas', an=VISTA?'cierre '+VISTA.anio+' (solo consulta)':'año '+ST.anio;
+  var corto=U.tab==='proceso'?'En proceso · '+pl(np,'suerte','suertes'):U.tab==='sembradas'?'Sembradas · '+pl(ns,'suerte','suertes'):VISTA?'Cierre '+VISTA.anio+' · solo consulta':'Año '+ST.anio+' · al '+fdate(fAct());
+  var h='<header class="aps-head"><span class="aps-logo">'+ic('aps',36,1.9)+'</span><h1>Resumen APS<small><span class="lg">Zona Norte y Sur · '+an+(VISTA||U.tab==='resumen'?'':' · al '+fdate(fAct()))+'</span><span class="co">'+corto+'</span></small></h1>'+dib('pl')+
+    '<div class="aps-est">'+redHTML()+(who?'<small>'+esc(who)+'</small>':'')+'</div>'+
+    (window.CLAPP&&window.CLAPP.alMenu?'<button class="aps-btn salir" data-a="inicio" title="Volver al menú de aplicaciones">'+ic('salir',20)+'Salir</button>':'')+
+    '<button class="aps-btn mas" data-a="menu" aria-label="Más opciones">'+ic('menu',22)+'<span class="lg">Más</span></button></header>'+
+    (VISTA?'<div class="aps-vista"><span>Está viendo el <b>cierre '+VISTA.anio+'</b>: la foto del informe al '+fdate(VISTA.ref)+'. Solo consulta; los días lucro quedan a esa fecha.</span><button class="aps-btn lt" data-a="salirCierre">Volver al año '+ST.anio+'</button></div>':'')+
+    '<nav class="aps-tabs" aria-label="Secciones">'+[['resumen','Resumen','','tab'],['mapa','Mapa','','mapa'],['proceso','En proceso',' ('+np+')','aps'],['sembradas','Sembradas',' ('+ns+')','bro']].concat(puede('ver_historial')?[['historial','Historial','','hist']]:[]).concat(ST.cierres.length?[['anios','Años',' anteriores','reloj']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(U.tab===t[0])+'">'+ic(t[3],25)+'<span>'+t[1]+(t[2]?'<span class="lg">'+t[2]+'</span>':'')+'</span></button>';}).join('')+'</nav>';
+  if(lista)h+='<div class="aps-bar"><div class="aps-seg" role="group" aria-label="Zona">'+[['','Todas'],['Norte','Norte'],['Sur','Sur']].map(function(z){return '<button data-z="'+z[0]+'" aria-pressed="'+(U.zona===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
+    '<label class="aps-search">'+ic('busca',22)+'<input id="apsQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote, sector, suerte o labor" value="'+esc(U.q)+'" aria-label="Buscar"></label>'+acciones()+'</div>';
+  h+='<div class="aps-main t-'+U.tab+'">'+(lista?'':'<div class="aps-acc">'+acciones()+(U.tab==='resumen'?'<span class="aps-act">'+(VISTA?'Cierre '+VISTA.anio+' · foto al '+fdate(VISTA.ref):'Actualizado el '+fdate(fAct()))+(ST.act&&ST.act.u?'<small>por '+esc(ST.act.u)+(ST.act.que?' · '+esc(ST.act.que):'')+'</small>':'')+'</span>':'')+'</div>')+
+    (U.tab==='mapa'||U.tab==='anios'?'':bandaAreas())+(U.tab==='resumen'?vResumen(list):U.tab==='mapa'?vMapa(list):U.tab==='proceso'?vProceso(list):U.tab==='sembradas'?vSembradas(list):U.tab==='anios'?vAnios():vHistorial())+'</div>';
+  /* La lista no salta arriba al guardar o al sincronizar: solo al cambiar de pestaña, zona o año */
+  var vis=[U.tab,U.zona,U.cierre].join('|'), mAnt=root.querySelector('.aps-main'), sy=mAnt&&U._vis===vis?mAnt.scrollTop:0; U._vis=vis;
+  pintaFocoP(root,h); if(U.tab==='mapa')window.APS_MAPA.montar(); if(sy)root.querySelector('.aps-main').scrollTop=sy;
   var q=root.querySelector('#apsQ'); if(q&&U._focusQ&&document.activeElement!==q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } U._focusQ=false;
   renderDrawer(); renderModal();
 }
@@ -959,53 +975,51 @@ function vMapa(list){ var fu={}, vis={}; list.forEach(function(s){ vis[s.id]=1; 
 function vResumen(list){
   var R=resumen(list), T=R.TOTAL, ep=enProceso(list), col=escalaLucro(ep.map(lucro)), lus=ep.map(lucro).filter(function(x){return x!=null;});
   var prom=lus.length?Math.round(lus.reduce(function(a,b){return a+b;},0)/lus.length):null;
-  var h=(cierrePendiente()?'<div class="aps-warn big">📁 El año '+ST.anio+' todavía no se ha cerrado. Cuando tenga los datos de diciembre completos, ciérrelo para arrancar '+(ST.anio+1)+' con el área sembrada en 0. <button class="aps-btn lt pri" data-a="cerrarAnio">Cerrar año '+ST.anio+'</button></div>':'');
-  h+='<section class="aps-box"><h2>Panorama '+(VISTA?'· cierre '+VISTA.anio+' (foto al '+fdate(VISTA.ref)+')':ST.anio+' · actualizado el '+fdate(fAct()))+(ST.act&&ST.act.u?'<small>por '+esc(ST.act.u)+(ST.act.que?' · '+esc(ST.act.que):'')+'</small>':'')+'</h2><div class="aps-kpis">'+
-    '<div class="aps-kpi"><span>Total real APS</span><b>'+nf(T.tot,2)+'</b><small>ha · '+(T.n+T.nsem)+(T.n+T.nsem===1?' suerte':' suertes')+'</small></div>'+
-    '<div class="aps-kpi"><span>Área sembrada</span><b>'+nf(T.sem,2)+'</b><small>ha · '+T.nsem+''+(T.nsem===1?' suerte':' suertes')+'</small></div>'+
-    '<div class="aps-kpi"><span>En proceso</span><b>'+nf(T.proc,2)+'</b><small>ha · '+T.n+(T.n===1?' suerte':' suertes')+'</small></div>'+
-    '<div class="aps-kpi"><span>Surcada sin sembrar</span><b>'+nf(T.sur,2)+'</b><small>ha listas para sembrar</small></div>'+
-    '<div class="aps-kpi"><span>Días lucro</span><b>'+(prom==null?'—':prom)+'</b><small>al '+fdate(hoyRef())+' · promedio · máximo '+(lus.length?Math.max.apply(null,lus):'—')+' días</small></div></div></section>';
-  h+='<section class="aps-box"><h2>Resumen por zona <small>ha</small></h2><div class="aps-tw"><table><thead><tr><th rowspan="2">Zona</th><th class="n" rowspan="2">Área sembrada</th><th class="c" colspan="2">En proceso</th><th class="n" rowspan="2">Total en proceso</th><th class="n" rowspan="2">Total real APS</th></tr>'+
-    '<tr><th class="n">Surcada sin sembrar</th><th class="n">Preparación y Nivelación</th></tr></thead><tbody>'+
-    ZONAS.concat(['TOTAL']).map(function(z){var x=R[z];return '<tr class="'+(z==='TOTAL'?'tot':'')+'"><td>'+(z==='TOTAL'?'TOTAL':z)+'</td><td class="n">'+nf(x.sem,2)+'</td><td class="n">'+nf(x.sur,2)+'</td><td class="n">'+nf(x.prep,2)+'</td><td class="n">'+nf(x.proc,2)+'</td><td class="n"><b>'+nf(x.tot,2)+'</b></td></tr>';}).join('')+'</tbody></table></div></section>';
+  var h=(cierrePendiente()?'<div class="aps-warn big"><span>El año '+ST.anio+' todavía no se ha cerrado. Cuando tenga los datos de diciembre completos, ciérrelo para arrancar '+(ST.anio+1)+' con el área sembrada en 0.</span><button class="aps-btn lt pri" data-a="cerrarAnio">Cerrar año '+ST.anio+'</button></div>':'');
+  function kpi(n,t,s,on){ return '<div class="aps-kpi'+(on?' on':'')+'"><b>'+n+'</b><span>'+t+'</span><small>'+s+'</small></div>'; }
+  h+='<div class="aps-kpis">'+kpi(nf(T.tot,2),'Total real APS · ha',pl(T.n+T.nsem,'suerte','suertes'),1)+kpi(nf(T.sem,2),'Área sembrada · ha',pl(T.nsem,'suerte','suertes'))+kpi(nf(T.proc,2),'En proceso · ha',pl(T.n,'suerte','suertes'))+
+    kpi(nf(T.sur,2),'Surcada sin sembrar · ha','listas para sembrar')+kpi(prom==null?'—':prom,'Días lucro, promedio','máximo '+(lus.length?Math.max.apply(null,lus):'—')+' · al '+fdate(hoyRef()))+'</div>';
+  var zs=ZONAS.concat(['TOTAL']);
+  h+='<div class="aps-dos a"><section class="aps-box ras zon"><h2>Resumen por zona <small>hectáreas</small></h2><table class="gr solo-comp"><thead><tr><th rowspan="2">Zona</th><th class="n" rowspan="2">Área sembrada</th><th class="ga" colspan="2">En proceso</th><th class="n" rowspan="2">Total en proceso</th><th class="n" rowspan="2">Total real APS</th></tr>'+
+    '<tr><th class="n gb g1">Surcada sin sembrar</th><th class="n gb gz">Preparación y nivelación</th></tr></thead><tbody>'+
+    zs.map(function(z){var x=R[z];return '<tr class="'+(z==='TOTAL'?'tot':'')+'"><td><b>'+(z==='TOTAL'?'Total':z)+'</b></td><td class="n">'+nf(x.sem,2)+'</td><td class="n g1">'+nf(x.sur,2)+'</td><td class="n gz">'+nf(x.prep,2)+'</td><td class="n">'+nf(x.proc,2)+'</td><td class="n"><b>'+nf(x.tot,2)+'</b></td></tr>';}).join('')+'</tbody></table>'+
+    '<div class="solo-cel znl">'+zs.map(function(z){ var x=R[z]; return '<div class="zn"><p class="t"><b>'+(z==='TOTAL'?'Total':'Zona '+z)+'</b><b>'+nf(x.tot,2)+'</b></p><p><span>Área sembrada</span><b>'+nf(x.sem,2)+'</b></p><p class="e"><b>En proceso</b></p><p class="i"><span>Surcada sin sembrar</span><b>'+nf(x.sur,2)+'</b></p><p class="i"><span>Preparación y nivelación</span><b>'+nf(x.prep,2)+'</b></p><p><span>Total en proceso</span><b>'+nf(x.proc,2)+'</b></p></div>'; }).join('')+'</div></section>';
+  var top=ep.slice(0,5);
+  h+='<section class="aps-box prim"><h2>Sembrar primero <small>las 5 con más días lucro</small></h2>'+(top.length?'<div>'+top.map(function(s){ return '<button class="aps-li" data-s="'+s.id+'"><b class="lo">'+esc(s.lote)+'</b><span class="x">'+labTx(s.labor,s)+'<small>'+esc(s.sector)+' · '+s.zona+' · '+nf(num(s.area),2)+' ha</small></span>'+luHTML(s,col)+'</button>'; }).join('')+'</div>':'<p class="aps-empty">No hay suertes en proceso.</p>')+'</section></div><div class="aps-dos b">';
   h+=vAvanceSiembra(list);
   /* Área por labor, en el orden de la secuencia */
   var mx=0, sip=list.filter(function(s){return s.labor===SIEMBRA;}), sipHa=r2(sip.reduce(function(t,s){return t+haSembradas(s);},0)), sipA=areaDe(sip);
   var filas=LABORES.map(function(l){ var a={Norte:areaLabor(list,l,'Norte'),Sur:areaLabor(list,l,'Sur')};
     if(l===SIEMBRA&&sip.length)a.nota='por sembrar · ya sembradas '+nf(sipHa,2)+' ha ('+(sipA?Math.round(sipHa/sipA*100):0)+'%)';
     if(l===SEMBRADA&&sipHa>0)a.nota='incluye '+nf(sipHa,2)+' ha de siembras en proceso'; a.t=r2(a.Norte+a.Sur); a.n=list.filter(function(s){return s.labor===l;}).length; if(a.t>mx)mx=a.t; return [l,a]; });
-  h+='<section class="aps-box"><h2>Área por labor actual <small>de la primera labor a la siembra</small></h2><div class="ley"><span><i style="background:#17324D"></i>Zona Norte</span><span><i style="background:#C98A1B"></i>Zona Sur</span></div><div class="bars">'+
+  h+='<section class="aps-box"><h2>Área por labor actual <small>de la primera labor a la siembra</small><span class="ley"><span><i style="background:#17324D"></i>Norte</span><span><i style="background:#C98A1B"></i>Sur</span></span></h2><div class="brs">'+
     (function(){
       /* Subtotal «En proceso» = todas las labores antes de Sembrada; va justo antes de la fila Sembrada */
       var sub={Norte:0,Sur:0,n:0}; filas.forEach(function(f){ if(f[0]!==SEMBRADA){ sub.Norte+=f[1].Norte; sub.Sur+=f[1].Sur; sub.n+=f[1].n; } });
       sub.Norte=r2(sub.Norte); sub.Sur=r2(sub.Sur); sub.t=r2(sub.Norte+sub.Sur); if(sub.t>mx)mx=sub.t;
       var vis=filas.filter(function(f){ return (f[1].n>0||f[1].t>0)&&f[0]!==SEMBRADA; }); if(sub.n)vis.push(['Subtotal en proceso',sub,'sub']);
       filas.forEach(function(f){ if(f[0]===SEMBRADA&&(f[1].n>0||f[1].t>0))vis.push(f); });
-      return vis; })().map(function(f){ var a=f[1], dos=a.Norte>0&&a.Sur>0, cls=f[2]?' '+f[2]:'';
+      return vis; })().map(function(f){ var a=f[1], dos=a.Norte>0&&a.Sur>0, sb=f[2]==='sub';
       function seg(z,v,col){ return v?'<i style="width:'+(v/mx*100)+'%;background:'+col+'" title="'+z+' '+nf(v,2)+' ha"></i>':''; }
       /* Con las dos zonas, el área de cada una va escrita debajo de su barra, con el color de la zona; con una sola zona basta el total de la derecha */
-      return (f[2]==='sub'?'<div class="bsep" aria-hidden="true"></div>':'')+'<div class="lb'+cls+'" title="'+esc(f[0])+'">'+esc(f[0])+(f[2]?' <small>'+a.n+' suertes</small>':'')+(a.nota?'<small class="nt">'+esc(a.nota)+'</small>':'')+'</div><div class="tw2'+cls+'"><div class="tr">'+seg('Norte',a.Norte,'#17324D')+seg('Sur',a.Sur,'#C98A1B')+'</div>'+
-        (dos?'<div class="zz"><span><i style="background:#17324D"></i>Norte <b>'+nf(a.Norte,2)+'</b></span><span><i style="background:#C98A1B"></i>Sur <b>'+nf(a.Sur,2)+'</b></span></div>':'')+
-        '</div><div class="v'+cls+'">'+(dos?'<small>Total</small> ':'')+nf(a.t,2)+' ha</div>'; }).join('')+'</div></section>';
-  var top=ep.slice(0,5);
-  h+='<section class="aps-box"><h2>Sembrar primero <small>las 5 con más días lucro</small></h2>'+(top.length?'<div class="aps-tw"><table><thead><tr><th>Zona</th><th>Lote</th><th>Sector</th><th class="n">Área</th><th>Labor actual</th><th class="c">Días lucro</th></tr></thead><tbody>'+
-    top.map(function(s){return '<tr class="ck" data-s="'+s.id+'"><td>'+s.zona+'</td><td><b>'+esc(s.lote)+'</b></td><td>'+esc(s.sector)+'</td><td class="n">'+nf(num(s.area),2)+'</td><td>'+labHTML(s.labor,s)+'</td><td class="c">'+luHTML(s,col)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="aps-empty">No hay suertes en proceso.</p>')+'</section>';
+      return '<div class="br'+(sb?' s':'')+'"><span>'+(sb?'<b>'+f[0]+'</b><small>'+pl(a.n,'suerte','suertes')+'</small>':esc(f[0]))+(a.nota?'<small>'+esc(a.nota)+'</small>':'')+'</span><span class="bb"><span class="b">'+seg('Norte',a.Norte,'#17324D')+seg('Sur',a.Sur,'#C98A1B')+'</span>'+
+        (dos?'<span class="zz"><span><i style="background:#17324D"></i>Norte <b>'+nf(a.Norte,2)+'</b></span><span><i style="background:#C98A1B"></i>Sur <b>'+nf(a.Sur,2)+'</b></span></span>':'')+
+        '</span><b class="v">'+(dos?'<small>Total</small>':'')+nf(a.t,2)+'</b></div>'; }).join('')+'</div></section></div>';
   return h;
 }
+function cabZona(z,l){ return '<h2>Zona '+z+' <small>'+pl(l.length,'suerte','suertes')+' · '+nf(areaDe(l),2)+' ha</small></h2>'; }
 function tablaProceso(lst,col){
   if(!lst.length)return '<p class="aps-empty">Sin suertes en proceso'+(U.q?' con esa búsqueda':'')+'.</p>';
-  return '<div class="aps-tw lst"><table><thead><tr><th>Sector</th><th>Lote</th><th>Suerte Ing.</th><th class="n">Área</th><th>Labor actual</th><th class="c">Fecha corte</th><th class="c">Días lucro</th><th>Nota</th></tr></thead><tbody>'+
-    lst.map(function(s){return '<tr class="ck" data-s="'+s.id+'"><td>'+esc(s.sector)+'</td><td><b>'+esc(s.lote)+'</b></td><td>'+esc(s.suerte||'')+'</td><td class="n">'+nf(num(s.area),2)+'</td><td>'+labHTML(s.labor,s)+'</td><td class="c">'+(typeof s.fc==='number'?fdmy(s.fc):'—')+'</td><td class="c">'+luHTML(s,col)+'</td><td>'+(s.nota?'📝':'')+'</td></tr>';}).join('')+
-    '<tr class="tot"><td colspan="3">Total · '+lst.length+' suertes</td><td class="n">'+nf(areaDe(lst),2)+'</td><td colspan="4"></td></tr></tbody></table></div>'+
-    '<div class="aps-cards">'+lst.map(function(s){ var lu=lucro(s); return '<button class="aps-card" data-s="'+s.id+'" style="border-left-color:'+(lu==null?'var(--line)':col(lu))+'"><span class="t"><span>Lote '+esc(s.lote)+' · '+nf(num(s.area),2)+' ha</span>'+luHTML(s,col)+'</span><span class="m">'+esc(s.sector)+' · '+esc(s.suerte||'sin suerte')+' · corte '+(typeof s.fc==='number'?fdmy(s.fc):'—')+'</span>'+labHTML(s.labor,s)+'</button>'; }).join('')+
-    '<p class="aps-note">Total: '+lst.length+' suertes · '+nf(areaDe(lst),2)+' ha</p></div>';
+  return '<div class="aps-tw solo-comp"><table class="pro"><thead><tr><th>Lote</th><th class="n">Área</th><th class="la">Labor actual</th><th class="c">Fecha de corte</th><th class="c">Días lucro</th></tr></thead><tbody>'+
+    lst.map(function(s){return '<tr class="ck" data-s="'+s.id+'"><td><button class="lo">'+esc(s.lote)+'</button><small>'+subLote(s)+'</small></td><td class="n"><b>'+nf(num(s.area),2)+'</b></td><td class="la"><span class="lb1">'+pasos(s.labor)+'<span>'+labTx(s.labor,s)+notaTx(s)+'</span></span></td><td class="c">'+(typeof s.fc==='number'?fdate(s.fc):'—')+'</td><td class="c">'+luHTML(s,col)+'</td></tr>';}).join('')+
+    '<tr class="tot"><td>Total · '+pl(lst.length,'suerte','suertes')+'</td><td class="n">'+nf(areaDe(lst),2)+'</td><td colspan="3"></td></tr></tbody></table></div>'+
+    '<div class="aps-cards solo-cel">'+lst.map(function(s){ var lu=lucro(s); return '<button class="aps-card" data-s="'+s.id+'" style="border-left-color:'+(lu==null?'var(--line)':col(lu))+'"><span class="t"><b>Lote '+esc(s.lote)+' · '+nf(num(s.area),2)+' ha</b>'+luHTML(s,col)+'</span><span class="m">'+esc(s.sector)+' · '+esc(s.suerte||'sin suerte')+' · corte '+(typeof s.fc==='number'?fdmy(s.fc):'—')+'</span><span class="lb1">'+pasos(s.labor)+labTx(s.labor,s)+'</span>'+notaTx(s)+'</button>'; }).join('')+'</div>';
 }
 function vProceso(list){
   var col=escalaLucro(enProceso(list).map(lucro)), f=filtra(list);
   return (U.zona?[U.zona]:ZONAS).map(function(z){ var l=enProceso(f,z);
-    return '<section class="aps-box"><h2>Detalle Zona '+z+' <small>más días lucro arriba · '+nf(areaDe(l),2)+' ha</small></h2>'+tablaProceso(l,col)+'</section>'; }).join('')+
-    '<p class="aps-note">Días lucro = días desde la fecha de corte. Verde: pocos días · rojo: muchos días (sembrarla primero). Toque una suerte para cambiar la labor o corregir datos.</p>';
+    return '<section class="aps-box ras suel">'+cabZona(z,l).replace('</small>',' · más días lucro arriba</small>')+tablaProceso(l,col)+'</section>'; }).join('')+
+    '<p class="aps-note">Días lucro: días desde el corte hasta '+(VISTA?'el cierre':'hoy')+'. Verde, pocos; rojo, muchos (sembrarla primero).'+(VISTA?'':' Toque una suerte para cambiar la labor o corregir datos.')+'</p>';
 }
 /* Variedad: sale del OSA cargado (maestro). Si el lote no la trae, queda «—» y se llena sola al cargar un OSA más reciente. */
 /* Variedad (16-dic-2026): la del OSA siempre gana. Si el OSA no la trae («Renovacion» o vacía), se usa la escrita a mano (s.varMan).
@@ -1013,8 +1027,6 @@ function vProceso(list){
 function variedadOSA(lote){ var o=deMaestro(lote); var v=o&&o.variedad!=null?String(o.variedad).trim():''; return /^renovaci[oó]n$/i.test(v)?'':v; } /* «Renovacion» en el OSA = todavía sin variedad */
 function variedadDe(s){ return variedadOSA(s.lote)||(s.varMan?String(s.varMan):''); }
 function esVarMano(s){ return !variedadOSA(s.lote)&&!!s.varMan; }
-function celdaVariedad(s){ var v=variedadDe(s); if(!v)return puede('cambiar_labor')&&U.cierre==null?'<td><button type="button" class="aps-addvar" data-s="'+s.id+'" data-var="1" title="El OSA no trae variedad para este lote">✎ Poner variedad</button></td>':'<td class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Se llena al cargar un OSA más reciente.">—</td>';
-  return esVarMano(s)?'<td class="aps-varman" title="Escrita a mano · se reemplaza con el próximo OSA">'+esc(v)+' <span aria-label="escrita a mano">✎</span></td>':'<td>'+esc(v)+'</td>'; }
 /* Escritura uniforme para que la torta no las separe: «cc16-3205» → «CC 16-3205»; «+» o «/» = mezcla («A/B») */
 function normVar(v){ v=String(v||'').trim().replace(/\s+/g,' ').toUpperCase(); if(!v)return '';
   return v.split(/\s*[\/+]\s*/).map(function(p){ return p.replace(/^CC\s*(?=\d)/,'CC '); }).filter(Boolean).join('/'); }
@@ -1067,20 +1079,24 @@ function grafVariedad(l,etq){ var tot=areaDe(l); if(!l.length||!tot)return '';
   var mx=Math.max.apply(null,ks.map(function(k){return g[k].a;}));
   var vt=U.varVista==='torta';
   return '<section class="aps-box aps-vgraf'+(vt?' torta':'')+(U.varUnidad==='ha'?' enha':'')+'"><div class="aps-vhd"><h2>Área sembrada por variedad <small>'+esc(etq)+' · '+nf(tot,2)+' ha · '+l.length+' suertes</small></h2>'+
-    '<div class="aps-seg" role="group" aria-label="Tipo de gráfico"><button data-a="varVista" data-v="barras" aria-pressed="'+!vt+'">▬ Barras</button><button data-a="varVista" data-v="torta" aria-pressed="'+vt+'">◔ Torta</button></div>'+
+    '<div class="aps-seg" role="group" aria-label="Tipo de gráfico"><button data-a="varVista" data-v="barras" aria-pressed="'+!vt+'">Barras</button><button data-a="varVista" data-v="torta" aria-pressed="'+vt+'">Torta</button></div>'+
     '<div class="aps-seg aps-vun" role="group" aria-label="Valores de la torta"><button data-a="varUnidad" data-v="pct" aria-pressed="'+(U.varUnidad!=='ha')+'">%</button><button data-a="varUnidad" data-v="ha" aria-pressed="'+(U.varUnidad==='ha')+'">ha</button></div></div>'+
     tortaVariedad(g,tot)+
     '<div class="aps-var" role="img" aria-label="Área sembrada por variedad">'+ks.map(function(k){ var a=r2(g[k].a), p=a/tot*100, nom=k||'Sin variedad en el OSA';
       return '<div class="vr'+(k?'':' sin')+'" title="'+esc(nom)+': '+nf(a,2)+' ha · '+nf(p,1)+' % · '+g[k].n+' suerte'+(g[k].n===1?'':'s')+'"><span class="vn">'+esc(nom)+'</span>'+
         '<span class="vb"><i style="width:'+Math.max(a/mx*100,1).toFixed(1)+'%"></i></span><span class="vv"><b>'+nf(a,2)+' ha</b> <em>'+nf(p,1)+' %</em></span></div>'; }).join('')+'</div>'+
     '<p class="aps-note">Porcentaje sobre el área sembrada que se ve arriba. Las mezclas (dos variedades en la misma suerte) van aparte, como su propia variedad.'+(g['']?' «Sin variedad en el OSA»: se llena al cargar un OSA más reciente.':'')+'</p></section>'; }
+/* Variedad en una celda o en una fila del celular */
+function varTx(s){ var v=variedadDe(s); return v?esc(v).replace(/\//g,'/<wbr>')+(esVarMano(s)?' <span class="man" title="Escrita a mano · se reemplaza con el próximo OSA" aria-label="escrita a mano">✎</span>':''):''; }
+function ponerVar(s){ return puede('cambiar_labor')&&U.cierre==null?'<button type="button" class="aps-addvar" data-s="'+s.id+'" data-var="1" title="El OSA no trae variedad para este lote">✎ Poner variedad</button>':'<span class="aps-sinvar" title="Este lote no trae variedad en el OSA cargado. Se llena al cargar un OSA más reciente.">—</span>'; }
 function vSembradas(list){
   var f=filtra(list);
-  return (U.zona?[U.zona]:ZONAS).map(function(z){ var l=sembradas(f,z);
-    return '<section class="aps-box"><h2>Sembradas '+z+' <small>'+l.length+' suertes · '+nf(areaDe(l),2)+' ha</small></h2>'+(l.length?
-      '<div class="aps-tw"><table><thead><tr><th>Sector</th><th>Lote</th><th>Suerte Ing.</th><th>Variedad</th><th class="n">Área</th><th class="c">Sembrada el</th></tr></thead><tbody>'+
-      l.map(function(s){return '<tr class="ck" data-s="'+s.id+'"><td>'+esc(s.sector)+'</td><td><b>'+esc(s.lote)+'</b></td><td>'+esc(s.suerte||'')+'</td>'+celdaVariedad(s)+'<td class="n">'+nf(num(s.area),2)+'</td><td class="c">'+(typeof s.fs==='number'?fdmy(s.fs):'—')+'</td></tr>';}).join('')+
-      '<tr class="tot"><td colspan="4">Total</td><td class="n">'+nf(areaDe(l),2)+'</td><td></td></tr></tbody></table></div>':'<p class="aps-empty">Ninguna</p>')+'</section>'; }).join('')+grafVariedad(sembradas(f,U.zona||''),U.zona?'Zona '+U.zona:'Norte y Sur');
+  return '<div class="aps-dos s'+(U.zona?' una':'')+'">'+(U.zona?[U.zona]:ZONAS).map(function(z){ var l=sembradas(f,z);
+    return '<section class="aps-box ras">'+cabZona(z,l)+(l.length?
+      '<div class="aps-tw solo-comp"><table><thead><tr><th>Lote</th><th>Variedad</th><th class="n">Área</th><th class="c">Sembrada el</th></tr></thead><tbody>'+
+      l.map(function(s){return '<tr class="ck" data-s="'+s.id+'"><td><button class="lo">'+esc(s.lote)+'</button><small>'+subLote(s)+'</small></td><td class="va">'+(varTx(s)||ponerVar(s))+'</td><td class="n"><b>'+nf(num(s.area),2)+'</b></td><td class="c">'+(typeof s.fs==='number'?fdate(s.fs):'—')+'</td></tr>';}).join('')+
+      '<tr class="tot"><td colspan="2">Total</td><td class="n">'+nf(areaDe(l),2)+'</td><td></td></tr></tbody></table></div>'+
+      '<div class="solo-cel lis">'+l.map(function(s){ var v=varTx(s); return '<div class="fi"><button class="aps-li" data-s="'+s.id+'"><b class="lo">'+esc(s.lote)+'</b><span class="x">'+(v?'<b>'+v+'</b>':'')+'<small>'+subLote(s)+'</small></span><span class="de"><b>'+nf(num(s.area),2)+' ha</b><small>'+(typeof s.fs==='number'?fdate(s.fs):'—')+'</small></span></button>'+(v?'':ponerVar(s))+'</div>'; }).join('')+'</div>':'<p class="aps-empty">'+(U.q?'Ninguna con esa búsqueda':'Ninguna')+'</p>')+'</section>'; }).join('')+'</div>'+grafVariedad(sembradas(f,U.zona||''),U.zona?'Zona '+U.zona:'Norte y Sur');
 }
 function vHistorial(){
   return '<section class="aps-box"><h2>Historial de cambios <small>'+ST.log.length+'</small></h2>'+(ST.log.length?'<div class="aps-log">'+ST.log.slice(0,300).map(function(x){
@@ -1089,32 +1105,38 @@ function vHistorial(){
 }
 
 /* ---------- Ficha de una suerte ---------- */
-var drawer=document.createElement('div'); drawer.className='aps-drawer'; drawer.hidden=true; drawer.setAttribute('role','dialog'); document.body.appendChild(drawer);
+var drawer=document.createElement('div'); drawer.className='aps-drawer'; drawer.hidden=true; drawer.setAttribute('role','dialog'); drawer.setAttribute('aria-modal','true'); drawer.setAttribute('aria-label','Ficha del lote'); document.body.appendChild(drawer);
+var velo=document.createElement('div'); velo.className='aps-velo'; document.body.appendChild(velo); /* fondo de la ficha: se ve solo mientras está abierta (estilo.js) */
 function suerteById(id){ for(var i=0;i<ST.suertes.length;i++)if(ST.suertes[i].id===id)return ST.suertes[i]; return null; }
 function opcionesLabor(sel){ return LABORES.map(function(l,i){return '<option value="'+esc(l)+'"'+(l===sel?' selected':'')+'>'+(i===0?'':i+'. ')+esc(l)+'</option>';}).join(''); }
 function renderDrawer(){
   var s=U.sel&&suerteById(U.sel); if(!s||root.hidden){ drawer.hidden=true; return; }
   drawer.hidden=false; var lu=lucro(s), cl=puede('cambiar_labor'), cd=puede('corregir_datos'), nx=LABORES[pasoLabor(s.labor)+1];
-  var h='<div class="aps-dh"><h2>Lote '+esc(s.lote)+'<small>'+esc(s.hda)+' · '+esc(s.sector)+' · Zona '+esc(s.zona)+'</small></h2><button class="aps-x" data-d="cerrar" aria-label="Cerrar">✕</button></div><div class="aps-db">'+
-    '<dl class="aps-info"><dt>Suerte Ing.</dt><dd>'+esc(s.suerte||'—')+'</dd><dt>Área</dt><dd>'+esc(areaTxt(s))+'</dd><dt>Fecha de corte</dt><dd>'+(typeof s.fc==='number'?fdate(s.fc):'—')+'</dd><dt>Días lucro</dt><dd>'+(lu==null?'—':lu+' días')+'</dd>'+(s.labor===SEMBRADA?'<dt>Sembrada el</dt><dd>'+(typeof s.fs==='number'?fdate(s.fs):'—')+'</dd><dt>Variedad</dt><dd>'+(variedadDe(s)?esc(variedadDe(s))+(esVarMano(s)?' ✎':''):'<span class="aps-sinvar">Sin variedad · escríbala abajo</span>')+'</dd>':'')+'</dl>';
-  var av=s.labor===SIEMBRA?avance(s):null;
-  if(s.labor===SIEMBRA)h+='<div class="aps-av">🌱 '+(av?'Sembradas '+nf(av.ha,2)+' de '+nf(num(s.area),2)+' ha · '+av.pct+'%'+(asAntes(s)>0?' ('+nf(asAntes(s),2)+' ha de '+(ST.anio-1)+')':'')+'<span class="br"><i style="width:'+Math.min(100,av.pct)+'%"></i></span>':'Falta escribir el área sembrada')+'</div>';
-  if(cl){ h+='<div class="aps-f"><label for="dLab">Labor actual</label><select id="dLab">'+opcionesLabor(s.labor)+'</select></div>';
-    if(nx)h+='<button class="aps-btn lt pri big" data-d="avanzar">Pasar a: '+esc(nx)+' ▶</button>';
-    var vO=variedadOSA(s.lote);
-    h+='<div class="aps-f" id="dFsW"'+(s.labor===SEMBRADA?'':' hidden')+'><label for="dFs">Fecha de siembra</label><input id="dFs" type="date" value="'+isoOf(typeof s.fs==='number'?s.fs:todaySerial())+'"></div>'+
+  var aT=areaTxt(s).split(' '), sem=s.labor===SEMBRADA, av=s.labor===SIEMBRA?avance(s):null, vO=variedadOSA(s.lote);
+  var h='<div class="aps-dh"><button class="aps-btn lt atras" data-d="cerrar" aria-label="Volver">'+ic('atras',22)+'</button><h2><span class="lo1">Lote </span>'+esc(s.lote)+'<small>'+[s.suerte,s.sector,s.hda!==s.sector?s.hda:'','Zona '+s.zona].filter(Boolean).map(esc).join(' · ')+'</small></h2>'+dib('pm')+'<button class="aps-btn lt cer" data-d="cerrar">'+ic('x',18)+'Cerrar</button></div><div class="aps-db"><div class="c1">'+
+    '<div class="q4'+(sem?' q5':'')+'"><div><small>Área</small><b>'+aT[0]+'</b><small>'+esc(aT.slice(1).join(' '))+'</small></div>'+
+    (sem?'<div><small>Sembrada el</small><b class="f">'+(typeof s.fs==='number'?fdate(s.fs):'—')+'</b></div>':'<div><small>Días lucro</small><b>'+(lu==null?'—':lu)+'</b><small>días</small></div>')+
+    '<div><small>Fecha de corte</small><b class="f">'+(typeof s.fc==='number'?fdate(s.fc):'—')+'</b>'+(sem&&lu!=null?'<small>'+lu+' días lucro</small>':'')+'</div>'+
+    (sem?'<div class="vv"><small>Variedad</small><b class="f">'+(varTx(s)||(cl?'Sin variedad · escríbala abajo':'Sin variedad'))+'</b></div>':'')+'</div>'+
+    '<div><p class="mu">Labor actual</p><h3 class="'+(s.labor===SURCADA?'sur':'')+'">'+esc(s.labor)+'</h3>'+pasos(s.labor)+'</div>';
+  if(s.labor===SIEMBRA)h+='<div class="aps-av"><span>'+(av?'Sembradas '+nf(av.ha,2)+' de '+nf(num(s.area),2)+' ha · '+av.pct+'%'+(asAntes(s)>0?' ('+nf(asAntes(s),2)+' ha de '+(ST.anio-1)+')':'')+'</span><span class="br1"><i style="width:'+Math.min(100,av.pct)+'%"></i>':'Falta escribir el área sembrada')+'</span></div>';
+  if(cl){ if(nx)h+='<button class="aps-btn oro big" data-d="avanzar">Pasar a: '+esc(nx)+ic('der',20)+'</button>';
+    h+='<div class="aps-f"><label for="dLab">'+(nx?'O escoja otra labor':'Cambiar la labor')+'</label><select id="dLab">'+opcionesLabor(s.labor)+'</select></div>'+
+      '<div class="aps-f" id="dFsW"'+(s.labor===SEMBRADA?'':' hidden')+'><label for="dFs">Fecha de siembra</label><input id="dFs" type="date" value="'+isoOf(typeof s.fs==='number'?s.fs:todaySerial())+'"></div>'+
       '<div class="aps-f" id="dVaW"'+(s.labor===SEMBRADA?'':' hidden')+'>'+(vO?'<label>Variedad</label><p class="aps-varosa">'+esc(vO)+' <small>· del OSA</small></p>':
         '<label for="dVa">Variedad <small>(el OSA no la trae)</small></label><input id="dVa" list="dVaL" autocomplete="off" autocapitalize="characters" placeholder="Ej. CC 16-3205" value="'+esc(s.varMan||'')+'">'+
         '<datalist id="dVaL">'+listaVariedades().map(function(v){return '<option value="'+esc(v)+'">';}).join('')+'</datalist><small>Opcional. Si son dos, sepárelas con «/». Cuando llegue un OSA que la traiga, se usa la del OSA.</small>')+'</div>'+
       '<div class="aps-f" id="dAsW"'+(s.labor===SIEMBRA?'':' hidden')+'><label for="dAs">Área sembrada (ha)</label><input id="dAs" inputmode="decimal" placeholder="Ej. 8,5" value="'+esc(s.as==null?'':String(s.as).replace('.',','))+'"><small id="dAsP">'+pctTxt(s.as,s.area)+'</small></div>'; }
-  else h+='<p><b>Labor actual:</b> '+labHTML(s.labor,s)+'</p>';
-  if(cd){ h+='<div class="aps-g2"><div class="aps-f"><label for="dFc">Fecha de corte</label><input id="dFc" type="date" value="'+isoOf(s.fc)+'"></div><div class="aps-f"><label for="dAr">Área (ha)</label><input id="dAr" inputmode="decimal" value="'+esc(s.area==null?'':String(s.area).replace('.',','))+'"></div></div>'+
+  h+='</div><div class="c2">';
+  if(cl||cd)h+='<div class="aps-f"><label for="dNo">Nota</label><textarea id="dNo" placeholder="Opcional">'+esc(s.nota||'')+'</textarea></div><button class="aps-btn lt pri big" data-d="guardar">'+ic('ok',20)+'Guardar cambios</button>';
+  else if(s.nota)h+='<div><p class="mu">Nota</p>'+notaTx(s)+'</div>';
+  if(cd)h+='<details class="aps-pl"><summary>'+ic('lap',24)+'<span><b>Corregir datos</b><small>Fecha de corte, área, sector, suerte y zona</small></span>'+ic('der',20)+'</summary><div class="aps-plb">'+'<div class="aps-g2"><div class="aps-f"><label for="dFc">Fecha de corte</label><input id="dFc" type="date" value="'+isoOf(s.fc)+'"></div><div class="aps-f"><label for="dAr">Área (ha)</label><input id="dAr" inputmode="decimal" value="'+esc(s.area==null?'':String(s.area).replace('.',','))+'"></div></div>'+
     '<div class="aps-g2"><div class="aps-f"><label for="dSec">Sector</label><input id="dSec" value="'+esc(s.sector)+'"></div><div class="aps-f"><label for="dSu">Suerte Ing.</label><input id="dSu" value="'+esc(s.suerte||'')+'"></div></div>'+
-    '<div class="aps-f"><label for="dZo">Zona</label><select id="dZo">'+ZONAS.map(function(z){return '<option'+(s.zona===z?' selected':'')+'>'+z+'</option>';}).join('')+'</select></div>'; }
-  if(cl||cd)h+='<div class="aps-f"><label for="dNo">Nota</label><textarea id="dNo" placeholder="Opcional">'+esc(s.nota||'')+'</textarea></div><button class="aps-btn lt pri big" data-d="guardar">✓ Guardar cambios</button>';
+    '<div class="aps-f"><label for="dZo">Zona</label><select id="dZo">'+ZONAS.map(function(z){return '<option'+(s.zona===z?' selected':'')+'>'+z+'</option>';}).join('')+'</select></div><button class="aps-btn lt big" data-d="guardar">'+ic('ok',20)+'Guardar corrección</button></div></details>';
   var hs=ST.log.filter(function(x){return loteKey(x.lote)===loteKey(s.lote);}).slice(0,12);
   h+='<div class="aps-log"><b>Historial de esta suerte</b>'+(hs.length?hs.map(function(x){return '<div>'+esc(x.campo)+': '+(x.antes!==''?esc(x.antes)+' → ':'')+'<b>'+esc(x.despues)+'</b><br><small>'+esc(x.u)+' · '+esc((x.t||'').slice(0,16).replace('T',' '))+'</small></div>';}).join(''):'<small>Viene del Resumen APS.xlsx; sin cambios en la app.</small>')+'</div>';
-  if(puede('quitar_suerte'))h+='<button class="aps-btn lt bad" data-d="quitar">Quitar del informe</button>';
+  if(puede('quitar_suerte'))h+='<button class="aps-btn lt bad quitar" data-d="quitar">Quitar del informe</button>';
+  h+='</div>';
   drawer.innerHTML=h+'</div>';
 }
 function pctTxt(as,area){ var x=num(as), a=num(area); if(isNaN(x)||isNaN(a)||a<=0)return 'Escriba cuántas hectáreas ya se sembraron de las '+nf(num(area),2)+' ha.'; return 'Avance: '+Math.round(x/a*100)+'% de '+nf(a,2)+' ha'; }
@@ -1176,15 +1198,16 @@ function renderModal(){
       '<div class="aps-f" id="nAsW"'+(d.labor===SIEMBRA?'':' hidden')+'><label for="nAs">Área sembrada (ha)</label><input id="nAs" inputmode="decimal" placeholder="Ej. 8,5" value="'+esc(d.as||'')+'"><small>Cuántas hectáreas de la suerte ya están sembradas</small></div>'+
       '<div class="aps-g2"><div class="aps-f"><label for="nFc">Fecha de corte</label><input id="nFc" type="date" value="'+esc(d.fc)+'" max="'+isoOf(todaySerial())+'"></div><div class="aps-f"><label for="nAr">Área (ha)</label><input id="nAr" inputmode="decimal" value="'+esc(d.area!==''?d.area:(o?String((campoDe(o.lote)||{a:o.area}).a).replace('.',','):''))+'"></div></div>'+
       '<div class="aps-f"><label for="nNo">Nota (opcional)</label><textarea id="nNo">'+esc(d.nota)+'</textarea></div>'; }
-    h+='<div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cancelar</button>'+(listo?'<button class="aps-btn lt pri" data-n="guardar" style="flex:1">✓ Guardar suerte</button>':'')+'</div></div>';
+    h+='<div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cancelar</button>'+(listo?'<button class="aps-btn lt pri" data-n="guardar" style="flex:1">'+ic('ok',20)+'Guardar suerte</button>':'')+'</div></div>';
   }
   else if(m.tipo==='menu'){ h='<div class="aps-mc"><h2>Más opciones</h2><div class="aps-menu">'+
-      (puedeCerrar()?'<button class="aps-btn lt big" data-n="cierre">📁 Cerrar año '+ST.anio+'</button><p class="aps-note">Guarda la foto de fin de año, descarga Excel e imagen y arranca '+(ST.anio+1)+' con el área sembrada en 0.</p>':ultimoCierreHTML())+
-      (puede('cargar_osa')?'<button class="aps-btn lt big" data-n="osa">📂 Cargar OSA nuevo (maestro de lotes)</button><p class="aps-note">Actual: '+esc(ST.maestro.nombre||'—')+'. Solo actualiza sector, suerte y área del maestro; las fechas y labores siguen siendo las suyas.</p>':'')+
-      (window.CLAPP&&window.CLAPP.puede&&window.CLAPP.puede('administrar_usuarios')?'<button class="aps-btn lt big" data-n="usuarios">👥 Usuarios y permisos</button>':'')+
-      (window.CLAPP&&window.CLAPP.alMenu?'<button class="aps-btn lt big" data-n="salir">⎋ Salir al menú de aplicaciones</button>':'')+
+      '<div class="solo-cel">'+(puede('ingresar_suerte')&&!VISTA?'<button class="aps-btn lt big" data-n="nueva">'+ic('mas',22)+'Ingresar suerte</button>':'')+(puede('descargar_excel')?'<button class="aps-btn lt big" data-n="excel">'+ic('baja',22)+'Descargar Excel</button><button class="aps-btn lt big" data-n="imagen">'+ic('img',22)+'Imagen</button>':'')+'</div>'+
+      (puedeCerrar()?'<button class="aps-btn lt big" data-n="cierre">'+ic('llave',22)+'Cerrar año '+ST.anio+'</button><p class="aps-note">Guarda la foto de fin de año, descarga Excel e imagen y arranca '+(ST.anio+1)+' con el área sembrada en 0.</p>':ultimoCierreHTML())+
+      (puede('cargar_osa')?'<button class="aps-btn lt big" data-n="osa">'+ic('sube',22)+'Cargar OSA nuevo (maestro de lotes)</button><p class="aps-note">Actual: '+esc(ST.maestro.nombre||'—')+'. Solo actualiza sector, suerte y área del maestro; las fechas y labores siguen siendo las suyas.</p>':'')+
+      (window.CLAPP&&window.CLAPP.puede&&window.CLAPP.puede('administrar_usuarios')?'<button class="aps-btn lt big" data-n="usuarios">'+ic('gente',22)+'Usuarios y permisos</button>':'')+
+      (window.CLAPP&&window.CLAPP.alMenu?'<button class="aps-btn lt big" data-n="salir">'+ic('salir',22)+'Salir al menú de aplicaciones</button>':'')+
       '</div><div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cerrar</button></div></div>'; }
-  else if(m.tipo==='imagen'){ h='<div class="aps-mc wide"><h2>Imagen para WhatsApp</h2><div class="aps-prev"><img alt="Vista previa del Resumen APS" src="'+m.url+'"></div><div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cerrar</button><button class="aps-btn lt" data-n="bajarImg">⬇ Imagen</button><button class="aps-btn lt" data-n="bajarPdf">📄 PDF</button><button class="aps-btn lt pri" data-n="compartir" style="flex:1">'+(puedeCompartir()?'📤 Compartir':'📋 Copiar para WhatsApp')+'</button></div></div>'; }
+  else if(m.tipo==='imagen'){ h='<div class="aps-mc wide"><h2>Imagen para WhatsApp</h2><div class="aps-prev"><img alt="Vista previa del Resumen APS" src="'+m.url+'"></div><div class="aps-row"><button class="aps-btn lt" data-n="cancelar">Cerrar</button><button class="aps-btn lt" data-n="bajarImg">'+ic('img',20)+'Imagen</button><button class="aps-btn lt" data-n="bajarPdf">'+ic('pdf',20)+'PDF</button><button class="aps-btn lt pri" data-n="compartir" style="flex:1">'+(puedeCompartir()?'Compartir':'Copiar para WhatsApp')+'</button></div></div>'; }
   else if(m.tipo==='cierre'){ h=htmlConfirmaCierre(); }
   else if(m.tipo==='areas'){ var la=areasPorRevisar(); h='<div class="aps-mc"><h2>Áreas por actualizar</h2><p>Estas suertes tienen un área distinta a la vigente. Lo que va en proceso sale marcado: quite la marca de lo que no quiera cambiar. En las ya sembradas escoja usted el área. Los años cerrados no cambian.</p>'+
       la.map(function(x){ var s=x.s; if(x.sem)return filaSem(x); return '<label style="display:flex;gap:10px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" data-ar="'+esc(s.id)+'"'+(x.no?' disabled':' checked')+' style="width:24px;height:24px;flex:0 0 auto"><span><b>Lote '+esc(s.lote)+'</b> · '+esc(s.sector||s.hda)+' · '+esc(s.labor)+'<br>'+nf(num(s.area),2)+' → <b>'+nf(x.v.a,2)+' ha</b> '+(x.v.campo?'(campo)'+(areaOSA(s.lote)!=null?' · OSA '+nf(areaOSA(s.lote),2)+' ha':''):'(OSA)')+(x.no?'<br><small>Ya tiene '+nf(asTot(s),2)+' ha sembradas: corríjala en la ficha.</small>':'')+'</span></label>'; }).join('')+
@@ -1223,6 +1246,7 @@ modal.addEventListener('click',function(ev){
     if(!nA&&!nD){ toast('No hay suertes marcadas'); return; } U.modal=null; save(); renderModal(); render(); toast([nA?nA+(nA===1?' suerte actualizada':' suertes actualizadas')+' con el área vigente':'',nD?nD+(nD===1?' sembrada se deja':' sembradas se dejan')+' como estaba'+(nD===1?'':'n'):''].filter(Boolean).join(' · ')); return; }
   if(a==='sug'){ leerNueva(); m.d.lote=t.getAttribute('data-l'); m.d.pick=m.d.lote; m.d.area=''; renderModal(); var l=modal.querySelector('#nLab'); if(l)l.focus(); return; }
   if(a==='abrir'){ U.modal=null; U.sel=t.getAttribute('data-s'); renderModal(); renderDrawer(); return; }
+  if(a==='nueva'||a==='excel'||a==='imagen'){ U.modal=null; renderModal(); accion(a); return; }
   if(a==='cierre'){ U.modal={tipo:'cierre'}; renderModal(); return; }
   if(a==='okCierre'){ if(t.disabled)return; t.disabled=true; t.textContent='Cerrando…'; setTimeout(cerrarAnio,30); return; }
   if(a==='osa'){ U.modal=null; renderModal(); fileIn.click(); return; }
@@ -1245,7 +1269,9 @@ root.addEventListener('click',function(ev){
   if(t.hasAttribute('data-z')){ U.zona=t.getAttribute('data-z'); render(); return; }
   if((x=t.getAttribute('data-s'))){ if(U.cierre!=null){ toast('Cierre '+U.cierre+': solo consulta'); return; } U.sel=x; renderDrawer();
     if(t.hasAttribute('data-var')){ var fv=drawer.querySelector('#dVa'); if(fv){ var w=drawer.querySelector('#dVaW'); setTimeout(function(){ w.scrollIntoView({block:'center'}); fv.focus(); },60); } } return; }
-  x=t.getAttribute('data-a');
+  accion(t.getAttribute('data-a'),t);
+});
+function accion(x,t){
   if(x==='nueva')nuevaSuerte();
   else if(x==='areas'){ U.modal={tipo:'areas'}; renderModal(); }
   else if(x==='excel')conCierre(cierreDe(U.cierre),descargar);
@@ -1257,7 +1283,7 @@ root.addEventListener('click',function(ev){
   else if(x==='varUnidad'){ U.varUnidad=t.getAttribute('data-v'); var su=t.closest('.aps-vgraf'); if(su){ su.classList.toggle('enha',U.varUnidad==='ha'); su.querySelectorAll('[data-a="varUnidad"]').forEach(function(b){ b.setAttribute('aria-pressed',String(b===t)); }); } }
   else if(x==='varVista'){ U.varVista=t.getAttribute('data-v'); var sc=t.closest('.aps-vgraf'); if(sc){ sc.classList.toggle('torta',U.varVista==='torta'); sc.querySelectorAll('[data-a="varVista"]').forEach(function(b){ b.setAttribute('aria-pressed',String(b===t)); }); } }
   else if(x==='inicio'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; }
-});
+}
 root.addEventListener('input',function(ev){ if(ev.target.id==='apsQ'){ U.q=ev.target.value; clearTimeout(root._q); root._q=setTimeout(function(){U._focusQ=true;render();},200); } });
 document.addEventListener('keydown',function(ev){ if(ev.key!=='Escape'||root.hidden)return; if(U.modal){U.modal=null;renderModal();} else if(U.sel){U.sel=null;renderDrawer();} });
 
@@ -1280,6 +1306,6 @@ if(window.NUBE&&window.NUBE.activa){ window.NUBE.conectar({
   aviso:function(m){ toast(m); },
   sesionVencida:function(){ if(window.CLAPP&&window.CLAPP.sesionVencida)window.CLAPP.sesionVencida(); }
 }); }
-function refrescarCabecera(){ var r=root.querySelector('.aps-red'); if(r)r.textContent=redTxt(); else if(!root.hidden&&!U.modal&&drawer.hidden&&redTxt())render(); }
+function refrescarCabecera(){ var r=root.querySelector('.aps-red'); if(r&&redTxt())r.outerHTML=redHTML(); else if(!root.hidden&&!U.modal&&drawer.hidden&&redTxt())render(); }
 if(!window.APS_LOGIN) abrir();
 })();
