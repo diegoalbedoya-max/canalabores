@@ -3,6 +3,8 @@
    - Asistente de 5 pasos: Persona y foto · Tipo · Fechas · Motivo · Firmas (Remunera, Presentar soporte y Tipo los llena RRHH a mano en el impreso).
    - Firma en pantalla táctil (empleado y supervisor). VoBo RRHH o Nómina queda en blanco (se firma en papel).
    - Foto de la persona con sello de fecha, hora y ubicación grabado en la imagen.
+   - Autorización de la foto (él, 2026-12-26): «Sí, autorizo» abre la cámara; «No autorizo» sigue sin foto y quien diligencia responde por la veracidad.
+   - Diseño aprobado el 26-dic-2026: estilo.css y dibujos.js.
    - Documento carta (una copia) → PDF o imagen PNG, para compartir por WhatsApp. */
 (function(){
 "use strict";
@@ -18,6 +20,8 @@ var TIPOS=[
 var PASOS=['Persona','Tipo de permiso','Fechas y horario','Motivo','Firmas'];
 var PASO_I=['persona','casilla','calendario','documento','pluma'];
 var AVISO='La empresa no se responsabiliza cuando suceda algún percance fuera de su sitio de trabajo cuando se encuentre de permiso, debe solicitar el permiso con una antelación de 02 días y presentar soporte de ser requerido.';
+/* Texto PROVISIONAL de la autorización: falta que RRHH lo apruebe; el contacto lo dio él (2026-12-26). Se guarda con cada permiso el texto que se mostró. */
+var AUT_TEXTO='Autorizo a Producciones Agrícolas CAVI S.A. a tomar y guardar mi foto, con fecha, hora y ubicación, solo para comprobar que yo pedí este permiso. No es obligatorio. Puedo pedir que la borren. Contacto: Talento Humano, 321 324 1885.';
 var SOPORTES=['Incapacidad','Citación','Certificado','Otro'];
 
 /* ---------------- Íconos (línea, 24 px) ---------------- */
@@ -50,6 +54,8 @@ var IC={
   basura:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
   girar:'<rect x="7" y="2" width="10" height="20" rx="2" transform="rotate(-30 12 12)"/><path d="M3 15a9 9 0 004 5M21 9a9 9 0 00-4-5"/>',
   salir:'<path d="M15 4h4v16h-4M10 17l-5-5 5-5M5 12h11"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  permiso:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9.5 15l2.5 2.5 4.5-5"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
   hojaVacia:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 14l2 2 4-4"/>'
 };
@@ -82,7 +88,7 @@ var abierto=false;
 function tipoDe(k){ return TIPOS.filter(function(t){return t.k===k;})[0]; }
 function nuevoRec(){ var me=window.CLAPP&&window.CLAPP.me();
   return {id:uid(),estado:'borrador',datos:{fecha:hoyISO(),nombre:'',cedula:'',cargo:'',tipo:'',otro:'',desde:'',hasta:'',hDesde:'',hHasta:'',remunera:'',
-    motivo:'',soporte:'',soporteTipo:'',soporteOtro:'',supervisor:me?me.nombre:'',paso:0},foto:null,firma_empleado:null,firma_supervisor:null}; }
+    motivo:'',soporte:'',soporteTipo:'',soporteOtro:'',supervisor:me?me.nombre:'',paso:0,autFoto:''},foto:null,firma_empleado:null,firma_supervisor:null}; }
 function completo(r){ return !!(r.firma_empleado&&r.firma_supervisor); }
 
 /* ---------------- Toast y avisos ---------------- */
@@ -102,11 +108,13 @@ function indicador(){
   if(e==='sincronizando'&&n)return '<button class="red aviso" data-a="red">'+ic('subir')+'Subiendo…</button>';
   if(n)return '<button class="red aviso" data-a="red">'+n+' por subir</button>';
   if(e==='error')return '<button class="red aviso" data-a="red">'+ic('alerta')+'Error</button>';
-  return '<button class="red" data-a="red" aria-label="Todo guardado en la base de datos">'+ic('nube')+'</button>';
+  return '<button class="red" data-a="red" aria-label="Todo guardado en la base de datos">'+ic('nube')+'<span>Guardado</span></button>';
 }
-function barra(titulo,atras){
-  return '<header class="top">'+(atras?'<button class="ib" data-a="'+atras+'" aria-label="Atrás">'+ic('atras')+'</button>':'<img class="logo" src="logo-cavi.png" alt="">')+
-    '<h1>'+esc(titulo)+'</h1><span id="ind">'+indicador()+'</span></header>'; }
+function barra(titulo,atras,sub){
+  return '<header class="top'+(atras?' con-at':'')+'">'+(atras?'<button class="ib solo-m" data-a="'+atras+'" aria-label="Atrás">'+ic('atras')+'</button>':'')+
+    '<span class="logo" aria-hidden="true">'+ic('permiso')+'</span><div class="tt"><h1>'+esc(titulo)+'</h1>'+(sub?'<small class="solo-pc">'+esc(sub)+'</small>':'')+'</div>'+
+    (window.DIB?window.DIB.pl:'')+'<span id="ind">'+indicador()+'</span>'+
+    (atras?'<button class="hb solo-pc" data-a="'+atras+'">'+ic('atras')+'Volver a la lista</button>':(window.PER_MENU?'<button class="hb" data-a="menu" aria-label="Menú">'+ic('menu')+'<span>Menú</span></button>':''))+'</header>'; }
 function pintarIndicador(){ var x=document.getElementById('ind'); if(x)x.innerHTML=indicador(); }
 
 /* ---------------- Lista ---------------- */
@@ -125,19 +133,20 @@ function tarjetasHTML(){
   if(!l.length)return '<div class="vacio"><b>'+(U.q?'No encontramos «'+esc(U.q)+'».':'No hay permisos en este filtro.')+'</b>'+(U.q?'<button class="btnt" data-a="limpiar">Borrar búsqueda</button>':'')+'</div>';
   return l.map(function(r){ var D=r.datos||{}, t=tipoDe(D.tipo), c=completo(r);
     var fechas=D.desde?('Del '+fdCorta(D.desde)+(D.hasta&&D.hasta!==D.desde?' al '+fdCorta(D.hasta):'')):'Sin fechas';
-    return '<button class="tarjeta" data-abrir="'+esc(r.id)+'"><span class="l1"><b>'+esc(D.nombre||'Sin nombre')+'</b><span class="estado '+(c?'firmado':'borrador')+'">'+(c?'Firmado':'Borrador')+'</span></span>'+
-      '<span class="l2">'+(t?ic(t.i)+esc(D.tipo==='otro'&&D.otro?'Otro: '+D.otro:t.p):'<span style="color:var(--tinta-2)">Sin tipo de permiso</span>')+'</span>'+
+    return '<button class="tarjeta" data-abrir="'+esc(r.id)+'"><span class="ti'+(t?'':' no')+'">'+ic(t?t.i:'papel')+'</span><span class="l1"><b>'+esc(D.nombre||'Sin nombre')+'</b><span class="estado '+(c?'firmado':'borrador')+'">'+(c?'Firmado':'Borrador')+'</span></span>'+
+      '<span class="l2">'+(t?esc(D.tipo==='otro'&&D.otro?'Otro: '+D.otro:t.p):'<span class="sin">Sin tipo de permiso</span>')+'</span>'+
       '<span class="l3">'+esc(fechas)+(r.numero!=null?' · N.º '+numTxt(r.numero):'')+
-      (r._pend?' <span class="porsubir">'+ic('reloj')+'Por subir</span>':'')+(U.todos&&r.creado_nombre?' · '+esc(r.creado_nombre):'')+'</span></button>'; }).join('');
+      (r._pend?' <span class="porsubir">'+ic('reloj')+'Por subir</span>':'')+'</span>'+(U.todos&&r.creado_nombre?'<span class="l3">'+esc(r.creado_nombre)+'</span>':'')+'</button>'; }).join('');
 }
 function vistaLista(){
   var me=window.CLAPP&&window.CLAPP.me();
-  app.innerHTML=barra('Permisos')+
-    '<div class="hola"><span>Hola, '+esc(me?me.nombre:'')+(U.todos?' · ve todos los permisos':'')+'</span><span>'+(window.PER_MENU?'<button data-a="menu">'+'Menú'+'</button>':'')+'</span></div>'+
-    '<main><div class="buscar">'+ic('lupa')+'<input id="q" type="search" placeholder="Buscar por nombre, cédula o n.º" value="'+esc(U.q)+'" aria-label="Buscar por nombre, cédula o número"></div>'+
+  var hola='Hola, '+(me?me.nombre:'')+(U.todos?' · ve todos los permisos':'');
+  app.innerHTML=barra('Permisos',null,hola)+
+    '<main class="m-lista"><p class="hola solo-m">'+esc(hola)+'</p><div class="filtros"><div class="buscar">'+ic('lupa')+'<input id="q" type="search" placeholder="Buscar por nombre, cédula o n.º" value="'+esc(U.q)+'" aria-label="Buscar por nombre, cédula o número"></div>'+
     '<div class="seg" role="group" aria-label="Filtro">'+[['todos','Todos'],['borr','Borradores'],['firm','Firmados']].map(function(f){ return '<button data-f="'+f[0]+'" aria-pressed="'+(U.filtro===f[0])+'">'+f[1]+'</button>'; }).join('')+'</div>'+
+    '<button class="btn pri solo-pc" data-a="nuevo">'+ic('nuevo')+'Nuevo permiso</button></div>'+
     '<div class="tarjetas" id="tarj">'+tarjetasHTML()+'</div></main>'+
-    '<div class="abajo"><div class="fila"><button class="btn pri ancho" data-a="nuevo">'+ic('nuevo')+'Nuevo permiso</button></div></div>';
+    '<div class="abajo solo-m"><div class="fila"><button class="btn pri ancho" data-a="nuevo">'+ic('nuevo')+'Nuevo permiso</button></div></div>';
   var q=document.getElementById('q');
   q.addEventListener('input',function(){ U.q=q.value; document.getElementById('tarj').innerHTML=tarjetasHTML(); });
 }
@@ -152,6 +161,27 @@ function sino(k,v){ return '<div class="sino" role="group"><button type="button"
   '<button type="button" class="no" data-sn="'+k+'" data-v="NO" aria-pressed="'+(v==='NO')+'">'+(v==='NO'?ic('check'):'')+'NO</button></div>'; }
 function cargosUsados(){ var s={}; (U.lista||[]).forEach(function(r){ var c=r.datos&&r.datos.cargo; if(c)s[c.trim()]=1; }); return Object.keys(s).sort(); }
 
+/* Autorización de la foto (él, 2026-12-26). Un permiso viejo ya firmado con foto no pide la respuesta. */
+function sinPregunta(){ return !D().autFoto&&!!U.rec.foto&&completo(U.rec); }
+function autorizaHTML(){
+  var d=D(), h=campo('autFoto','','<fieldset class="aut"><legend>Autorización para usar la foto <i>*</i></legend><p>Léale esto al trabajador: «'+esc(d.autTexto||AUT_TEXTO)+'»</p><div class="aut-op">'+
+    [['si','Sí, autorizo el uso de mi foto'],['no','No autorizo']].map(function(o){ return '<label'+(d.autFoto===o[0]?' class="on"':'')+'><input type="radio" name="autFoto" id="aut-'+o[0]+'" value="'+o[0]+'"'+(d.autFoto===o[0]?' checked':'')+'>'+o[1]+'</label>'; }).join('')+'</div></fieldset>');
+  if(d.autFoto==='no')h+=campo('resp','','<div class="letrero" role="note">'+ic('alerta')+'<div><b>Este permiso va sin foto</b><p>Usted, <strong>'+esc((d.resp&&d.resp.nombre)||quienDiligencia())+'</strong>, es quien lo está diligenciando y responde por la veracidad de este documento: que los datos son ciertos y que el trabajador pidió el permiso.</p>'+
+    '<p class="peq">En el formato quedará escrito que no autorizó la foto y quién lo diligenció.</p><label class="ent"><input type="checkbox" id="resp"'+(d.resp?' checked':'')+'>Entiendo y me hago responsable</label></div></div>');
+  else if(d.autFoto==='si'||U.rec.foto)h+=campo('foto','Foto de la persona',
+        '<div class="foto"><button type="button" class="foto-caja'+(U.rec.foto?' con':'')+'" data-a="camara" aria-label="Tomar foto">'+(U.rec.foto?'<img src="'+U.rec.foto+'" alt="Foto con sello">':ic('camara')+'Tomar foto')+'</button>'+
+        '<div class="foto-acc">'+(U.rec.foto?'<button type="button" class="btn" data-a="camara">'+ic('camara')+'Cambiar foto</button>':'')+
+        '<div class="ayuda">Se toma en el momento con la cámara (no de la galería); se le pone la fecha, la hora y la ubicación automáticamente.</div></div></div>',{ob:1});
+  return h; }
+function quienDiligencia(){ var me=window.CLAPP&&window.CLAPP.me(); return (me&&me.nombre)||U.rec.creado_nombre||''; }
+function ponerAut(v){ var d=D();
+  function listo(){ d.autFoto=v; d.autFotoT=new Date().toISOString(); d.autTexto=AUT_TEXTO; delete d.resp; delete U.errores.autFoto; delete U.errores.foto; delete U.errores.resp;
+    if(v==='no'){ U.rec.foto=null; if(d.reg&&d.fotoInfo&&d.reg.t===d.fotoInfo.t)delete d.reg; delete d.fotoInfo; }
+    guardarYa(); vistaForm(); var x=document.getElementById('aut-'+v); if(x)x.focus({preventScroll:true}); }
+  if(d.autFoto===v)return;
+  if(v==='no'&&U.rec.foto){ confirmar('¿Quitar la foto?','Si el trabajador no autoriza, la foto se borra de este permiso.','Quitar foto','Cancelar',true).then(function(si){ if(si)listo(); else vistaForm(); }); return; }
+  listo(); }
+
 function pasoHTML(){
   var d=D(), p=U.paso, h='';
   if(p===0){
@@ -160,11 +190,7 @@ function pasoHTML(){
       campo('nombre','Nombre completo',inp('nombre','text',d.nombre,' autocomplete="off" autocapitalize="words" enterkeyhint="next"'),{ob:1,para:'f-nombre'})+
       campo('cedula','Identificación (cédula)',inp('cedula','text',d.cedula,' inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off"'),{ob:1,para:'f-cedula'})+
       campo('cargo','Cargo',inp('cargo','text',d.cargo,' list="cargos" autocomplete="off" autocapitalize="sentences"')+'<datalist id="cargos">'+cargosUsados().map(function(c){return '<option value="'+esc(c)+'">';}).join('')+'</datalist>',{ob:1,para:'f-cargo'})+
-      campo('foto','Foto de la persona',
-        '<div class="foto"><button type="button" class="foto-caja'+(U.rec.foto?' con':'')+'" data-a="camara" aria-label="Tomar foto">'+(U.rec.foto?'<img src="'+U.rec.foto+'" alt="Foto con sello">':ic('camara')+'Tomar foto')+'</button>'+
-        '<div class="foto-acc">'+(U.rec.foto?'<button type="button" class="btnt" data-a="camara">'+ic('camara')+'Cambiar foto</button>':'')+
-        '</div></div>',
-        {ob:1,ayuda:'Obligatoria. Se toma en el momento con la cámara (no de la galería); se le pone la fecha, la hora y la ubicación automáticamente.'})+'</div>';
+      autorizaHTML()+'</div>';
   } else if(p===1){
     h+='<div class="campos">'+campo('tipo','',
       '<div class="chips" role="group" aria-label="Tipo de permiso">'+TIPOS.map(function(t){ return '<button type="button" class="chip" data-tipo="'+t.k+'" aria-pressed="'+(d.tipo===t.k)+'">'+ic(t.i)+'<span>'+esc(t.p)+'</span></button>'; }).join('')+'</div>')+
@@ -173,36 +199,36 @@ function pasoHTML(){
     var dur=duracion(d), menos2=d.desde&&dias(hoyISO(),d.desde)<2;
     h+='<div class="campos"><div class="dos">'+campo('desde','Desde el día',inp('desde','date',d.desde),{ob:1,para:'f-desde'})+campo('hasta','Hasta el día',inp('hasta','date',d.hasta,d.desde?' min="'+d.desde+'"':''),{ob:1,para:'f-hasta'})+'</div>'+
       '<div><div class="dos">'+campo('hDesde','Desde la hora',inp('hDesde','time',d.hDesde),{para:'f-hDesde'})+campo('hHasta','Hasta la hora',inp('hHasta','time',d.hHasta),{para:'f-hHasta'})+'</div>'+
-      '<div class="ayuda" style="font-size:16px;color:var(--tinta-2);margin-top:6px">Deje la hora vacía si es el día completo.</div></div>'+
+      '<div class="ayuda" style="margin-top:6px">Deje la hora vacía si es el día completo.</div></div>'+
       (dur?'<div class="resumen" id="dur">'+esc(dur)+'</div>':'<div id="dur" hidden></div>')+
-      (menos2?'<div class="aviso">Este permiso se pide con menos de 2 días de antelación.</div>':'')+'</div>';
+      (menos2?'<div class="aviso">'+ic('alerta')+'<span>Este permiso se pide con menos de 2 días de antelación.</span></div>':'')+'</div>';
   } else if(p===3){
     h+='<div class="campos">'+campo('motivo','Motivo','<textarea id="f-motivo" data-k="motivo" maxlength="300" rows="4" autocapitalize="sentences">'+esc(d.motivo)+'</textarea><div class="cuenta" id="cuenta">'+(d.motivo||'').length+'/300</div>',{ob:1,para:'f-motivo'})+
-      '<div class="ayuda" style="font-size:16px;color:var(--tinta-2)">Remunera, presentar soporte y tipo los diligencia Nómina o RRHH en el documento impreso, cuando dé el visto bueno.</div>'+
-      '<div class="aviso"><b>¡AVISO IMPORTANTE!</b>RECUERDE LO SIGUIENTE: '+esc(AVISO)+'</div></div>';
+      '<div class="nota">'+ic('papel')+'<span>Remunera, presentar soporte y tipo los diligencia Nómina o RRHH en el documento impreso, cuando dé el visto bueno.</span></div>'+
+      '<div class="aviso">'+ic('alerta')+'<span><b>¡AVISO IMPORTANTE!</b>RECUERDE LO SIGUIENTE: '+esc(AVISO)+'</span></div></div>';
   } else {
-    h+='<div class="campos">'+
+    h+='<div class="campos firmas">'+
       campo('fe','',firmaTarjeta('e','Firma del empleado solicitante',U.rec.firma_empleado,d.firmaEmpT,d.nombre+(d.cedula?' · C.C. '+d.cedula:''),'*'))+
       campo('supervisor','Nombre del supervisor o líder',inp('supervisor','text',d.supervisor,' autocomplete="off" autocapitalize="words"'),{ob:1,para:'f-supervisor'})+
       campo('fs','',firmaTarjeta('s','Firma del supervisor y/o líder del proceso',U.rec.firma_supervisor,d.firmaSupT,d.supervisor,'*'))+
-      '<div class="nota">'+ic('papel')+'VoBo RRHH o Nómina: se firma en papel después.</div></div>';
+      '<div class="nota">'+ic('papel')+'<span>VoBo RRHH o Nómina: se firma en papel después.</span></div></div>';
   }
   return h;
 }
 function firmaTarjeta(q,rot,img,t,quien,ob){
   return '<button type="button" class="firma'+(img?' con':'')+'" data-firmar="'+q+'"><span class="rot">'+esc(rot)+' <i style="color:var(--error);font-style:normal">'+ob+'</i></span>'+
-    (img?'<img src="'+img+'" alt="Firma"><small>'+esc(quien||'')+'</small><small>Firmado '+esc(fhLarga(t))+'</small><span class="btnt" style="justify-self:center">'+ic('pluma')+'Firmar de nuevo</span>'
+    (img?'<img src="'+img+'" alt="Firma"><small>'+esc(quien||'')+'</small><small>Firmado '+esc(fhLarga(t))+'</small><span class="btnt">'+ic('pluma')+'Firmar de nuevo</span>'
        :'<span class="vacia">'+ic('pluma')+'Toque para firmar<small>'+esc(quien||'')+'</small></span>')+'</button>'; }
 
 function vistaForm(){
   var p=U.paso, n=U.rec.numero!=null?' N.º '+numTxt(U.rec.numero):'';
-  app.innerHTML=barra((U.esNuevo?'Nuevo permiso':'Permiso'+n),'cerrarForm')+
-    '<main><div class="prog-wrap"><div class="prog">'+PASOS.map(function(x,i){ return '<button data-ir="'+i+'" class="'+(i<p?'hecho':i===p?'act':'')+'" aria-label="Paso '+(i+1)+': '+x+'"'+(i>U.maxPaso?' disabled':'')+'></button>'; }).join('')+'</div>'+
-    '<div class="paso-t">Paso '+(p+1)+' de 5 · '+PASOS[p]+'</div></div>'+
-    '<h2 class="tit">'+ic(PASO_I[p])+esc(['¿Quién pide el permiso?','¿Qué tipo de permiso?','¿Cuándo?','¿Por qué?','Firmas'][p])+'</h2>'+
-    '<form id="form" novalidate autocomplete="off">'+pasoHTML()+'</form></main>'+
-    '<div class="abajo" id="abajo"><div class="fila"><button class="btn" style="flex:4" data-a="'+(p?'anterior':'cerrarForm')+'">Atrás</button>'+
-    '<button class="btn pri" style="flex:6" data-a="siguiente">'+(p===4?'Ver documento':'Siguiente')+'</button></div></div>';
+  app.innerHTML=barra((U.esNuevo?'Nuevo permiso':'Permiso'+n),'cerrarForm','Paso '+(p+1)+' de 5 · '+PASOS[p])+
+    '<main class="m-form"><div class="prog-wrap"><div class="prog">'+PASOS.map(function(x,i){ return '<button data-ir="'+i+'" class="'+(i<p?'hecho':i===p?'act':'')+'" aria-label="Paso '+(i+1)+': '+x+'"'+(i>U.maxPaso?' disabled':'')+'><i></i><span>'+x+'</span></button>'; }).join('')+'</div>'+
+    '<div class="paso-t solo-m">Paso '+(p+1)+' de 5 · '+PASOS[p]+'</div></div>'+
+    '<section class="caja"><h2 class="tit">'+ic(PASO_I[p])+esc(['¿Quién pide el permiso?','¿Qué tipo de permiso?','¿Cuándo?','¿Por qué?','Firmas'][p])+'</h2>'+
+    '<form id="form" novalidate autocomplete="off">'+pasoHTML()+'</form></section>'+
+    '<div class="abajo" id="abajo"><div class="fila"><button class="btn atr" data-a="'+(p?'anterior':'cerrarForm')+'">Atrás</button>'+
+    '<button class="btn pri" data-a="siguiente">'+(p===4?'Ver documento':'Siguiente')+'</button></div></div></main>';
   if(U.pintado!==p+'|'+U.rec.id){ U.pintado=p+'|'+U.rec.id; window.scrollTo(0,0); } /* mismo paso: no salta arriba al tocar un botón */
 }
 
@@ -213,7 +239,9 @@ function validar(p){
     if(!d.nombre.trim())e.nombre='Escriba el nombre.';
     if(!/^\d{6,10}$/.test(d.cedula))e.cedula='La cédula solo lleva números (6 a 10).';
     if(!d.cargo.trim())e.cargo='Escriba el cargo.';
-    if(!U.rec.foto)e.foto='Tome la foto de la persona con la cámara.'; } /* él, 2026-12-10: la foto es requisito y solo con cámara */
+    if(!sinPregunta()){ if(!d.autFoto)e.autFoto='Pregúntele al trabajador y marque una opción.';
+      else if(d.autFoto==='si'&&!U.rec.foto)e.foto='Tome la foto de la persona con la cámara.'; /* solo con cámara (él, 2026-12-10) */
+      else if(d.autFoto==='no'&&!d.resp)e.resp='Marque que entiende y se hace responsable.'; } }
   if(p===1){ if(!d.tipo)e.tipo='Elija un tipo de permiso.'; else if(d.tipo==='otro'&&!d.otro.trim())e.otro='Escriba qué otro permiso es.'; }
   if(p===2){ if(!d.desde)e.desde='Elija el día en que empieza.'; if(!d.hasta)e.hasta='Elija el día en que termina.';
     if(d.desde&&d.hasta&&d.hasta<d.desde)e.hasta='La fecha final no puede ser antes de la inicial.';
@@ -225,7 +253,7 @@ function validar(p){
   return e;
 }
 function mostrarErrores(e){ U.errores=e; vistaForm(); var k=Object.keys(e)[0]; if(!k)return;
-  var c=app.querySelector('[data-c="'+k+'"]'); if(c){ c.scrollIntoView({block:'center',behavior:'smooth'}); var f=c.querySelector('input,textarea,button'); if(f)setTimeout(function(){ f.focus({preventScroll:true}); },250); } }
+  var c=app.querySelector('[data-c="'+k+'"]'); if(c){ c.scrollIntoView({block:'center',behavior:'smooth'}); var f=c.querySelector('input:not([type=radio]),textarea,button'); if(f)setTimeout(function(){ f.focus({preventScroll:true}); },250); } }
 
 /* Guardado automático (en el equipo y luego en la base) */
 var tGuardar=null;
@@ -263,7 +291,7 @@ archivoIn.addEventListener('change',function(){
   if(f.lastModified&&Date.now()-f.lastModified>10*60*1000){ toast('La foto debe tomarse en el momento con la cámara. Toque «Tomar foto» otra vez.',6000); return; }
   var t=new Date(), url=URL.createObjectURL(f), img=new Image();
   var capa=document.createElement('div'); capa.className='capa';
-  capa.innerHTML='<div class="hoja" role="dialog" aria-modal="true"><h3>Revisar foto</h3><p style="margin:0;color:var(--tinta-2)" id="fubic">Buscando ubicación…</p><div id="fimg" style="min-height:200px;display:grid;place-items:center;color:var(--tinta-2)">Preparando…</div>'+
+  capa.innerHTML='<div class="hoja" role="dialog" aria-modal="true"><h3>Revisar foto</h3><p class="mu" id="fubic">Buscando ubicación…</p><div id="fimg">Preparando…</div>'+
     '<div class="fila"><button class="btn ancho" data-r="repetir">Repetir</button><button class="btn pri ancho" data-r="usar" disabled>Usar foto</button></div></div>';
   document.body.appendChild(capa);
   var lista=null;
@@ -309,9 +337,9 @@ function abrirFirma(q){
   var titulo=q==='e'?'Firma del empleado solicitante':'Firma del supervisor y/o líder';
   function iniciar(){
     var L=document.createElement('div'); L.className='lienzo'; L.setAttribute('role','dialog'); L.setAttribute('aria-modal','true');
-    L.innerHTML='<div class="lt"><b>'+esc(titulo)+'</b><button class="btn" data-r="cancelar" style="min-height:48px;border:0">✕ Cancelar</button></div>'+
+    L.innerHTML='<div class="lt"><b>'+esc(titulo)+'</b><button class="btn" data-r="cancelar">Cancelar</button></div>'+
       '<div class="zona"><div class="ayu">Firme aquí con el dedo</div><div class="guia"></div><div class="equis">X</div><div class="quien">'+esc(quien||'')+'<small>'+esc(sub)+'</small></div><canvas></canvas></div>'+
-      '<div class="lb"><button class="btn peligro" data-r="borrar">'+ic('basura')+'Borrar</button><button class="btn pri" data-r="listo" disabled>Listo</button></div>';
+      '<div class="lb"><button class="btn peligro" data-r="borrar">'+ic('basura')+'Borrar</button><button class="btn pri" data-r="listo" disabled>'+ic('check')+'Listo</button></div>';
     document.body.appendChild(L); document.body.style.overflow='hidden';
     var cv=L.querySelector('canvas'), g=cv.getContext('2d'), zona=L.querySelector('.zona'), dpr=Math.max(1,window.devicePixelRatio||1);
     var trazos=[], actual=null, recorrido=0, listo=L.querySelector('[data-r="listo"]');
@@ -342,7 +370,7 @@ function abrirFirma(q){
   if(!vertical){ iniciar(); return; }
   /* Intenta poner el celular acostado; si no se puede, sugiere girarlo */
   var G=document.createElement('div'); G.className='girar';
-  G.innerHTML='<div>'+ic('girar')+'<b style="font-size:20px">Gire el celular para firmar más cómodo</b><button class="btn pri" data-r="girar" style="width:100%">Ya lo giré</button><button class="btnt" data-r="asi">Firmar así</button></div>';
+  G.innerHTML='<div>'+ic('girar')+'<b>Gire el celular para firmar más cómodo</b><button class="btn pri" data-r="girar" style="width:100%">Ya lo giré</button><button class="btnt" data-r="asi">Firmar así</button></div>';
   document.body.appendChild(G);
   try{ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(function(){ return screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape'); }).then(function(){ if(G.parentNode){ G.remove(); iniciar(); } }).catch(function(){}); }catch(e){}
   var chk=function(){ if(G.parentNode&&window.innerWidth>window.innerHeight){ G.remove(); window.removeEventListener('resize',chk); iniciar(); } };
@@ -414,11 +442,18 @@ function dibujarDoc(r){
     lin(0,112,CX,112); etq10('Motivo:',2,116.6);
     partir(d.motivo,12,400,CX-4).slice(0,6).forEach(function(l,i){ txt(l,2,121.8+i*5.2,12,400,'#000','left',CX-4); });
     if(foto){ g.fillStyle='#f2f2f2'; g.fillRect(X(CX+1),Y(74),L(W-CX-2),L(ph)); imgEn(foto,CX+1,74,W-CX-2,ph,false); }
+    else if(d.autFoto==='no'){ var sx=CX+4, sw=W-CX-7;
+      txt('SIN FOTO',sx,93,15,700); txt('El trabajador no autorizó la foto.',sx,100,11,400,'#222','left',sw);
+      var sy=109; partir('Diligenció y responde por la veracidad:',11,400,sw).forEach(function(l){ txt(l,sx,sy,11,400,'#222'); sy+=5; });
+      partir(d.resp?d.resp.nombre:'(sin confirmar)',12,700,sw).slice(0,2).forEach(function(l){ txt(l,sx,sy+1,12,700); sy+=5.4; });
+      if(d.resp)txt(fhPdf(d.resp.t),sx,sy+1,11,400,'#222'); }
     else txt('Sin foto',(CX+W)/2,74+ph/2,11,400,'#999','center');
-    lin(CX,74+ph+1,W,74+ph+1,0.2,'#999');
-    if(foto){ txt(fi.t?fhPdf(fi.t):'',CX+3,74+ph+6,11,700,'#000','left',W-CX-5);
-      txt(fi.lat!=null?'Lat '+(+fi.lat).toFixed(5)+', Long '+(+fi.lon).toFixed(5):'Ubicación no disponible',CX+3,74+ph+10.6,9.5,400,'#222','left',W-CX-5);
-      if(fi.lat!=null)txt('Precisión ±'+fi.prec+' m',CX+3,74+ph+14.8,9.5,400,'#222','left',W-CX-5); }
+    if(d.autFoto!=='no')lin(CX,74+ph+1,W,74+ph+1,0.2,'#999');
+    if(foto){ var au=d.autFoto==='si', yf=au?[5.2,9.2,12.9]:[6,10.6,14.8];
+      txt(fi.t?fhPdf(fi.t):'',CX+3,74+ph+yf[0],11,700,'#000','left',W-CX-5);
+      txt(fi.lat!=null?'Lat '+(+fi.lat).toFixed(5)+', Long '+(+fi.lon).toFixed(5):'Ubicación no disponible',CX+3,74+ph+yf[1],9.5,400,'#222','left',W-CX-5);
+      if(fi.lat!=null)txt('Precisión ±'+fi.prec+' m',CX+3,74+ph+yf[2],9.5,400,'#222','left',W-CX-5);
+      if(au)txt('Autorizó el uso de la foto: Sí · '+fhPdf(d.autFotoT),CX+3,74+ph+16.3,8,400,'#222','left',W-CX-4); }
     g.save(); g.translate(0,L(DY)); /* lo de abajo baja 20 mm */
     /* Fechas, horario, remunera */
     caja(0,133,W,14); lin(78,133,78,147); lin(146,133,146,147);
@@ -492,14 +527,15 @@ function compartirArchivo(f,r){ return navigator.share({files:[f],text:textoComp
 /* ---------------- Vista previa ---------------- */
 function vistaPrevia(r){
   U.vista='previa'; U.rec=r; var c=completo(r);
-  app.innerHTML=barra('Permiso'+(r.numero!=null?' N.º '+numTxt(r.numero):''),'cerrarPrevia')+
-    '<main><div class="previa-est"><span class="estado '+(c?'firmado':'borrador')+'">'+(c?'Firmado':'Borrador')+'</span>'+
-    (r._pend?'<span class="porsubir">'+ic('reloj')+'Por subir a la base</span>':(r.por?'<span style="font-size:16px;color:var(--tinta-2)">Guardado por '+esc(r.por)+'</span>':''))+'</div>'+
-    '<div class="papel" id="papel"><div style="aspect-ratio:1700/2200;display:grid;place-items:center;color:var(--tinta-2)">Preparando documento…</div></div>'+
-    '<div class="previa-acc"><button class="btnt" data-a="editar">'+ic('editar')+'Editar permiso</button>'+
-    (puedeBorrar(r)?'<button class="btnt rojo" data-a="borrar">'+ic('basura')+'Borrar</button>':'')+'</div></main>'+
+  var tp=tipoDe((r.datos||{}).tipo);
+  app.innerHTML=barra('Permiso'+(r.numero!=null?' N.º '+numTxt(r.numero):''),'cerrarPrevia',((r.datos||{}).nombre||'Sin nombre')+(tp?' · '+tp.p:''))+
+    '<main class="m-previa"><div class="previa-est"><span class="estado '+(c?'firmado':'borrador')+'">'+(c?'Firmado':'Borrador')+'</span>'+
+    (r._pend?'<span class="porsubir">'+ic('reloj')+'Por subir a la base</span>':(r.por?'<span class="mu">Guardado por '+esc(r.por)+'</span>':''))+'</div>'+
+    '<div class="papel" id="papel"><div class="prep">Preparando documento…</div></div>'+
+    '<div class="previa-acc"><button class="btn" data-a="editar">'+ic('editar')+'Editar permiso</button>'+
+    (puedeBorrar(r)?'<button class="btn peligro" data-a="borrar">'+ic('basura')+'Borrar</button>':'')+'</div>'+
     '<div class="abajo"><div class="fila"><button class="btn tres" data-a="pdf">'+ic('pdf')+'PDF</button><button class="btn tres" data-a="png">'+ic('imagen')+'Imagen</button>'+
-    '<button class="btn tres pri" data-a="compartir">'+ic('compartir')+'Compartir</button></div></div>';
+    '<button class="btn tres pri" data-a="compartir">'+ic('compartir')+'Compartir</button></div></div></main>';
   window.scrollTo(0,0);
   dibujarDoc(r).then(function(cv){ var p=document.getElementById('papel'); if(p&&U.rec===r)p.innerHTML='<img alt="Vista previa del permiso" src="'+cv.toDataURL('image/jpeg',0.85)+'">'; });
 }
@@ -517,7 +553,11 @@ app.addEventListener('input',function(e){
   if(k==='supervisor'&&U.rec.firma_supervisor){ /* el nombre bajo la firma */ }
   guardarLuego();
 });
-app.addEventListener('change',function(e){ var k=e.target.getAttribute('data-k'); if(k==='desde'&&U.paso===2){ guardarYa(); vistaForm(); } });
+app.addEventListener('change',function(e){
+  if(e.target.name==='autFoto'){ ponerAut(e.target.value); return; }
+  if(e.target.id==='resp'){ if(e.target.checked)D().resp={nombre:quienDiligencia(),t:new Date().toISOString()}; else delete D().resp;
+    delete U.errores.resp; var cr=e.target.closest('.campo'); if(cr)cr.classList.remove('mal'); guardarYa(); return; }
+  var k=e.target.getAttribute('data-k'); if(k==='desde'&&U.paso===2){ guardarYa(); vistaForm(); } });
 app.addEventListener('submit',function(e){ e.preventDefault(); });
 app.addEventListener('click',function(e){
   var b;
@@ -537,7 +577,7 @@ app.addEventListener('click',function(e){
   if(a==='menu'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); return; }
   if(a==='limpiar'){ U.q=''; vistaLista(); return; }
   if(a==='red'){ toast(U.nPend?'Hay '+U.nPend+(U.nPend===1?' permiso':' permisos')+' por subir. Se guardan en este celular y se suben solos cuando haya señal.':'Todo está guardado en la base de datos.',5000); NB.sincronizar(); return; }
-  if(a==='camara'){ delete U.errores.foto; elegirFoto(); return; }
+  if(a==='camara'){ if(!D().autFoto){ mostrarErrores({autFoto:'Primero pregúntele al trabajador y marque una opción.'}); return; } delete U.errores.foto; elegirFoto(); return; }
   if(a==='sinfoto'){ U.rec.foto=null; delete U.rec.datos.fotoInfo; guardarYa(); vistaForm(); return; }
   if(a==='cerrarForm'){ cerrarForm(); return; }
   if(a==='anterior'){ guardarYa(); U.paso--; U.errores={}; vistaForm(); return; }
