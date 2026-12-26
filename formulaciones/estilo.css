@@ -182,7 +182,13 @@ table.junta th,table.junta td{padding-left:7px;padding-right:7px}
   table.t.apila td.g4{grid-column:span 1}.apila .g4 .in{width:100%;padding:0 6px}table.t.apila td.ck{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:9px;min-height:44px}.apila td.ck::before{margin:0}
   .apila select.sel{width:100%}
   table.t.apila td[data-l="Técnico"],table.t.apila td[data-l="De dónde sale"]{grid-column:1/-1}
-  .apila.pl tr{grid-template-columns:repeat(3,minmax(0,1fr))}table.t.apila.pl td{grid-column:span 1;text-align:left;font-weight:700}table.t.apila.pl td:first-child{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;font-size:18px}.apila.pl td[data-l]::before{font-weight:400;color:var(--tinta-2);margin:0}.apila.pl tr.suma{background:#E3EAF2}
+  /* Por suerte: lote, sector y área en un renglón; productos debajo, nombre a la izquierda y total a la derecha */
+  .apila.pl tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;padding:0 14px 8px}table.t.apila.pl td{grid-column:span 1;display:flex;justify-content:space-between;align-items:baseline;gap:5px;padding:8px 0;font-size:17px;font-weight:700;text-align:right;border-bottom:1px solid #E8ECE5}
+  .apila.pl td[data-l]::before{font-weight:400;font-size:15px;color:var(--tinta-2);margin:0;text-align:left;white-space:normal}
+  table.t.apila.pl td:first-child,table.t.apila.pl td[data-l="ha"]{background:#F1F5F9;border:0;padding:10px 14px;margin-bottom:2px;font-size:18px;align-items:center}
+  table.t.apila.pl td:first-child{margin-left:-14px;margin-right:-23px;gap:8px;justify-content:flex-start;text-align:left}table.t.apila.pl td:first-child b{font:700 25px/1 var(--fh)}table.t.apila.pl td:first-child .sub{font-size:16px;font-weight:700}
+  table.t.apila.pl td[data-l="ha"]{margin-right:-14px;justify-content:flex-end;gap:5px}table.t.apila.pl td[data-l="ha"]::before{order:2;font-size:16px}
+  .apila.pl tr.suma td{background:none}table.t.apila.pl tr.suma td:first-child,table.t.apila.pl tr.suma td[data-l="ha"]{background:#CFDBE8}.apila.pl tr.suma{background:#E3EAF2}
 }
 /* Ventana bajita en el computador: solo «Compartir» queda fijo; los demás botones van al final de la ficha */
 @media (min-width:768px) and (max-height:760px){
