@@ -1,7 +1,7 @@
-/* Inventario CAVI · service worker · versión 20261225160451 */
-const CACHE = 'inventario-20261225160451';
+/* Inventario CAVI · service worker · versión 20261225201749 */
+const CACHE = 'inventario-20261225201749';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
-  "./acceso.js",  "./icono-192.png",  "./icono-512.png",  "./icono.svg",  "./inventario.js",  "./menu.js",  "./nube.js",  "./tecnicos.js",
+  "./acceso.js",  "./dibujos.js",  "./estilo.js",  "./icono-192.png",  "./icono-512.png",  "./icono.svg",  "./inventario.js",  "./menu.js",  "./nube.js",  "./tecnicos.js",
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));

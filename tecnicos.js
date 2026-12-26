@@ -15,6 +15,8 @@ function nf(n,d){ return Number(n||0).toLocaleString('es-CO',{minimumFractionDig
 function hdaCorta(h){ return String(h||'').replace(/^\d+\s+/,'').replace(/\s*\(Base \d+\)\s*$/,''); }
 function fecha(t){ if(!t)return ''; var d=new Date(t); return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}); }
 
+function ic(k,s,w){ return window.DIB&&window.DIB.ic?window.DIB.ic(k,s,w):''; }
+
 /* ---------- Permiso: se pregunta a la base y se recuerda en el equipo ---------- */
 var permiso=leer(KP,null); /* {uid, edita} */
 function uid(){ try{ var s=JSON.parse(localStorage.getItem('canalabores-nube-sesion')||'null'); return s&&(s.uid||(s.user&&s.user.id))||''; }catch(e){ return ''; } }
@@ -105,13 +107,13 @@ function filtrados(){
 function pintar(){
   var foco=document.activeElement&&el.contains(document.activeElement)&&document.activeElement.id==='tecQ';
   if(!foco){
-    el.innerHTML='<div class="tec-head"><h1>👷 Técnicos por lote<small>Solo usted lo ve · cambie el técnico y queda guardado</small></h1>'+
-      '<button class="tec-btn" data-a="recargar" title="Traer la lista de la base de datos">↻</button>'+
-      '<button class="tec-btn" data-a="salir">⎋ Salir</button></div>'+
-      '<div class="tec-wrap"><div class="tec-tabs" role="group" aria-label="Vista">'+
-      '<button data-vista="lotes" aria-pressed="'+(U.vista==='lotes')+'">📋 Lotes</button><button data-vista="personas" aria-pressed="'+(U.vista==='personas')+'">👥 Técnicos</button></div>'+
+    el.innerHTML='<div class="tec-head"><span class="inv-logo">'+ic('tec',36,2)+'</span><h1>Técnicos por lote<small>Solo usted lo ve<span class="lg"> · cambie el técnico y queda guardado</span></small></h1>'+(window.DIB&&window.DIB.pl||'')+
+      '<button class="tec-btn" data-a="recargar" title="Traer la lista de la base de datos" aria-label="Actualizar la lista">'+ic('sync')+'</button>'+
+      '<button class="tec-btn" data-a="salir" aria-label="Salir">'+ic('salir')+'<span class="lbl">Salir</span></button></div>'+
+      '<div class="tec-tabs" role="group" aria-label="Vista">'+
+      '<button data-vista="lotes" aria-pressed="'+(U.vista==='lotes')+'">Lotes</button><button data-vista="personas" aria-pressed="'+(U.vista==='personas')+'">Técnicos</button></div><div class="tec-wrap">'+
       (U.vista==='lotes'?'<div id="tecResumen"></div>'+
-      '<div class="tec-fil"><input id="tecQ" type="search" inputmode="search" placeholder="Buscar lote, suerte o hacienda" value="'+esc(U.q)+'" aria-label="Buscar lote">'+
+      '<div class="tec-fil"><div class="inv-search">'+ic('busca',24)+'<input id="tecQ" type="search" inputmode="search" placeholder="Buscar lote, suerte o hacienda" value="'+esc(U.q)+'" aria-label="Buscar lote"></div>'+
       '<select id="tecH" aria-label="Hacienda"></select></div><div id="tecBulk"></div>':'')+
       '<div id="tecLista"></div><div id="tecPie"></div></div><div id="tecModal"></div>';
   }
@@ -122,9 +124,9 @@ function opcTec(sel,excepto){ return tecnicos().filter(function(t){ return t!==e
 function pintarBulk(f){ var bk=el.querySelector('#tecBulk'); if(!bk)return; f=f||filtrados();
   var s0=el.querySelector('#tecA'), v0=s0?s0.value:'', nm=Object.keys(U.marc).length, cuantos=nm||f.length, pl=cuantos===1?'':'s';
   var que=nm?'marcado'+pl:(U.tec||U.hda||U.q?'que se ven':'de la lista');
-  bk.innerHTML=(f.length?'<div class="tec-bulk"><span>'+cuantos+' lote'+pl+' '+que+(U.tec&&!nm?' de '+esc(U.tec):'')+(U.hda&&!nm?' · '+esc(hdaCorta(U.hda)):'')+'</span>'+
+  bk.innerHTML=(f.length?'<div class="tec-bulk"><span><b>Pasar varios lotes a la vez</b>'+cuantos+' lote'+pl+' '+que+(U.tec&&!nm?' de '+esc(U.tec):'')+(U.hda&&!nm?' · '+esc(hdaCorta(U.hda)):'')+'</span>'+
     '<select id="tecA" aria-label="Pasar a"><option value="">Pasar a…</option>'+opcTec(v0,nm?'':U.tec)+'</select>'+
-    '<button class="tec-btn pri" data-a="pasar">Pasar</button>'+(nm?'<button class="tec-btn" data-a="desmarcar">✕ Quitar marcas</button>':'')+'</div>':''); }
+    '<button class="tec-btn pri" data-a="pasar">Pasar</button>'+(nm?'<button class="tec-btn" data-a="desmarcar">Quitar marcas</button>':'')+'</div>':''); }
 function pintarPartes(){
   if(U.vista==='personas'){ pintarPersonas(); return; }
   var res=el.querySelector('#tecResumen'), sh=el.querySelector('#tecH'), lst=el.querySelector('#tecLista'), pie=el.querySelector('#tecPie'), bk=el.querySelector('#tecBulk');
@@ -139,13 +141,13 @@ function pintarPartes(){
   var f=filtrados(), html='', ult='';
   pintarBulk(f);
   f.forEach(function(l){
-    if(l.hda!==ult){ ult=l.hda; html+='<div class="tec-grp">'+esc(hdaCorta(l.hda))+' <small style="font-weight:400;color:var(--ink-3)">('+esc(l.hda.slice(0,3))+')</small></div>'; }
+    if(l.hda!==ult){ html+=(ult?'</div>':''); ult=l.hda; html+='<div class="tec-grp">'+esc(hdaCorta(l.hda))+' <small style="font-weight:400;color:var(--ink-3)">('+esc(l.hda.slice(0,3))+')</small></div><div class="tec-gl">'; }
     var k=l.hda+'|'+l.lote, act=ts.indexOf(l.tecnico)>=0;
     html+='<div class="tec-row sel" data-k="'+esc(k)+'"><input type="checkbox" data-m="'+esc(k)+'" aria-label="Marcar lote '+esc(l.lote)+'"'+(U.marc[k]?' checked':'')+'>'+
-      '<div><b>Lote '+esc(l.lote)+'</b><small>'+esc([l.suerte,l.sector,l.area!=null?nf(l.area,2)+' ha':''].filter(Boolean).join(' · '))+'</small></div>'+
+      '<b>'+esc(l.lote)+'</b><small>'+esc([l.suerte,l.sector].filter(Boolean).join(' · '))+(l.area!=null?'<br>'+nf(l.area,2)+' ha':'')+'</small>'+
       '<select aria-label="Técnico del lote '+esc(l.lote)+'">'+(act?'':'<option selected>'+esc(l.tecnico)+' (retirado)</option>')+opcTec(l.tecnico)+'</select></div>';
   });
-  lst.innerHTML=f.length?'<div class="tec-list">'+html+'</div>':'<p class="tec-note">Ningún lote coincide con la búsqueda.</p>';
+  lst.innerHTML=f.length?'<div class="tec-list">'+html+'</div></div>':'<p class="tec-note">Ningún lote coincide con la búsqueda.</p>';
   var log=D.log||[];
   pie.innerHTML='<p class="tec-note">'+f.length+' de '+todos.length+' lotes'+(U.tec?' · '+esc(U.tec)+' <button class="tec-btn" data-a="todos" style="min-height:32px;padding:4px 10px">Ver todos</button>':'')+'</p>'+
     (log.length?'<details'+(U.verLog?' open':'')+' id="tecLogD"><summary style="cursor:pointer;font-weight:700">Últimos cambios ('+log.length+')</summary><div class="tec-log">'+
@@ -157,18 +159,18 @@ function pintarPersonas(){
   if(!D){ lst.innerHTML='<p class="tec-note">'+(U.estado==='cargando'?'Trayendo la lista de la base de datos…':esc(U.estado||'Sin datos.'))+'</p>'; pie.innerHTML=''; return; }
   var P=personas();
   if(!P){ lst.innerHTML='<p class="tec-note">La base de datos todavía no tiene la lista de técnicos. Falta correr el SQL «10-tecnicos-personas».</p>'; pie.innerHTML=''; return; }
-  function us(t){ var u=t.usuario; if(!u)return '<span class="tec-us no">⚠ Sin usuario: no puede entrar a la app</span>';
-    if(!u.activo)return '<span class="tec-us off">Usuario desactivado</span>'; if(u.rol!=='tec')return '<span class="tec-us no">⚠ Su usuario no es de Técnico</span>'; return '<span class="tec-us ok">✅ Tiene usuario · ve sus suertes</span>'; }
+  function us(t){ var u=t.usuario; if(!u)return '<span class="tec-us no">Sin usuario: no puede entrar a la app</span>';
+    if(!u.activo)return '<span class="tec-us off">Usuario desactivado</span>'; if(u.rol!=='tec')return '<span class="tec-us no">Su usuario no es de Técnico</span>'; return '<span class="tec-us ok">Tiene usuario · ve sus suertes</span>'; }
   function fila(t){ var n=lotesDe(t.nombre), a=n.reduce(function(s,x){return s+Number(x.area||0);},0);
-    return '<div class="tec-p'+(t.activo?'':' ret')+'"><div><b>'+esc(t.nombre)+(t.activo?'':' · retirado')+'</b><small>'+n.length+' lotes · '+nf(a,1)+' ha'+(t.celular?' · 📞 '+esc(t.celular):'')+'</small>'+us(t)+'</div><div class="tec-acc">'+
+    return '<div class="tec-p'+(t.activo?'':' ret')+'"><div><b>'+esc(t.nombre)+(t.activo?'':' · retirado')+'</b><small>'+n.length+' lotes · '+nf(a,1)+' ha'+(t.celular?' · Celular '+esc(t.celular):'')+'</small>'+us(t)+'</div><div class="tec-acc">'+
       (t.activo?
-        (!t.usuario?'<button class="tec-btn" data-p="usuario" data-n="'+esc(t.nombre)+'">👤 Crear usuario</button>':'')+
-        '<button class="tec-btn" data-p="editar" data-n="'+esc(t.nombre)+'">✏ Editar</button>'+
-        (n.length?'<button class="tec-btn" data-p="pasarTodo" data-n="'+esc(t.nombre)+'">🔁 Pasar sus lotes</button>':'')+
-        '<button class="tec-btn mal" data-p="retirar" data-n="'+esc(t.nombre)+'">🚪 Retirar</button>'
-      :'<button class="tec-btn" data-p="reactivar" data-n="'+esc(t.nombre)+'">↩ Reactivar</button>')+'</div></div>'; }
+        (!t.usuario?'<button class="tec-btn" data-p="usuario" data-n="'+esc(t.nombre)+'">Crear usuario</button>':'')+
+        '<button class="tec-btn" data-p="editar" data-n="'+esc(t.nombre)+'">Editar</button>'+
+        (n.length?'<button class="tec-btn" data-p="pasarTodo" data-n="'+esc(t.nombre)+'">Pasar sus lotes</button>':'')+
+        '<button class="tec-btn mal" data-p="retirar" data-n="'+esc(t.nombre)+'">Retirar</button>'
+      :'<button class="tec-btn" data-p="reactivar" data-n="'+esc(t.nombre)+'">Reactivar</button>')+'</div></div>'; }
   var act=P.filter(function(t){return t.activo;}), ret=P.filter(function(t){return !t.activo;});
-  lst.innerHTML='<div class="tec-fil"><button class="tec-btn pri" data-p="agregar">➕ Agregar técnico</button><span class="tec-note" style="margin:0">'+act.length+' activos'+(ret.length?' · '+ret.length+' retirados':'')+'</span></div>'+
+  lst.innerHTML='<div class="tec-fil"><button class="tec-btn pri" data-p="agregar">Agregar técnico</button><span class="tec-note" style="margin:0">'+act.length+' activos'+(ret.length?' · '+ret.length+' retirados':'')+'</span></div>'+
     act.map(fila).join('')+(ret.length?'<h3 style="font-family:var(--f-head);margin:16px 0 8px">Retirados</h3>'+ret.map(fila).join(''):'');
   var cb=D.cambios||[];
   pie.innerHTML='<p class="tec-note">El técnico se une con su usuario por el nombre: deben escribirse igual. Los cambios se ven en Inventario, Riegos y Formulaciones la próxima vez que cada persona entre.</p>'+
@@ -177,27 +179,27 @@ function pintarPersonas(){
 function pintarModal(){
   var m=el.querySelector('#tecModal'); if(!m)return; var M=U.modal; if(!M){ m.innerHTML=''; return; }
   var h='';
-  if(M.tipo==='agregar')h='<h2>➕ Agregar técnico</h2><label for="tmN">Nombre completo</label><input id="tmN" type="text" autocomplete="off" placeholder="Ej. Juan Pérez">'+
+  if(M.tipo==='agregar')h='<h2>Agregar técnico</h2><label for="tmN">Nombre completo</label><input id="tmN" type="text" autocomplete="off" placeholder="Ej. Juan Pérez">'+
     '<label for="tmC">Celular (opcional)</label><input id="tmC" type="tel" inputmode="tel" autocomplete="off">'+
     '<label class="chk"><input id="tmU" type="checkbox" checked><span>Crear su usuario para que entre a la app y vea sus suertes (rol Técnico)</span></label>'+
     '<div class="bt"><button class="tec-btn" data-m="cerrar">Cancelar</button><button class="tec-btn pri" data-m="agregarOk">Agregar</button></div>';
   if(M.tipo==='editar'){ var t=(personas()||[]).filter(function(x){return x.nombre===M.n;})[0]||{};
-    h='<h2>✏ '+esc(M.n)+'</h2><label for="tmN">Nombre (corríjalo si está mal escrito)</label><input id="tmN" type="text" autocomplete="off" value="'+esc(M.n)+'">'+
+    h='<h2>'+esc(M.n)+'</h2><label for="tmN">Nombre (corríjalo si está mal escrito)</label><input id="tmN" type="text" autocomplete="off" value="'+esc(M.n)+'">'+
     '<label for="tmC">Celular</label><input id="tmC" type="tel" inputmode="tel" autocomplete="off" value="'+esc(t.celular||'')+'">'+
     '<p class="tec-note">Si cambia el nombre, cambia en todos sus lotes'+(t.usuario?' y en su usuario':'')+'.</p>'+
     '<div class="bt"><button class="tec-btn" data-m="cerrar">Cancelar</button><button class="tec-btn pri" data-m="editarOk">Guardar</button></div>'; }
   if(M.tipo==='retirar'){ var nl0=lotesDe(M.n).length, t2=(personas()||[]).filter(function(x){return x.nombre===M.n;})[0]||{};
-    h='<h2>🚪 Retirar a '+esc(M.n)+'</h2>'+(nl0?'<label for="tmA">Pasar sus '+nl0+' lotes a</label><select id="tmA"><option value="">Elija el técnico…</option>'+opcTec('',M.n)+'</select>':'<p class="tec-note">No tiene lotes asignados.</p>')+
+    h='<h2>Retirar a '+esc(M.n)+'</h2>'+(nl0?'<label for="tmA">Pasar sus '+nl0+' lotes a</label><select id="tmA"><option value="">Elija el técnico…</option>'+opcTec('',M.n)+'</select>':'<p class="tec-note">No tiene lotes asignados.</p>')+
     (t2.usuario&&t2.usuario.activo?'<label class="chk"><input id="tmU" type="checkbox" checked><span>Desactivar su usuario: ya no podrá entrar a la app</span></label>':'')+
     '<p class="tec-note">Queda en «Retirados» con su historial. Se puede reactivar.</p>'+
     '<div class="bt"><button class="tec-btn" data-m="cerrar">Cancelar</button><button class="tec-btn pri" data-m="retirarOk">Retirar</button></div>'; }
-  if(M.tipo==='pasarTodo')h='<h2>🔁 Pasar los lotes de '+esc(M.n)+'</h2><p class="tec-note">'+lotesDe(M.n).length+' lotes. Él sigue en la lista, sin lotes.</p><label for="tmA">Pasarlos a</label><select id="tmA"><option value="">Elija el técnico…</option>'+opcTec('',M.n)+'</select>'+
+  if(M.tipo==='pasarTodo')h='<h2>Pasar los lotes de '+esc(M.n)+'</h2><p class="tec-note">'+lotesDe(M.n).length+' lotes. Él sigue en la lista, sin lotes.</p><label for="tmA">Pasarlos a</label><select id="tmA"><option value="">Elija el técnico…</option>'+opcTec('',M.n)+'</select>'+
     '<div class="bt"><button class="tec-btn" data-m="cerrar">Cancelar</button><button class="tec-btn pri" data-m="pasarTodoOk">Pasar</button></div>';
   if(M.tipo==='reactivar'){ var t3=(personas()||[]).filter(function(x){return x.nombre===M.n;})[0]||{};
-    h='<h2>↩ Reactivar a '+esc(M.n)+'</h2>'+(t3.usuario&&!t3.usuario.activo?'<label class="chk"><input id="tmU" type="checkbox" checked><span>Reactivar también su usuario</span></label>':'')+
+    h='<h2>Reactivar a '+esc(M.n)+'</h2>'+(t3.usuario&&!t3.usuario.activo?'<label class="chk"><input id="tmU" type="checkbox" checked><span>Reactivar también su usuario</span></label>':'')+
     '<p class="tec-note">Vuelve a la lista para asignarle lotes.</p><div class="bt"><button class="tec-btn" data-m="cerrar">Cancelar</button><button class="tec-btn pri" data-m="reactivarOk">Reactivar</button></div>'; }
-  if(M.tipo==='usuario')h='<h2>👤 Crear usuario para '+esc(M.n)+'</h2><p class="tec-note">Podrá entrar a la app con el rol Técnico y verá solo sus suertes.</p><div class="bt"><button class="tec-btn" data-m="cerrar">Cancelar</button><button class="tec-btn pri" data-m="usuarioOk">Crear usuario</button></div>';
-  if(M.tipo==='clave')h='<h2>✅ Usuario creado</h2><p>'+esc(M.n)+' ya puede entrar: toca su nombre en la pantalla de entrada y escribe esta clave temporal. La app le pide cambiarla la primera vez.</p><div class="tec-clave">'+esc(M.clave)+'</div><p class="tec-note">Anótela ahora: no se vuelve a mostrar. Si se pierde, se restablece en 👥 Usuarios.</p><div class="bt"><button class="tec-btn pri" data-m="cerrar">Listo</button></div>';
+  if(M.tipo==='usuario')h='<h2>Crear usuario para '+esc(M.n)+'</h2><p class="tec-note">Podrá entrar a la app con el rol Técnico y verá solo sus suertes.</p><div class="bt"><button class="tec-btn" data-m="cerrar">Cancelar</button><button class="tec-btn pri" data-m="usuarioOk">Crear usuario</button></div>';
+  if(M.tipo==='clave')h='<h2>Usuario creado</h2><p>'+esc(M.n)+' ya puede entrar: toca su nombre en la pantalla de entrada y escribe esta clave temporal. La app le pide cambiarla la primera vez.</p><div class="tec-clave">'+esc(M.clave)+'</div><p class="tec-note">Anótela ahora: no se vuelve a mostrar. Si se pierde, se restablece en Usuarios.</p><div class="bt"><button class="tec-btn pri" data-m="cerrar">Listo</button></div>';
   m.innerHTML='<div class="tec-m" data-m="fondo"><div role="dialog" aria-modal="true">'+h+'</div></div>';
   var f=m.querySelector('#tmN'); if(f)setTimeout(function(){ f.focus(); },30);
 }
