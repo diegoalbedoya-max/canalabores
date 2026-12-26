@@ -36,7 +36,7 @@ window.CLAPP={
     var p=NB.pendientes(); if(p){ toast('Hay '+p+(p===1?' cambio':' cambios')+' sin subir a la base de datos. Conéctese a internet y espere a que diga «Guardado» antes de salir.'); NB.sincronizar(); return; }
     /* La sesión es la del menú: «Salir» la cierra allá (con sus propias revisiones) */
     A.yo=null; A.permisos={}; save(); if(window.FOR&&window.FOR.ocultar)window.FOR.ocultar(); location.href="../?salir=1"; },
-  sesionVencida:function(){ A.yo=null; save(); if(window.FOR&&window.FOR.ocultar)window.FOR.ocultar(); abrirLogin(); toast('Su sesión se cerró. Entre de nuevo con su contraseña.'); },
+  sesionVencida:function(){ A.yo=null; save(); if(window.FOR&&window.FOR.ocultar)window.FOR.ocultar(); aLaEntrada('Su sesión se cerró. Entre de nuevo con su contraseña.'); },
   actualizar:function(){ return cargarEstado(); },
   etiqueta:function(){var u=me();return u?u.nombre+' · '+(cargoDe(u)||u.rol)+(A.permisos&&!A.permisos.edita?' · solo consulta':''):'';},
   cambiarClave:function(){ var u=me(); if(!u)return; if(window.FOR&&window.FOR.ocultar)window.FOR.ocultar(); L={paso:'cambiar',u:u.id,err:'',voluntario:true}; login.hidden=false; renderLogin(); }
@@ -152,10 +152,14 @@ login.addEventListener('submit',function(ev){
 });
 function abrirLogin(){ login.hidden=false; if(L.paso!=='cambiar')L={paso:'lista',u:null,err:''}; renderLogin();
   if(!cargandoLista){ cargandoLista=!(A.lista&&A.lista.length); NB.usuariosLogin().then(function(l){ A.lista=l; save(); cargandoLista=false; if(L.paso==='lista')renderLogin(); },function(){ cargandoLista=false; if(L.paso==='lista')renderLogin(); }); } }
+/* Una sola entrada para todas las aplicaciones (él, 26-dic-2026): sin sesión, Formulaciones manda a la entrada del menú en vez de mostrar su propia lista de nombres.
+   No borra nada: lo que esté en cola sigue en el equipo y sube al volver a entrar. */
+function aLaEntrada(msj){ if(msj)toast(msj); setTimeout(function(){ location.replace('../'); },msj?2500:0); }
+function sinPermiso(){ if(window.FOR&&window.FOR.ocultar)window.FOR.ocultar(); aLaEntrada('Su usuario no tiene permiso para ver Formulaciones.'); }
 function entrar(){
-  var u=me(); if(!u){ abrirLogin(); return; }
+  var u=me(); if(!u){ aLaEntrada(); return; }
   if(u.debe_cambiar){ login.hidden=false; L={paso:'cambiar',u:u.id,err:''}; renderLogin(); return; }
-  if(!permiso('ver')){ toast('Su usuario no tiene permiso para ver el Inventario (Formulaciones usa el OSA del Inventario).'); NB.salir(); A.yo=null; save(); abrirLogin(); return; }
+  if(!permiso('ver')){ sinPermiso(); return; }
   if(window.FOR){ window.FOR.open(); }
 }
 /* Al abrir: si ya hay sesión en este equipo, entra directo (también sin internet) y actualiza permisos en segundo plano */
@@ -163,9 +167,9 @@ window.FOR_LOGIN=true;
 window.FOR_MENU=true; /* el menú de inicio (raíz del sitio) lleva a Inventario, APS o Riegos; Salir cierra también la sesión del menú */
 function arrancar(){
   if(A.yo&&(!NB.haySesion()||NB.sesionUid()!==A.uid)){ A.yo=null; save(); } /* la sesión del menú es de otro usuario (o se cerró) */
-  if(me()){ entrar(); cargarEstado().then(function(){ if(!permiso('ver')){ window.CLAPP.salir(); return; } if(window.FOR&&window.FOR.refrescar)window.FOR.refrescar(); },function(e){ if(e&&e.sesionVencida)window.CLAPP.sesionVencida(); }); }
-  else if(NB.haySesion()){ cargarEstado().then(function(){ if(me())entrar(); else abrirLogin(); },function(){ abrirLogin(); }); } /* viene del menú de inicio: sesión ya abierta con la contraseña */
-  else abrirLogin();
+  if(me()){ entrar(); cargarEstado().then(function(){ if(!permiso('ver')){ sinPermiso(); return; } if(window.FOR&&window.FOR.refrescar)window.FOR.refrescar(); },function(e){ if(e&&e.sesionVencida)window.CLAPP.sesionVencida(); }); }
+  else if(NB.haySesion()){ cargarEstado().then(function(){ if(me())entrar(); else aLaEntrada(); },function(e){ aLaEntrada(e&&e.sesionVencida?'Su sesión se cerró. Entre de nuevo con su contraseña.':'No se pudo abrir Formulaciones. Revise la señal e intente de nuevo desde el menú.'); }); } /* viene del menú de inicio: sesión ya abierta con la contraseña */
+  else aLaEntrada();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar); else arrancar();
 })();
