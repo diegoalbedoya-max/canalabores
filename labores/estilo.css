@@ -126,6 +126,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #bandaAreas:empty{display:none}
 #bandaAreas .rd-btn{width:100%;border:0;background:var(--sol);color:#15201A}#bandaAreas .rd-btn small{color:#15201A;font-size:15px}#bandaAreas .rd-btn:hover{background:#F0B946}
 .psum{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 26px;font-size:16px}
+.psum{align-items:center;gap:8px 20px}.pnum{display:flex;align-items:baseline;gap:8px 22px;min-width:402px}
+.plab{display:flex;gap:7px}.plab button{height:48px;padding:0 16px;border:1.5px solid var(--borde);border-radius:12px;background:#fff;color:var(--ink);font:700 16px var(--f-body);cursor:pointer}
+.plab button:hover{border-color:#17324D}.plab button[aria-pressed=true]{background:#17324D;border-color:#17324D;color:#fff}
+.pvs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px 26px}
 .psum b{font:700 30px/1 var(--f-head)}.psum .pv{color:var(--ink-2)}
 .pley{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 18px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c,var(--na));flex:none}
@@ -190,6 +194,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   .pbar .rd-btn[data-res] svg,.pbar .cx-btn svg{display:none}
   .pbar .rd-btn[data-res]:last-child,.pbar .rd-btn[data-res]:has(+[data-rutas]:last-child){grid-column:1/-1}
   .psum{gap:6px 16px}.psum b{font-size:28px}.pley{margin:0}
+  .pnum{min-width:0;flex-wrap:wrap;gap:6px 16px}.plab{order:-1;flex:1 1 100%;display:grid;grid-template-columns:auto auto auto auto;gap:6px}.plab button{padding:0 4px;font:700 clamp(15px,4.6vw,19px) var(--f-head)}
 }
 /* Lista para escoger contratista */
 .cpop{border-radius:14px}.cpop-t{font-size:16px}.cpop button{color:var(--ink);font-size:16px;font-weight:700}
