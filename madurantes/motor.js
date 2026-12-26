@@ -88,10 +88,34 @@ function calcular(E,hoy){
     var fAp=num(val(r,'Fecha Aplica Madurante'));
     if(!o.excluida&&!isNaN(fAp)&&fAp>30000&&(o.fuc==null||fAp>o.fuc)){ o.fMadCalc=o.fMad; o.fAplica=fAp; o.fMad=fAp; o.semAplica=(hoy-fAp)/7; o.atrasada=o.semAplica>10; }
     o.estado=estado(o,hoy);
+    marcas(o,m);
     filas.push(o);
   });
+  divisiones(filas);
   return {cfg:cfg,filas:filas,hoy:hoy,cols:cols};
 }
+/* 26-dic-2026 (él): «¿Se puede aplicar el madurante?». m.apl = {ap:'no'|'parcial', ha, resto:'sem'|'res', nota, cic, anio}.
+   · Vale solo para la cosecha en que se marcó: cic = última cosecha al marcar; si después hay otra cosecha (120 días o más), deja de valer
+     y solo queda como recuerdo (aplAnt). Menos de 120 días = corrección de la fecha en el OSA.
+   · «No, con restricción»: sale de atrasadas y no suma. Si el OSA trae la fecha de aplicación, manda el OSA y se pide confirmar.
+   · «Solo una parte»: haM = lo que se madura; lo demás va aparte como semillero (haSem) o restricción (haRes). La fecha del OSA es la de esa parte. */
+function marcas(o,m){
+  var a=m.apl||null, vig=!!a&&(o.fuc==null||a.cic==null||o.fuc-a.cic<120);
+  o.ap='si'; o.haM=o.area; o.haSem=0; o.haRes=0; o.apl=vig?a:null; o.div=m.div||null;
+  o.aplAnt=a&&!vig&&(a.ap==='no'||a.resto==='res')?a:null;
+  if(!vig||o.excluida)return;
+  if(a.ap==='no'){ if(o.fAplica!=null)o.confirma=true; else { o.ap='no'; o.haM=0; o.haRes=o.area; o.estado='restr'; } return; }
+  var ha=num(a.ha); if(a.ap==='parcial'&&ha>0&&ha<o.area-0.004){ o.ap='parcial'; o.resto=a.resto; o.haM=ha; o[a.resto==='sem'?'haSem':'haRes']=o.area-ha; }
+}
+/* Semillero pendiente por dividir en el OSA: m.div = {ha, area, cic, herm:[lotes con el mismo número al marcar], no}.
+   Si la suerte llega con menos área y aparece otra con letra (216 → 216A), o.divide trae la pregunta. Nunca se decide solo. */
+function divisiones(filas){
+  filas.forEach(function(o){ if(!o.div)return; var n=/^\d+/.exec(nlote(o.lote)), ao=o.areaOsa==null?o.area:o.areaOsa; if(!n||!(ao<num(o.div.area)-0.004))return;
+    var h=o.div.herm||[], l=hermanas(filas,o).filter(function(x){ return h.indexOf(nlote(x.lote))<0; }); if(!l.length)return;
+    var f=ao.toFixed(2)+'|'+l.map(function(x){return nlote(x.lote);}).join(','); if(o.div.no===f)return;
+    o.divide={firma:f,area:ao,l:l}; });
+}
+function hermanas(filas,o){ var n=(/^\d+/.exec(nlote(o.lote))||[''])[0]; return n?filas.filter(function(x){ return x!==o&&x.hda===o.hda&&(/^\d+/.exec(nlote(x.lote))||[''])[0]===n; }):[]; }
 /* Estado de la aplicación respecto a hoy */
 function estado(o,hoy){
   if(o.renovOSA)return 'renov';
@@ -101,8 +125,8 @@ function estado(o,hoy){
   if(d<0)return 'vencido'; if(d<=7)return 'semana'; if(d<=14)return 'urgente'; if(d<=31)return 'proximo'; return 'programado';
 }
 /* Razón por la que falta una dosis */
-function faltaDosis(o,campo){ if(o.excluida)return 'En renovación según el OSA'; if(o.tch==null)return 'Falta el TCH presupuestado'; if(!o.dosis)return 'Variedad sin dosis en la tabla'; if(o.dosis[campo]==null||o.dosis[campo]==='')return 'La tabla no trae este dato (ND)'; return ''; }
+function faltaDosis(o,campo){ if(o.ap==='no')return 'Con restricción: no se aplica'; if(o.excluida)return 'En renovación según el OSA'; if(o.tch==null)return 'Falta el TCH presupuestado'; if(!o.dosis)return 'Variedad sin dosis en la tabla'; if(o.dosis[campo]==null||o.dosis[campo]==='')return 'La tabla no trae este dato (ND)'; return ''; }
 
-window.MOTOR={MES:MES,DOSIS0:DOSIS0,CONFIG0:CONFIG0,config:config,calcular:calcular,estado:estado,faltaDosis:faltaDosis,buscarDosis:buscarDosis,
+window.MOTOR={hermanas:hermanas,MES:MES,DOSIS0:DOSIS0,CONFIG0:CONFIG0,config:config,calcular:calcular,estado:estado,faltaDosis:faltaDosis,buscarDosis:buscarDosis,
   keyOf:keyOf,nlote:nlote,num:num,hoySerial:hoySerial,fechaDe:fechaDe,mesDe:mesDe,anioDe:anioDe,nvar:nvar,RENAME:RENAME};
 })();
