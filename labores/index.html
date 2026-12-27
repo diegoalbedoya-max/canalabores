@@ -1445,10 +1445,15 @@ function estRot(r){ var G=[['1ra',r.R1],['2da',r.R2]].filter(function(g){return 
   if(f.length===2&&!f.some(function(g){return g[1].some(function(x){return x.hecho>0.1;});}))return {c:'falta',t:'Faltan 1ra y 2da'};
   var a=f[0][1].some(function(x){return x.hecho>0.1;}); return {c:'falta',t:(a?'Falta terminar ':'Falta ')+f[0][0],s:f.length===2?'y falta 2da':''}; }
 function celRot(r){ var e=estRot(r); return '<span class="ro-e ro-'+e.c+'">'+(e.c==='term'?ic('check',16,3.4):'')+'<span>'+e.t+(e.s?'<small>'+e.s+'</small>':'')+'</span></span>'; }
+/* «Listas para única / 1ra» (él, 27-dic-2026): botón de Fertilización para programarla. Roturación terminada (o plantilla, que no lleva) y única o 1ra fracción por hacer; las que solo esperan la 2da salen. No mira días ni implemento. */
+function listaF1(r){ var R=r.R1.concat(r.R2); return r.F1.some(function(x){return !hecha(x);})&&(R.length?R.every(hecha):r.tipo==='PLANTILLA'); }
+function btnLst(){ if(V.filter!=='fert')return ''; var a=V.lst, n; V.lst=true; n=filasFiltradas().length; V.lst=a; return '<button class="ls-b" data-lst="1" aria-pressed="'+!!a+'">Listas para única / 1ra · '+n+(a?ic('cerrar',18):'')+'</button>'; }
+document.addEventListener('click',function(ev){ if(!ev.target.closest||!ev.target.closest('[data-lst]'))return; var y=window.scrollY; V.lst=!V.lst; refreshPend(); window.scrollTo(0,y); volverFoco(document.querySelector('[data-lst]')); });
 function filasFiltradas(){
   var est=V.pEst||'porhacer', l=filas(), vi=vista();
   if(vi)l=l.map(function(r){ r.prin=vi.g.reduce(function(a,g){return a.concat(r[g[0]]);},[]); return conEstado(r); }).filter(function(r){return r.prin.length;});
   if(est==='porhacer')l=l.filter(function(r){return r.estado!=='TERMINADO';}); else if(est==='term')l=l.filter(function(r){return r.estado==='TERMINADO';});
+  if(V.lst&&V.filter==='fert')l=l.filter(listaF1);
   if(V.plz)l=l.filter(function(r){return r.pendLabs.some(function(x){return opp(x).k===V.plz;});});
   if(V.pTec)l=l.filter(function(r){return V.pTec==='-'?!r.tec:r.tec===V.pTec;});
   if(V.dDesde)l=l.filter(function(r){return iso(r.corte)>=V.dDesde;});
@@ -1461,12 +1466,12 @@ function filasFiltradas(){
   return l;
 }
 function tablaMeta(l){ var tot=l.reduce(function(s,r){return s+r.area;},0), pend=l.reduce(function(s,r){return s+r.pendLabs.length;},0);
-  var vi=vista(); if(vi)return '<span class="pnum"><span><b>'+l.length+'</b> '+(l.length===1?'suerte':'suertes')+'</span><span><b>'+ha(tot)+'</b> ha</span></span>'+labBtns()+LEYP+'<span class="pvs">'+vi.g.map(function(g){ var n=0,h=0; l.forEach(function(r){ var p=r[g[0]].filter(function(x){return !hecha(x);}); if(p.length){ n++; p.forEach(function(x){h+=x.pend;}); } }); return '<span class="pv"><strong>'+g[1]+':</strong> '+(n?ha(h)+' ha por hacer en '+n+(n===1?' suerte':' suertes'):'nada por hacer')+'</span>'; }).join('')+'</span>';
+  var vi=vista(); if(vi)return '<span class="pnum"><span><b>'+l.length+'</b> '+(l.length===1?'suerte':'suertes')+'</span><span><b>'+ha(tot)+'</b> ha</span></span>'+labBtns()+LEYP+'<span class="pvs">'+vi.g.map(function(g){ var n=0,h=0; l.forEach(function(r){ var p=r[g[0]].filter(function(x){return !hecha(x);}); if(p.length){ n++; p.forEach(function(x){h+=x.pend;}); } }); if(!n&&V.lst&&V.filter==='fert')return ''; return '<span class="pv"><strong>'+g[1]+':</strong> '+(n?ha(h)+' ha por hacer en '+n+(n===1?' suerte':' suertes'):'nada por hacer')+'</span>'; }).join('')+btnLst()+'</span>';
   return '<span class="pnum"><span><b>'+l.length+'</b> '+(l.length===1?'suerte':'suertes')+'</span><span><b>'+ha(tot)+'</b> ha</span><span><b>'+pend+'</b> '+(pend===1?'labor por hacer':'labores por hacer')+'</span></span>'+labBtns()+LEYP; }
 /* La labor se filtra con botones a la vista (él, 25-dic): es lo que más se filtra. El plazo sigue en Filtros (V.plz) y se combinan */
 function labBtns(){ var f=VISTAS[V.filter]?V.filter:'todas'; return '<span class="plab" role="group" aria-label="Ver por labor">'+TB_F.map(function(x){ return '<button data-plab="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'; }).join('')+'</span>'; }
-function ponerFiltro(a){ var p=['ok','warn','bad'].indexOf(a)>=0; V.plz=p?a:''; V.filter=p?'todas':a; }
-document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('[data-plab]'); if(!b)return; var a=b.getAttribute('data-plab'), y=window.scrollY; V.filter=a; document.getElementById('pfil').innerHTML=pfHTML(); refreshPend(); window.scrollTo(0,y); volverFoco(document.querySelector('[data-plab="'+a+'"]')); });
+function ponerFiltro(a){ V.lst=false; var p=['ok','warn','bad'].indexOf(a)>=0; V.plz=p?a:''; V.filter=p?'todas':a; }
+document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('[data-plab]'); if(!b)return; var a=b.getAttribute('data-plab'), y=window.scrollY; V.lst=false; V.filter=a; document.getElementById('pfil').innerHTML=pfHTML(); refreshPend(); window.scrollTo(0,y); volverFoco(document.querySelector('[data-plab="'+a+'"]')); });
 var LEYP='<span class="pley"><span class="o-bad"><i class="dot"></i>Tardío</span><span class="o-warn"><i class="dot"></i>Normal</span><span class="o-ok"><i class="dot"></i>Ideal</span><span class="o-na"><i class="dot"></i>Sin plazo</span></span>';
 var COLS=[['lote','Lote'],['area','Área',1],['corte','Siembra o corte'],['dias','Días',1],['rtipo','Tipo rotur.'],['tipo','Soca o plantilla'],['za','Zona agro.'],[null,'1ra labor'],[null,'2da labor'],[null,'Fertilización'],[null,'Malezas'],['tec','Técnico'],['estado','Estado']];
 /* Si quedó ordenada por «Días desde 1ra» y pasa a otra labor, vuelve a «Días» */

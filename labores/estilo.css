@@ -359,3 +359,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 /* Variedad y Roturación en Pendientes (27-dic-2026) */
 .ro-e{display:inline-flex;align-items:center;gap:3px;color:var(--ink);line-height:1.25}.ro-e small{display:block;font-size:14px;color:var(--ink-2)}.ro-term{color:var(--ok);font-weight:700}.ro-na{color:var(--na)}.ro-falta{color:var(--ink-2);font-weight:700}
 .ptab td.ro-v{min-width:92px}@media (max-width:1560px){.ro-t .cg{flex-wrap:wrap;gap:4px}.ro-t .cg-b{flex-direction:row}}.pc p.ro-p{display:flex;align-items:center;gap:6px;margin-top:4px}
+/* Listas para única / 1ra (27-dic-2026) */
+.pvs{align-items:center}.ls-b{margin-left:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1.5px solid #17324D;border-radius:12px;background:#fff;color:#17324D;font:700 16px/1.1 var(--f-body);cursor:pointer}.ls-b:hover{background:#E3EAF2}.ls-b[aria-pressed=true]{background:#17324D;color:#fff}.ls-b:focus-visible{outline:3px solid #17324D;outline-offset:2px}
+@media (max-width:760px){.ls-b{flex:1 1 100%;margin:4px 0 0;justify-content:center;min-height:48px}}
