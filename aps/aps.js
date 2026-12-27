@@ -765,7 +765,7 @@ function renderBase(){
 
 /* Pestaña Mapa (23-dic-2026): aquí se preparan los datos; el dibujo y los toques están en mapa.js */
 function vMapa(list){ var fu={}, vis={}; list.forEach(function(s){ vis[s.id]=1; }); ST.suertes.forEach(function(s){ if(!vis[s.id])fu[loteKey(s.lote)]=1; });
-  return window.APS_MAPA.html({cierre:!!VISTA, fuera:fu, cvar:coloresVariedad(), cdl:escalaLucro(enProceso(list).map(lucro)), s:list.map(function(s){ var a=num(s.area), hs=haSembradas(s); a=isNaN(a)?0:a;
+  var hy=new Date(), d2=function(n){return ('0'+n).slice(-2);}; return window.APS_MAPA.html({cierre:!!VISTA, fecha:VISTA?'Cierre '+fdmy(VISTA.ref):'Al '+fdmy(fAct()), gen:d2(hy.getDate())+'/'+d2(hy.getMonth()+1)+'/'+hy.getFullYear(), quien:window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', bajar:bajarBlob, fuera:fu, cvar:coloresVariedad(), cdl:escalaLucro(enProceso(list).map(lucro)), s:list.map(function(s){ var a=num(s.area), hs=haSembradas(s); a=isNaN(a)?0:a;
     return {id:s.id,l:s.lote,z:s.zona,s:s.sector,c:s.suerte,a:a,hs:hs,pen:s.labor===SEMBRADA?0:s.labor===SIEMBRA?a-Math.min(asTot(s),a):a,lab:s.labor,lu:lucro(s),fc:typeof s.fc==='number'?fdate(s.fc):'',fs:typeof s.fs==='number'?fdate(s.fs):'',v:claveVar(variedadDe(s)),vm:esVarMano(s)}; })}); }
 function vResumen(list){
   var R=resumen(list), T=R.TOTAL, ep=enProceso(list), col=escalaLucro(ep.map(lucro)), lus=ep.map(lucro).filter(function(x){return x!=null;});

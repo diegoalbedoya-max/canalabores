@@ -193,6 +193,25 @@ var css=`
   .aps-toast{bottom:calc(88px + env(safe-area-inset-bottom,0px));width:max-content}
 }
 @media (max-width:480px){.aps-drawer .aps-plb .aps-g2,.aps-modal .aps-g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* ---------- Mapa (él, 26-dic-2026): mismo estilo de Análisis de suelos ---------- */
+.aps .apsm{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}.aps .apsm .mcu{display:grid;grid-template-columns:minmax(0,1fr)}.aps .apsm .mseg{grid-template-columns:none}.aps .apsm .mfil{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end}.aps .apsm .mfil b{display:block;font-size:15px}
+.aps .apsm .mseg{display:flex;gap:8px;margin-top:5px}.aps .apsm .mseg button{min-height:52px;border-radius:12px;border:1.5px solid var(--borde);background:#fff;color:#15201A;font:700 17px var(--f-body);padding:0 20px;white-space:nowrap}.aps .apsm .mseg button[aria-pressed="true"]{background:#17324D;border-color:#17324D;color:#fff}
+.aps .apsm .mcu{gap:16px 18px;align-items:start}.aps .apsm .mw:not(.full){height:min(80vh,860px);min-height:380px}.aps .apsm #apsmap .ms path{stroke:rgba(21,32,26,.45)}
+.aps .apsm .apsmctl{top:auto;right:12px;bottom:12px;gap:7px}.aps .apsm .apsmctl button{width:48px;height:48px;border:1.5px solid #17324D;background:#fff}.aps .apsm .mw.full .apsmctl{right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));grid-auto-flow:row}
+.aps .apsm .mw .mfiz button{border:1.5px solid #17324D;min-height:48px;background:#fff}
+.aps .apsm .nor{position:absolute;right:10px;top:9px;text-align:center;font:700 14px/1.1 var(--f-body);color:#15201A;pointer-events:none;background:rgba(247,248,244,.85);border-radius:8px;padding:3px 6px}.aps .apsm .nor i{display:block;margin:5px auto 0;width:0;border:6px solid transparent;border-top:0;border-bottom:13px solid #15201A}.aps .apsm .mw.full .nor{right:max(16px,env(safe-area-inset-right,0px));top:max(12px,env(safe-area-inset-top,0px))}
+.aps .apsm .mesc{border-width:0 0 4px;text-align:left;font-weight:400;font-size:14px;padding-bottom:3px;white-space:nowrap}
+.aps .apsm .mcard{right:72px;bottom:12px;max-width:min(340px,calc(100% - 84px));font-size:16px}
+.aps .apsm .mtip{margin:9px 0 0;font-size:15px;color:var(--ink-2)}.aps .apsm .mder{display:grid;gap:16px;min-width:0}.aps .apsm .mder p{margin:0}
+.aps .apsm .mle{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}.aps .apsm .mle h3{margin:0;font:700 27px/1.1 var(--f-head)}.aps .apsm .mle .ms-s{margin:3px 0 10px;font-size:15px;color:var(--ink-2)}
+.aps .apsm .mley{gap:0;font-size:16px}.aps .apsm .mley div{grid-template-columns:24px minmax(0,1fr) auto 44px;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.aps .apsm .mley i{width:24px;height:24px;border-radius:7px;border:0}.aps .apsm .mley small{display:block;font-size:14px;color:var(--ink-2)}.aps .apsm .mley b{font:700 23px/1 var(--f-head);white-space:nowrap}.aps .apsm .mley em{font-size:16px;color:var(--ink);white-space:nowrap}
+.aps .apsm .mimg{width:100%;min-height:52px;border:0;border-radius:12px;background:#E5B04E;color:#15201A;font:700 17px var(--f-body);display:flex;gap:10px;align-items:center;justify-content:center;cursor:pointer}.aps .apsm .mder .mdice{font-weight:700;font-size:16px;color:#17522E}.aps .apsm .mdice:empty{display:none}.aps .apsm .mder .mnota{font-size:15px;color:var(--ink-2)}
+@media (min-width:900px){.aps .apsm .mcu{grid-template-columns:minmax(0,1fr) 360px}}
+@media (max-width:899px){.aps .apsm .mfil{display:grid}.aps .apsm{gap:0}.aps .apsm .mseg{display:grid;grid-template-columns:repeat(3,1fr)}.aps .apsm .mseg button{padding:0 4px;font-size:16px}.aps .apsm .mw:not(.full){height:min(56vh,520px);margin-top:73px;overflow:visible}.aps .apsm .mw:not(.full) #apsmap{border-radius:16px}.aps .apsm .mw:not(.full) .mfiz{left:0;top:-58px}.aps .apsm .mw:not(.full) .apsmctl{right:0;top:-58px;bottom:auto}.aps .apsm .mw .mfiz button{padding:0 11px}.aps .apsm .mw:not(.full) .mcard{right:10px;bottom:10px;max-width:calc(100% - 20px)}.aps .apsm .mle{padding:16px 14px}}
+.aps .apsm .mw.full,.aps .apsm .mw.full svg{border-radius:0}
+@media (max-width:899px){.aps .apsm .mw:not(.full) .mfiz button{font-size:15px;padding:0 9px;gap:6px}.aps .apsm .mw .mcard{left:10px;right:10px;width:auto;max-width:none}.aps .apsm .mw.full .mcard{right:72px}}
+@media (max-width:359px){.aps .apsm .mw:not(.full) .mfiz button svg{display:none}}
+.aps .apsm .mley>div,.aps .apsm .mley>button{grid-template-columns:24px minmax(0,1fr) auto 44px;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:16px;width:100%;color:inherit}.aps .apsm .mley section{padding-bottom:10px}.aps .apsm .mley section p{display:flex;justify-content:space-between;margin-top:3px}.aps .apsm .mley p.mt{border-top:1px solid var(--line);padding:10px 0 6px;color:var(--ink);font-weight:700}.aps .apsm .mley .tot{font-weight:700}.aps .apsm .mley .tot small{font-weight:400}
 @media (prefers-reduced-motion:reduce){.aps *,.aps-drawer *{transition:none!important}}
 `;
 var e=document.createElement('style'); e.id='estilo-aps'; e.textContent=css; document.head.appendChild(e);
