@@ -513,19 +513,27 @@ function puedeCerrar(){ var h=todaySerial(); return puede('cerrar_anio')&&!VISTA
 function ultimoCierreHTML(){ if(!puede('cerrar_anio')||VISTA||!ST.cierres.length)return ''; var c=ST.cierres[ST.cierres.length-1];
   return '<button class="aps-btn lt big" disabled aria-disabled="true">Año '+c.anio+' cerrado</button><p class="aps-note">Cerrado el '+fdate(c.cerrado)+' por '+esc(c.u)+'. El cierre de '+ST.anio+' se habilita en diciembre de '+ST.anio+'. Consulte el cierre en «Años anteriores».</p>'; }
 function cierrePendiente(){ return puede('cerrar_anio')&&!VISTA&&anioDe(todaySerial())>ST.anio; }
-function datosCierre(){ var act=ST.suertes.filter(delAnio), sem=act.filter(function(s){return s.labor===SEMBRADA;}), pro=act.filter(function(s){return s.labor!==SEMBRADA;}), sip=pro.filter(function(s){return s.labor===SIEMBRA;});
-  return {anio:ST.anio, ref:Math.min(todaySerial(),serialDe(ST.anio,12,31)), sem:sem, haSem:r2(sem.reduce(function(t,s){return t+haAnio(s);},0)), pro:pro, sip:sip, haSip:r2(sip.reduce(function(t,s){return t+haSembradas(s);},0))}; }
+/* Siembra con fecha del año siguiente, marcada antes de cerrar (él, 26-dic-2026): cuenta en el año en que se sembró.
+   En la foto queda con la labor que tenía al 31 de diciembre; si apenas se ingresó en el año nuevo, no va en la foto. */
+function delSiguiente(s){ return s.labor===SEMBRADA&&typeof s.fs==='number'&&anioDe(s.fs)>ST.anio; }
+function comoEstaba(s){ var fin=new Date(ST.anio+1,0,1).getTime(), h=(s.hist||[]).filter(function(x){return x.labor!==SEMBRADA;}), a=h.filter(function(x){return new Date(x.t).getTime()<fin;}), u=(a.length?a:h).pop(); if(!u)return null;
+  var y=JSON.parse(JSON.stringify(s)), as=NaN; y.labor=u.labor; y.fs=null; y.as=null; delete y.varMan;
+  if(u.labor===SIEMBRA){ var g=ST.log.filter(function(x){return loteKey(x.lote)===loteKey(s.lote)&&/^Área sembrada/.test(x.campo)&&new Date(x.t).getTime()<fin&&num(x.despues)>0;})[0]; if(g)as=num(g.despues); if(as>0&&as<num(s.area))y.as=r2(as); else y.labor=SURCADA; }
+  return y; }
+function datosCierre(){ var todas=ST.suertes.filter(delAnio), sig=todas.filter(delSiguiente), act=todas.filter(function(s){return !delSiguiente(s);}), sem=act.filter(function(s){return s.labor===SEMBRADA;}), pro=act.filter(function(s){return s.labor!==SEMBRADA;}), sip=pro.filter(function(s){return s.labor===SIEMBRA;});
+  var est=sig.map(comoEstaba), yaAnt=r2(est.reduce(function(n,y){return n+(y&&y.labor===SIEMBRA?haSembradas(y):0);},0));
+  return {sig:sig, yaAnt:yaAnt, nuevas:est.filter(function(y){return !y;}).length, haSig:r2(sig.reduce(function(n,s,i){ var y=est[i]; return n+(y&&y.labor===SIEMBRA?num(s.area)-asTot(y):haAnio(s)); },0)), anio:ST.anio, ref:Math.min(todaySerial(),serialDe(ST.anio,12,31)), sem:sem, haSem:r2(sem.reduce(function(t,s){return t+haAnio(s);},0)), pro:pro, sip:sip, haSip:r2(sip.reduce(function(t,s){return t+haSembradas(s);},0))}; }
 function cerrarAnio(){
   if(!puedeCerrar())return; CERRANDO=true;
   var anio=ST.anio, hoy=todaySerial(), d=datosCierre();
   var c={anio:anio,ref:d.ref,cerrado:hoy,t:new Date().toISOString(),u:usuario(),maestro:ST.maestro.nombre||'',
-    act:JSON.parse(JSON.stringify(ST.act)),suertes:JSON.parse(JSON.stringify(ST.suertes.filter(delAnio))),log:ST.log.slice()};
+    act:JSON.parse(JSON.stringify(ST.act)),suertes:JSON.parse(JSON.stringify(ST.suertes.filter(delAnio).map(function(s){return delSiguiente(s)?comoEstaba(s):s;}).filter(Boolean))),log:ST.log.slice()};
   c.resumen=conCierre(c,function(){return resumen(ST.suertes);});
   var xb=null; try{ xb=conCierre(c,buildXlsx); }catch(e){ console.error(e); SST=null; }
   var ip=conCierre(c,function(){return imgBlob();});
   ST.cierres.push(c);
   /* Las sembradas de este año quedan guardadas y ocultas (Labores las necesita); las ocultas de cierres anteriores ya se pueden retirar */
-  ST.suertes=ST.suertes.filter(delAnio); ST.suertes.forEach(function(s){ if(s.labor===SEMBRADA)s.cie=anio; });
+  ST.suertes=ST.suertes.filter(delAnio); ST.suertes.forEach(function(s){ if(delSiguiente(s)){ var y=c.suertes.filter(function(x){return x.id===s.id;})[0]; if(y&&y.labor===SIEMBRA)s.asAnt=r2(asTot(y)); } else if(s.labor===SEMBRADA)s.cie=anio; });
   ST.suertes.forEach(function(s){ if(s.labor===SIEMBRA)s.asAnt=r2(asTot(s)); });
   ST.anio=anio+1;
   ST.logDesde=new Date().toISOString(); /* el historial del año nuevo arranca aquí (en la base queda todo) */
@@ -541,8 +549,9 @@ function cerrarAnio(){
 function htmlConfirmaCierre(){ var d=datosCierre(), h=todaySerial();
   return '<div class="aps-mc"><h2>Cerrar el año '+d.anio+'</h2><ul class="aps-cl">'+
     '<li>Se guarda una <b>foto congelada</b> del informe al <b>'+fdate(d.ref)+'</b> (días lucro a esa fecha). Se consulta en «Años anteriores»; después solo se le puede sumar una siembra de '+d.anio+' que marque tarde.</li>'+
-    '<li>Salen del informe y quedan en el cierre: <b>'+d.sem.length+' sembradas · '+nf(d.haSem,2)+' ha</b>. El área sembrada de '+(d.anio+1)+' arranca en 0.</li>'+
+    '<li>Salen del informe y quedan en el cierre: <b>'+d.sem.length+' sembradas · '+nf(d.haSem,2)+' ha</b>. El área sembrada de '+(d.anio+1)+' arranca en '+(d.sig.length?nf(d.haSig,2)+' ha':'0')+'.</li>'+
     '<li>Pasan a '+(d.anio+1)+' tal como están: <b>'+d.pro.length+' suertes en proceso</b> (labor, fecha de corte y días lucro).</li>'+
+    (d.sig.length?'<li><b>'+pl(d.sig.length,'siembra','siembras')+' de '+(d.anio+1)+' · '+nf(d.haSig,2)+' ha</b> (lote '+esc(d.sig.map(function(s){return s.lote;}).join(', '))+') '+(d.sig.length===1?'cuenta':'cuentan')+' en '+(d.anio+1)+'. En la foto de '+d.anio+(d.sig.length===1?' queda':' quedan')+' con la labor que '+(d.sig.length===1?'tenía':'tenían')+' al 31 de diciembre'+(d.nuevas?', salvo '+pl(d.nuevas,'ingresada','ingresadas')+' en '+(d.anio+1):'')+'.'+(d.yaAnt>0?' Las <b>'+nf(d.yaAnt,2)+' ha</b> que ya tenían sembradas cuentan para '+d.anio+'.':'')+'</li>':'')+
     (d.sip.length?'<li>'+d.sip.length+' en «Siembra en proceso»: las <b>'+nf(d.haSip,2)+' ha</b> ya sembradas cuentan para '+d.anio+'; en '+(d.anio+1)+' solo suma lo que se siembre después.</li>':'')+
     '<li>Se descargan el <b>Excel</b> y la <b>imagen</b> del cierre, para guardarlos fuera de la app.</li></ul>'+
     (anioDe(h)===d.anio?'<p class="aps-warn">Todavía es '+d.anio+': si cierra hoy, lo que se siembre de aquí al 31 de diciembre contará para '+(d.anio+1)+'.</p>':'')+
