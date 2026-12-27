@@ -1,7 +1,7 @@
-/* Inventario · dibujo de los informes que se comparten: Suertes y Cosechas preliminares, imagen y PDF (26-dic-2026).
-   Propuesta aprobada: propuestas-informes/inventario.py
-   INVINF.suertes(o) e INVINF.cosechas(o) → [canvas], hojas carta horizontal de 2200×1700. Aquí solo se dibuja:
-   los textos y las cifras llegan listos de infSuertes() y infCosechas() en inventario.js.
+/* Inventario · dibujo de los informes que se comparten: Suertes, Semilleros, Cosechas preliminares y Resumen, imagen y PDF (26-dic-2026).
+   Propuestas aprobadas: propuestas-informes/inventario.py e inventario2.py
+   INVINF.suertes(o) (también Semilleros, con o.sem), INVINF.cosechas(o) e INVINF.resumen(o) → [canvas], hojas carta horizontal de 2200×1700. Aquí solo se dibuja:
+   los textos y las cifras llegan listos de infSuertes(), infCosechas() e infResumen() en inventario.js.
    Las tablas conservan las columnas y el orden de siempre. Las ayudas salieron de madurantes-app/informe.js; es copia propia: se cambia aquí. */
 window.INVINF=(function(){
   var W=1400, H=1082, K=2200/1400, M=28, AN=W-2*M, LIM=1016, FB='"Atkinson Hyperlegible","Segoe UI",Roboto,Arial,sans-serif', FH='"Barlow Semi Condensed","Arial Narrow",sans-serif';
@@ -33,6 +33,7 @@ window.INVINF=(function(){
     function prueba(n,dos){ var pd=n>=15?5:3.5, C=cols.map(function(c,j){ var w=0;
         filas.forEach(function(r){ var v=r.v[j], z; if(v===''||v==null)return;
           if(c.k==='lote')z=mt(v,fh(n*1.34)); else if(c.k==='planta')z=mt(v,bo(n-1.3))+20; else if(c.k==='edad')z=mt(v,bo(n))+22; else if(c.k==='var'&&dos){ var d=dobles(v); z=d.length>1?Math.max(mt(d[0],fb(n-2.5)),mt(d[1],fb(n-2.5))):mt(v,fb(n)); } else z=mt(v,c.k==='neg'||c.k==='dif'?bo(n):fb(n));
+          if(c.k==='var'&&r.mz)z+=MZ;
           w=Math.max(w,z); });
         if(tot&&tot[j])w=Math.max(w,mt(tot[j],bo(n))); titulo(c.t).forEach(function(l){ w=Math.max(w,mt(l,bo(n-1.2))); });
         return {c:c,pi:j?(c.a==='l'&&cols[j-1].a==='r'?pd+7:pd):14,pd:j===cols.length-1?8:pd,w0:w}; });
@@ -40,11 +41,13 @@ window.INVINF=(function(){
     var T, n; for(n=n0;n>=14&&!T;n-=0.4){ T=prueba(n); if(T.s>AN)T=null; } for(n=n0;n>=9&&!T;n-=0.4){ T=prueba(n,1); if(T.s>AN)T=null; } if(!T)T=prueba(9,1);
     T.h=T.dos&&filas.some(function(r){return cols.some(function(c,j){return c.k==='var'&&dobles(r.v[j]).length>1;});})?Math.max(alto,34):alto;
     var e=(AN-T.s)/T.C.length, q=M; T.C.forEach(function(c){ if(e<0)c.w*=AN/T.s; else c.w+=e; c.x=q; q+=c.w; }); return T; }
+  var MZ=66; /* ancho de la etiqueta «mezcla» con su espacio */
   function lado(c){ var a=c.c.a; return a==='r'?[c.x+c.w-c.pd,'right']:a==='c'?[c.x+c.w/2,'center']:[c.x+c.pi,'left']; }
   function cabTabla(x,y,T){ caja(x,M,y,AN,44,[12,0],AZ); T.C.forEach(function(c){ var q=lado(c), l=titulo(c.c.t); l.forEach(function(t,i){ tx(x,t,q[0],y+(l.length>1?19+i*16:27),cabe(t,c.w-c.pi-c.pd+3,T.n-1.2,bo),'#fff',q[1]); }); }); }
   function signo(d){ return d<0?RO:d>0?VT:TI; }
   function filaTabla(x,y,T,r){ var h=T.h, n=T.n, b=y+h/2+n*0.35; if(r.cs){ x.fillStyle=CS; x.fillRect(M,y,AN,h); } linea(x,y+h-1.5);
     T.C.forEach(function(c,j){ var v=r.v[j], k=c.c.k, q=lado(c), w=c.w-c.pi-c.pd+1, co=r.ed&&r.ed[j]?'#8A5A00':TI, d; if(v===''||v==null)return;
+      if(k==='var'&&r.mz){ d=T.dos?dobles(v):[v]; w-=MZ; var lm=d.length>1?Math.max(mt(d[0],cabe(d[0],w,n-2.5,fb)),mt(d[1],cabe(d[1],w,n-2.5,fb))):mt(v,cabe(v,w,n,fb)); caja(x,q[0]+lm+8,y+h/2-10.5,MZ-8,21,9,'#F6E8C9'); tx(x,'mezcla',q[0]+lm+8+(MZ-8)/2,y+h/2+4.5,bo(14),'#6B4700','center'); }
       if(k==='lote')tx(x,v,q[0],y+h/2+n*0.47,cabe(v,w,n*1.34,fh),co);
       else if(k==='planta'){ d=PL[r.pl]||PL.o; var f=cabe(v,w-18,n-1.3,bo), a=mt(v,f)+20; caja(x,q[0],y+h/2-12.5,a,24,12,d[0]); tx(x,v,q[0]+a/2,b-0.5,f,d[1],'center'); }
       else if(k==='edad'){ a=Math.min(62,c.w-4); caja(x,q[0]-a/2,y+h/2-12.5,a,24,7,r.cs?'#fff':r.ren?'#EEF1EC':VC); tx(x,v,q[0],b,cabe(v,a-6,n,bo),r.ren?GR:VE,'center'); }
@@ -62,19 +65,40 @@ window.INVINF=(function(){
   /* encabezado grande: título, renglón en negrita + gris, y empresa */
   function cabeza(S,ico,h1,neg,gris,emp){ S.put(144,function(x){ fondo(x,144,8); canas(x,1056,138); caja(x,M,26,84,84,20,'#17603A'); caja(x,M+3,29,78,78,17,VM); x.save(); x.translate(M+17,43); x.scale(50/24,50/24); x.strokeStyle='#17603A'; x.lineWidth=1.8; x.lineCap=x.lineJoin='round'; ico.forEach(function(d){ x.stroke(new Path2D(d)); }); x.restore();
       tx(x,'Inventario de suertes',132,28,bo(23),'#17603A'); tx(x,h1,132,73,cabe(h1,900,42,fh),TI); var n=20; while(n>11&&mt(neg,bo(n))+mt(gris,fb(n))>905)n-=0.5; tx(x,neg,132,100,bo(n),TI); tx(x,gris,132+mt(neg,bo(n)),100,fb(n),GR); tx(x,emp,132,123,cabe(emp,905,20,fb),GR); }); }
-  function cuadros(S,L,alto){ S.put(alto+12,function(x,y){ y+=12; var w=(AN-12*(L.length-1))/L.length; L.forEach(function(c,i){ var q=M+i*(w+12), a=mt(c[0],fh(38)), b=c[1]?mt(' '+c[1],fh(24)):0, z=q+(w-a-b)/2, co=c[4]===undefined?VE:signo(c[4]);
-      caja(x,q,y,w,alto,16,VC); tx(x,c[0],z,y+38,fh(38),co); if(c[1])tx(x,' '+c[1],z+a,y+38,fh(24),co); tx(x,c[2],q+w/2,y+61,fb(18),TI,'center'); if(c[3])tx(x,c[3],q+w/2,y+79,cabe(c[3],w-14,14.5,fb),GR,'center'); }); }); }
+  function cuadros(S,L,alto){ S.put(alto+12,function(x,y){ y+=12; var w=(AN-12*(L.length-1))/L.length; L.forEach(function(c,i){ var q=M+i*(w+12), f=cabe(c[0],w-20-(c[1]?mt(' '+c[1],fh(24)):0),38,fh,14), a=mt(c[0],f), b=c[1]?mt(' '+c[1],fh(24)):0, z=q+(w-a-b)/2, co=c[4]===undefined?VE:signo(c[4]);
+      caja(x,q,y,w,alto,16,VC); tx(x,c[0],z,y+38,f,co); if(c[1])tx(x,' '+c[1],z+a,y+38,fh(24),co); tx(x,c[2],q+w/2,y+61,fb(18),TI,'center'); if(c[3])tx(x,c[3],q+w/2,y+79,cabe(c[3],w-14,14.5,fb),GR,'center'); }); }); }
   function rotulo(S,t,s){ S.put(48,function(x,y){ tx(x,t,M,y+37,fh(27),TI); tx(x,s,M+mt(t,fh(27))+14,y+37,fb(18),GR); }); }
-  var IC1=['M7 4h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z','M9 4V2.8h6V4M8.5 10l1.2 1.2L12 9M8.5 15.5l1.2 1.2 2.3-2.2M14 10.5h2M14 16h2'], IC2=['M4 18h16M4 14h16M4 10h16M7 10v4M13 14v4M16 10v4M9 6h11M4 6h1'];
+  var IC1=['M7 4h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z','M9 4V2.8h6V4M8.5 10l1.2 1.2L12 9M8.5 15.5l1.2 1.2 2.3-2.2M14 10.5h2M14 16h2'], IC2=['M4 18h16M4 14h16M4 10h16M7 10v4M13 14v4M16 10v4M9 6h11M4 6h1'], IC3=['M4 4v16h16M8 16v-5M12 16V7M16 16v-7'];
 
-  function suertes(o){ var S=hojas(o,'Inventario de suertes · '+o.zona+(o.filtros?' · '+o.filtros:''),'OSA '+o.osa), T=columnas(o.cols,o.filas,15.6,30.5), F=o.filas;
-    var f=o.filtros, sub='OSA '+o.osa+(o.orden?' · '+o.orden:''); cabeza(S,IC1,o.zona,f||'',f?'':sub,f?sub+' · Producciones Agrícolas CAVI':'Producciones Agrícolas CAVI');
+  function suertes(o){ var S=hojas(o,o.sem?'Semilleros disponibles · '+o.sem:'Inventario de suertes · '+o.zona+(o.filtros?' · '+o.filtros:''),'OSA '+o.osa), T=columnas(o.cols,o.filas,o.sem?18:15.6,30.5), F=o.filas;
+    var f=o.filtros, sub='OSA '+o.osa+(o.orden?' · '+o.orden:''); if(o.sem)cabeza(S,IC1,'Semilleros disponibles',o.sem,' · '+f+' · OSA '+o.osa,'Producciones Agrícolas CAVI'); else cabeza(S,IC1,o.zona,f||'',f?'':sub,f?sub+' · Producciones Agrícolas CAVI':'Producciones Agrícolas CAVI');
     cuadros(S,o.cuadros,72); S.put(14,function(){});
     function cab(){ S.put(44,function(x,y){ cabTabla(x,y,T); }); } cab();
     if(!F.length)S.put(60,function(x,y){ tx(x,'No hay suertes con esos filtros.',M+14,y+36,fb(20),GR); });
     F.forEach(function(r,i){ if(!S.cabe(T.h+(i===F.length-1?46:0))){ S.nueva(); cab(); } S.put(T.h,function(x,y){ filaTabla(x,y,T,r); }); });
     if(F.length)S.put(46,function(x,y){ x.fillStyle=AC; x.fillRect(M,y,AN,44); var q=M+16; [[o.total[0],bo(20)],[o.total[1],bo(20)]].forEach(function(t){ tx(x,t[0],q,y+29,t[1],TI); q+=mt(t[0],t[1])+28; }); tx(x,o.total[2],q,y+29,cabe(o.total[2],W-M-16-q,20,fb),TI); });
     return S.fin(); }
+
+  /* ---- Resumen y gráficos. o.sec: {t,neg,fin,hasta,nota,filas:[{n,c,p,a,v,top,ren}]} con v = proporción de la barra más larga (0 a 1) */
+  function renglones(neg,fin,w,n){ var L=[[]], a=0, es=mt(' ',fb(n)); function pon(t,f){ t.split(' ').forEach(function(p){ var m=mt(p,f); if(a&&a+m>w){ L.push([]); a=0; } L[L.length-1].push([p,f,a]); a+=m+es; }); } if(neg)pon(neg,bo(n)); if(fin)pon(fin,fb(n)); return neg||fin?L:[]; }
+  function raya50(x,x1,x2,y){ x.save(); x.strokeStyle=AZ; x.lineWidth=2; x.setLineDash([6,4]); x.beginPath(); x.moveTo(x1,y); x.lineTo(x2,y); x.stroke(); x.restore(); }
+  function trama(x,a,b,w,h){ x.save(); rr(x,a,b,w,h,Math.min(4,w/2)); x.clip(); x.fillStyle='#EEF1EC'; x.fillRect(a,b,w,h); x.strokeStyle='#6F7B72'; x.lineWidth=2; for(var s=-h;s<w+h;s+=7){ x.beginPath(); x.moveTo(a+s,b+h); x.lineTo(a+s+h,b); x.stroke(); } x.restore(); }
+  function barra(x,e,q,y,w,h,g){ var b=y+h/2+6, xs=q+g[0]+12+g[1], bx=xs+12, xh=q+w, xp=xh-g[3]-10, bw=xp-g[2]-12-bx, al=Math.min(19,h*0.56), an=Math.max(e.a0>0?2:0,e.v*bw), f=g[4], co=e.top?AZ:TI;
+    x.fillStyle='#E6EBE3'; x.fillRect(q,y+h-1.5,w,1.5); tx(x,e.n,q,b,cabe(e.n,g[0]+6,f,bo),co); tx(x,e.c,xs,b,cabe(e.c,g[1],f,fb),GR,'right');
+    caja(x,bx,y+(h-al)/2,bw,al,4,'#EEF1EC'); if(an>0){ if(e.ren)trama(x,bx,y+(h-al)/2,an,al); else caja(x,bx,y+(h-al)/2,an,al,Math.min(4,an/2),e.top?AZ:'#B7C0BA'); }
+    tx(x,e.p,xp,b,cabe(e.p,g[2],f,bo),TI,'right'); tx(x,e.a,xh,b,cabe(e.a,g[3],f,fb),GR,'right'); }
+  function tramo(S,G,RM,RX){ var dos=G.length>1, w=dos?(AN-36)/2:AN, g=dos?[100,86,66,84,18]:[225,92,74,92,17], CT=24;
+    var tx0=G.map(function(s){return renglones(s.neg,s.fin,w,18);}), nl=Math.max.apply(null,tx0.map(function(l){return l.length;})), cab=44+nl*23+8, i=0, N=Math.max.apply(null,G.map(function(s){return s.filas.length;})), seg=0;
+    while(i<N||!seg){ var hc=seg?52:cab, li=LIM-S.Y-hc-34, q=N-i, RH=Math.min(RX,(li-CT)/Math.max(q,1));
+      if(RH<RM){ RH=RM; q=Math.floor((li-CT)/RM); if(q<Math.min(6,N-i)){ if(S.Y>80){ S.nueva(); continue; } q=Math.max(1,q); } }
+      (function(i,q,RH,hc,seg){ var alto=hc+q*RH+CT+34; S.put(alto,function(x,y){ var fin=y;
+        G.forEach(function(s,k){ var a=M+k*(w+36), yy=y+hc; if(seg&&i>=s.filas.length)return; tx(x,s.t+(seg?' (continuación)':''),a,y+36,fh(27),TI); if(!seg)tx0[k].forEach(function(l,j){ l.forEach(function(p){ tx(x,p[0],a+p[2],y+60+j*23,p[1],TI); }); });
+          s.filas.slice(i,i+q).forEach(function(e,j){ var r=s.filas[i+j-1]; if(r&&r.top&&!e.top&&!e.ren){ var t='Hasta aquí, el '+s.hasta+' del área'; raya50(x,a,a+w-mt(t,bo(15))-10,yy+CT/2-1); tx(x,t,a+w,yy+CT/2+4,bo(15),AZ,'right'); yy+=CT; } barra(x,e,a,yy,w,RH,g); yy+=RH; }); fin=Math.max(fin,yy); });
+        /* leyenda: solo lo que aparece */
+        var T=[].concat.apply([],G.map(function(s){return s.filas;})), nt=G.map(function(s){return s.nota;}).filter(Boolean)[0], z=M; [[T.some(function(e){return e.top;}),AZ,'Forman el 50 % del área'],[T.some(function(e){return !e.top&&!e.ren;}),'#B7C0BA','Resto'],[T.some(function(e){return e.ren;}),'','Renovación'+(nt?' ('+nt+')':'')]].forEach(function(l){ if(!l[0])return; if(l[1])caja(x,z,fin+13,16,16,4,l[1]); else trama(x,z,fin+13,16,16); tx(x,l[2],z+24,fin+27,fb(16),TI); z+=50+mt(l[2],fb(16)); }); }); })(i,q,RH,hc,seg);
+      i+=q; seg++; if(i<N)S.nueva(); } }
+  function resumen(o){ var S=hojas(o,'Resumen del inventario',o.filtro+' · OSA '+o.osa); cabeza(S,IC3,'Resumen del inventario',o.filtro,' · OSA '+o.osa,'Producciones Agrícolas CAVI'); cuadros(S,o.cuadros,90);
+    tramo(S,[o.sec[0]],24.5,37); var n=Math.max(o.sec[1].filas.length,o.sec[2].filas.length); if(!S.cabe(44+46+8+24+34+n*30))S.nueva(); tramo(S,[o.sec[1],o.sec[2]],24.5,37); return S.fin(); }
 
   function cosechas(o){ var S=hojas(o,'Cosechas preliminares',o.filtro+' · OSA '+o.osa), T=columnas(o.cols,o.filas,16.5,38,o.total), F=o.filas;
     cabeza(S,IC2,'Cosechas preliminares',o.filtro,' · OSA '+o.osa+' · cosechas digitadas que el OSA aún no trae','Producciones Agrícolas CAVI');
@@ -116,5 +140,5 @@ window.INVINF=(function(){
   /* letras cargadas antes de dibujar (sin señal, a los 4 s sigue con las del equipo) */
   var ok=false, fu=document.fonts&&document.fonts.load?Promise.race([Promise.all(['700 30px "Barlow Semi Condensed"','20px "Atkinson Hyperlegible"','700 20px "Atkinson Hyperlegible"'].map(function(f){return document.fonts.load(f);})).catch(function(){}),new Promise(function(r){setTimeout(r,4000);})]):Promise.resolve();
   fu.then(function(){ ok=true; });
-  return {suertes:suertes,cosechas:cosechas,fuentes:function(){return fu;}};
+  return {suertes:suertes,cosechas:cosechas,resumen:resumen,fuentes:function(){return fu;}};
 })();
