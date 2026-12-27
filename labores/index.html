@@ -1460,7 +1460,10 @@ function listaF1(r){ var R=r.R1.concat(r.R2); return r.F1.some(function(x){retur
 function listaF2(r){ return r.F2.some(function(x){return !hecha(x);})&&r.F1.every(hecha); }
 /* «Listas para aplicar» (Malezas): la misma regla de «Disponible hoy»; el preemergente de plantilla no espera la fertilización */
 function listaM(r){ var p=r.M.filter(function(x){return !hecha(x);}); return p.length>0&&disponible(r,'M',Math.min.apply(null,p.map(function(x){return x.num||1;}))); }
-var LSTS={fert:[['1','Listas para única / 1ra',listaF1],['2','Listas para 2da',listaF2]],mal:[['m','Listas para aplicar',listaM]]};
+/* Roturación (él, 27-dic-2026): 1ra por hacer (única o doble); 2da solo con la 1ra terminada */
+function listaR1(r){ return r.R1.some(function(x){return !hecha(x);}); }
+function listaR2(r){ return r.R2.some(function(x){return !hecha(x);})&&disponible(r,'R2'); }
+var LSTS={rot:[['r1','Listas para 1ra',listaR1],['r2','Listas para 2da',listaR2]],fert:[['1','Listas para única / 1ra',listaF1],['2','Listas para 2da',listaF2]],mal:[['m','Listas para aplicar',listaM]]};
 function lstDe(){ return (LSTS[V.filter]||[]).filter(function(b){return b[0]===V.lst;})[0]; }
 function btnLst(){ var bs=LSTS[V.filter]; if(!bs)return ''; var a=V.lst; return '<span class="ls-g" role="group" aria-label="Ver solo las que están listas">'+bs.map(function(b){ V.lst=b[0]; var n=filasFiltradas().length; V.lst=a; return '<button class="ls-b" data-lst="'+b[0]+'" aria-pressed="'+(a===b[0])+'">'+b[1]+' · '+n+(a===b[0]?ic('cerrar',18):'')+'</button>'; }).join('')+'</span>'; }
 document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('[data-lst]'); if(!b)return; var v=b.getAttribute('data-lst'), y=window.scrollY; V.lst=V.lst===v?'':v; refreshPend(); window.scrollTo(0,y); volverFoco(document.querySelector('[data-lst="'+v+'"]')); });
@@ -1481,7 +1484,7 @@ function filasFiltradas(){
   return l;
 }
 function tablaMeta(l){ var tot=l.reduce(function(s,r){return s+r.area;},0), pend=l.reduce(function(s,r){return s+r.pendLabs.length;},0);
-  var vi=vista(); if(vi)return '<span class="pnum"><span><b>'+l.length+'</b> '+(l.length===1?'suerte':'suertes')+'</span><span><b>'+ha(tot)+'</b> ha</span></span>'+labBtns()+LEYP+'<span class="pvs">'+vi.g.map(function(g){ var n=0,h=0; l.forEach(function(r){ if(V.lst==='m'&&g[0]!==malG(r))return; /* solo la que ya se puede aplicar */ var p=r[g[0]].filter(function(x){return !hecha(x);}); if(p.length){ n++; p.forEach(function(x){h+=x.pend;}); } }); if(!n&&lstDe())return ''; return '<span class="pv"><strong>'+g[1]+':</strong> '+(n?ha(h)+' ha por hacer en '+n+(n===1?' suerte':' suertes'):'nada por hacer')+'</span>'; }).join('')+btnLst()+'</span>';
+  var vi=vista(); if(vi)return '<span class="pnum"><span><b>'+l.length+'</b> '+(l.length===1?'suerte':'suertes')+'</span><span><b>'+ha(tot)+'</b> ha</span></span>'+labBtns()+LEYP+'<span class="pvs">'+vi.g.map(function(g){ var n=0,h=0; l.forEach(function(r){ if((V.lst==='m'&&g[0]!==malG(r))||(V.lst==='r1'&&g[0]==='R2'))return; /* solo la que ya se puede hacer */ var p=r[g[0]].filter(function(x){return !hecha(x);}); if(p.length){ n++; p.forEach(function(x){h+=x.pend;}); } }); if(!n&&lstDe())return ''; return '<span class="pv"><strong>'+g[1]+':</strong> '+(n?ha(h)+' ha por hacer en '+n+(n===1?' suerte':' suertes'):'nada por hacer')+'</span>'; }).join('')+btnLst()+'</span>';
   return '<span class="pnum"><span><b>'+l.length+'</b> '+(l.length===1?'suerte':'suertes')+'</span><span><b>'+ha(tot)+'</b> ha</span><span><b>'+pend+'</b> '+(pend===1?'labor por hacer':'labores por hacer')+'</span></span>'+labBtns()+LEYP; }
 /* La labor se filtra con botones a la vista (él, 25-dic): es lo que más se filtra. El plazo sigue en Filtros (V.plz) y se combinan */
 function labBtns(){ var f=VISTAS[V.filter]?V.filter:'todas'; return '<span class="plab" role="group" aria-label="Ver por labor">'+TB_F.map(function(x){ return '<button data-plab="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'; }).join('')+'</span>'; }
