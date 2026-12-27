@@ -1224,7 +1224,7 @@ var PLUVIOS = ['Media Luna','La Teja','La Floresta','Lucerna Ste 611','Lucerna S
 /* ---------------- Estado ----------------
    Los datos viven en la base (tabla labores_datos, un documento por clave) y una copia en el equipo (nube.js).
    Mientras la base no tenga datos, se usan los de partida de los libros 2026. Solo el Jefe de zona Norte modifica. */
-var NB=window.NUBE, DOCS=['items','eventos','rules','lluvia','meta','listas'];
+var NB=window.NUBE, DOCS=['items','eventos','rules','lluvia','meta','listas','cierres'];
 function clon(x){return JSON.parse(JSON.stringify(x));}
 /* Versión 2 de las labores (20-dic-2026): roturación y abono salen de los libros 2026 (bases ROT y FERT, una labor por suerte,
    con lo ya hecho y lo pendiente); malezas y preparación siguen de la lista de partida. */
@@ -1243,8 +1243,8 @@ function construirItems(){
   ITEMS0.forEach(function(x){ if(x.labor==='mal'||x.labor==='prep')out.push(Object.assign(clon(x),{hecho:0,ciclo:x.ste+'|'+x.corte})); });
   return out;
 }
-function fresh(){return {items:construirItems(), rules:clon(RULES0), lluvia:{}, eventos:[], meta:{itemsVer:ITEMS_VER}, listas:{contratistas:clon(EMPRESAS)}};}
-var S={items:[],rules:clon(RULES0),lluvia:{},eventos:[],meta:{},listas:{contratistas:[]}};
+function fresh(){return {items:construirItems(), rules:clon(RULES0), lluvia:{}, eventos:[], meta:{itemsVer:ITEMS_VER}, listas:{contratistas:clon(EMPRESAS)}, cierres:{}};}
+var S={items:[],rules:clon(RULES0),lluvia:{},eventos:[],meta:{},listas:{contratistas:[]},cierres:{}};
 /* Pasa la base de la versión 1 (36 labores de muestra) a la versión 2, sin perder malezas/preparación ni lo registrado */
 function migrarItems(){
   var nuevos=construirItems(), viejos={}; (S.items||[]).forEach(function(x){ viejos[x.id]=x; });
@@ -1875,27 +1875,27 @@ function tbDias(d){ return d==null?'sin plazo':d<0?(-d)+(d===-1?' día tarde':' 
 function tbLis(k,l,cls,tit,sub){ var n=l.length, v=TB.m[k]?l:l.slice(0,3);
   return '<section class="tb-c '+cls+'"><h2>'+tit+'</h2><p class="tb-s">'+(TB.f==='mal'?'Con los plazos propuestos, por confirmar. ':'')+sub+'</p>'+v.map(function(x){ return '<button class="tb-li" data-tbk="'+esc(x.s.k)+'"><b>'+esc(x.s.l)+'</b><span>'+x.n+'<small>'+ha(x.h)+' ha'+(TB.q?'':' · '+esc(x.s.t))+'</small></span><i class="t-'+x.o+'">'+tbDias(x.d)+'</i></button>'; }).join('')+
     (n>3?'<button class="tb-ln" data-tbm="'+k+'" aria-expanded="'+!!TB.m[k]+'">'+(TB.m[k]?'Ver menos':'Ver las '+n)+'</button>':'')+'</section>'; }
-function tbHecho(tab){ var a=D.ano, l; D.ano=null; l=dashRecs(tab).filter(function(x){return x.real>0&&(!TB.q||(tecDe(x.lt)||'Sin técnico')===TB.q);}); D.ano=a; var o={IDEAL:0,NORMAL:0,TARDIO:0,t:0,sf:0}; l.forEach(function(x){ o.t+=x.real; if(!x.f)o.sf+=x.real; if(o[x.op]!=null)o[x.op]+=x.real; }); return o; }
+function tbHecho(tab){ var o={IDEAL:0,NORMAL:0,TARDIO:0,t:0,sf:0,p:0}; dashRecs(tab).forEach(function(x){ if(TB.q&&(x.tec||'Sin técnico')!==TB.q)return; o.p+=x.pend; if(!(x.real>0))return; o.t+=x.real; if(!x.f)o.sf+=x.real; if(o[x.op]!=null)o[x.op]+=x.real; }); return o; }
 function tbPct(v){ var t=v.reduce(function(a,b){return a+b;},0), w=v.map(function(x){return x/t*100;}), f=w.map(Math.floor), r=100-f.reduce(function(a,b){return a+b;},0); w.map(function(x,i){return [x-f[i],i];}).sort(function(a,b){return b[0]-a[0];}).slice(0,r).forEach(function(x){f[x[1]]++;}); return f; }
 function scrTablero(){
-  var L=tbFilas(), T=tbTecs(L); if(TB.q&&T.indexOf(TB.q)<0)TB.q='';
+  var ano=dashAno(), pas=ano<yOf(HOY), cer=cieDe(ano), L=cer?[]:tbFilas(), T=tbTecs(L), HT={}; if(cer)CIE_L.forEach(function(l){ if(TB.f==='todas'||l[0].indexOf(TB.f)===0)recsCierre(cer,l[0]).forEach(function(x){ var q=x.tec||'Sin técnico'; HT[q]=(HT[q]||0)+x.real; HT['']=(HT['']||0)+x.real; }); }); if(cer)T=Object.keys(HT).filter(Boolean).sort(function(a,b){return (a==='Sin técnico')-(b==='Sin técnico')||HT[b]-HT[a];}); if(TB.q&&T.indexOf(TB.q)<0)TB.q='';
   var S1=tbSel(L,TB.f,TB.q), P=[].concat.apply([],S1.map(function(s){return s.p;})), nP=P.length, f=TB.f;
-  var tar=tbUrg(S1,function(x){return x.o==='bad';}), ven=tbUrg(S1,function(x){return x.d!=null&&x.d>=0&&x.d<=7;}), hoyT=sdate(HOY).getUTCDate()+' de '+MESES[sdate(HOY).getUTCMonth()], ano; var a0=D.ano; D.ano=null; ano=dashAno(); D.ano=a0;
+  var tar=tbUrg(S1,function(x){return x.o==='bad';}), ven=tbUrg(S1,function(x){return x.d!=null&&x.d>=0&&x.d<=7;}), hoyT=sdate(HOY).getUTCDate()+' de '+MESES[sdate(HOY).getUTCMonth()];
   var col=['bad','warn','ok','na'].map(function(o){ return {o:o,l:S1.filter(function(s){return s.o===o;})}; }).filter(function(c){return c.l.length;}); if(!col.some(function(c){return c.o===TB.c;}))TB.c='';
-  var h='<div class="tb-f" role="group" aria-label="Ver por labor">'+TB_F.map(function(x){ return '<button data-tbf="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>'+
-    '<div class="tb-t" role="group" aria-label="Ver por técnico">'+[''].concat(T).map(function(q){ var d=tbSel(L,f,q), b=d.filter(function(s){return s.o==='bad';}).length; return '<button data-tbq="'+esc(q)+'" aria-pressed="'+(TB.q===q)+'"><b>'+esc(q||'Todos')+'</b><span>'+nSte(d.length)+'</span> <span'+(b?' class="x"':'')+'>'+b+(b===1?' tardía':' tardías')+'</span></button>'; }).join('')+'</div>';
-  h+='<section class="tb-c tb-w tb-h"><div><div class="tb-big">'+S1.length+'</div><div><div class="tb-q">'+(S1.length===1?'suerte':'suertes')+(f==='todas'?'':' con '+TB_F.filter(function(x){return x[0]===f;})[0][1].toLowerCase())+' por hacer</div><p class="tb-s">'+(TB.q?esc(TB.q)+' · ':'')+ha(S1.reduce(function(s,x){return s+x.a;},0))+' ha · hoy, '+hoyT+'</p></div></div><div><div class="tb-b'+(col.length>3?' cu':'')+'">'+
+  var h=anioBar()+'<div class="tb-f" role="group" aria-label="Ver por labor">'+TB_F.map(function(x){ return '<button data-tbf="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>'+
+    '<div class="tb-t" role="group" aria-label="Ver por técnico">'+[''].concat(T).map(function(q){ if(cer)return '<button data-tbq="'+esc(q)+'" aria-pressed="'+(TB.q===q)+'"><b>'+esc(q||'Todos')+'</b><span>'+ha(HT[q]||0)+' ha sumando labores</span></button>'; var d=tbSel(L,f,q), b=d.filter(function(s){return s.o==='bad';}).length; return '<button data-tbq="'+esc(q)+'" aria-pressed="'+(TB.q===q)+'"><b>'+esc(q||'Todos')+'</b><span>'+nSte(d.length)+'</span> <span'+(b?' class="x"':'')+'>'+b+(b===1?' tardía':' tardías')+'</span></button>'; }).join('')+'</div>';
+  if(!cer){ h+='<section class="tb-c tb-w tb-h"><div><div class="tb-big">'+S1.length+'</div><div><div class="tb-q">'+(S1.length===1?'suerte':'suertes')+(f==='todas'?'':' con '+TB_F.filter(function(x){return x[0]===f;})[0][1].toLowerCase())+' por hacer</div><p class="tb-s">'+(TB.q?esc(TB.q)+' · ':'')+ha(S1.reduce(function(s,x){return s+x.a;},0))+' ha · hoy, '+hoyT+'</p></div></div><div><div class="tb-b'+(col.length>3?' cu':'')+'">'+
     col.map(function(c){ return '<button class="'+c.o+'" data-tbc="'+c.o+'" aria-expanded="'+(TB.c===c.o)+'" style="--n:'+c.l.length+';background:'+TB_C[c.o][1]+'"><b>'+c.l.length+'</b><i>'+TB_C[c.o][0]+'</i><small>'+ha(c.l.reduce(function(s,x){return s+x.a;},0))+' ha</small></button>'; }).join('')+'</div>'+
     (nP?'<div class="tb-n"><button class="tb-ln" data-tbp="1">'+(puedeEditar()?'Asignar en Pendientes':'Ver en Pendientes')+'</button></div>':'')+'</div></section>';
   if(TB.c){ var lc=tbUrg(S1.filter(function(s){return s.o===TB.c;}),function(x){return x.o===TB.c;}); TB.m.c=true;
     h+='<section class="tb-c tb-w"><div class="tb-x"><h2>'+TB_C[TB.c][0]+': '+nSte(lc.length)+'</h2><button class="tb-ln" data-tbc="'+TB.c+'">Ocultar</button></div><div class="tb-2">'+lc.map(function(x){ return '<button class="tb-li" data-tbk="'+esc(x.s.k)+'"><b>'+esc(x.s.l)+'</b><span>'+x.n+'<small>'+ha(x.h)+' ha'+(TB.q?'':' · '+esc(x.s.t))+'</small></span><i class="t-'+x.o+'">'+tbDias(x.d)+'</i></button>'; }).join('')+'</div></section>'; }
   h+='<section class="tb-c tb-w tb-i"><div><h2>'+(TB.q?'Informe para '+esc(TB.q):'Informe general de pendientes')+'</h2><p class="tb-s">Roturación, abono y control químico, en imagen para WhatsApp o en PDF</p></div><button class="bx pri" data-inf="1">'+ic('enviar',20)+'Ver y enviar</button></section>';
-  h+=tbLis('t',tar,'','Ya están tardías',tar.length?nSte(tar.length)+(tar.length>1?', primero la de más días de atraso':''):'Ninguna suerte está tardía')+tbLis('p',ven,'','Se vuelven tardías esta semana',ven.length?nSte(ven.length)+(ven.length===1?' que pasa':' que pasan')+' a Tardío si no se hace'+(ven.length===1?'':'n')+' en los próximos 7 días':'Ninguna suerte pasa a Tardío en los próximos 7 días');
-  var av=[['rot1','rot1','1ra roturación'],['rot2','rot2','2da roturación'],['fert','fert1','Fertilización única o 1ra'],['fert2','fert2','2da fertilización'],['mal','mal','Malezas']].filter(function(x){return f==='todas'||x[1].indexOf(f)===0;}).map(function(x){ var o=tbHecho(x[0]), p=P.reduce(function(s,y){return s+(y.k===x[1]?y.h:0);},0); return {n:x[2],o:o,p:p,q:o.t+p>0?o.t/(o.t+p)*100:null}; });
+  h+=tbLis('t',tar,'','Ya están tardías',tar.length?nSte(tar.length)+(tar.length>1?', primero la de más días de atraso':''):'Ninguna suerte está tardía')+tbLis('p',ven,'','Se vuelven tardías esta semana',ven.length?nSte(ven.length)+(ven.length===1?' que pasa':' que pasan')+' a Tardío si no se hace'+(ven.length===1?'':'n')+' en los próximos 7 días':'Ninguna suerte pasa a Tardío en los próximos 7 días'); }
+  var av=[['rot1','rot1','1ra roturación'],['rot2','rot2','2da roturación'],['fert','fert1','Fertilización única o 1ra'],['fert2','fert2','2da fertilización'],['mal','mal','Malezas']].filter(function(x){return f==='todas'||x[1].indexOf(f)===0;}).map(function(x){ var o=tbHecho(x[0]), p=pas?o.p:P.reduce(function(s,y){return s+(y.k===x[1]?y.h:0);},0); return {n:x[2],o:o,p:p,q:o.t+p>0?o.t/(o.t+p)*100:null}; });
   var con=av.filter(function(a){return a.o.IDEAL+a.o.NORMAL+a.o.TARDIO>0&&a.o.sf<=a.o.t/2;}); /* si a más de la mitad le falta la fecha, el porcentaje engañaría */
-  h+='<section class="tb-c"><h2>Avance'+(f==='todas'?' por labor':'')+'</h2><p class="tb-s">Hectáreas realizadas en '+ano+' y lo que falta</p>'+av.map(function(a){ return '<div class="tb-a"><strong>'+a.n+'</strong><div class="tb-br"><i class="cana" style="width:'+(a.q||0)+'%"></i></div><span class="p">'+(a.q==null?'—':(a.p>0?Math.min(99,Math.round(a.q)):100)+'%')+'</span><span class="f"><b>'+ha(a.p)+' ha</b> por hacer</span></div>'; }).join('')+'</section>'+
-    '<section class="tb-c"><h2>¿Se hizo a tiempo?</h2>'+(con.length?'<p class="tb-s">Oportunidad de lo realizado en '+ano+', en porcentaje de hectáreas'+(TB.q?', en los lotes que hoy tiene '+esc(TB.q):'')+'</p>'+con.map(function(a){ var v=tbPct([a.o.IDEAL,a.o.NORMAL,a.o.TARDIO]); return '<div class="tb-o"><strong>'+a.n+'</strong><div class="tb-br">'+['ok','warn','bad'].map(function(c,i){ return v[i]?'<i class="'+c+'" style="width:'+v[i]+'%;background:'+TB_C[c][1]+(v[i]<9?';padding-left:5px':'')+'" title="'+TB_C[c][0]+'">'+v[i]+'%</i>':''; }).join('')+'</div></div>'; }).join('')+av.filter(function(a){return a.o.sf>0.1;}).map(function(a){return '<p class="tb-s">'+a.n+': '+ha(a.o.sf)+' de '+ha(a.o.t)+' ha hechas no tienen fecha, así que no se sabe si fueron a tiempo.</p>';}).join('')+'<div class="tb-l">'+['ok','warn','bad'].map(function(c){return '<span><i style="background:'+TB_C[c][1]+'"></i>'+TB_C[c][0]+'</span>';}).join('')+'</div>':av.some(function(a){return a.o.sf>0.1;})?'<p class="tb-s">'+ha(av.reduce(function(s,a){return s+a.o.sf;},0))+' ha hechas no tienen fecha, así que no se sabe si fueron a tiempo.</p>':'<p class="tb-s">Todavía no hay '+(f==='mal'?'controles de malezas registrados':'labores realizadas')+'. Al registrar la primera, aquí se verá si se hizo a tiempo.</p>')+'</section>'+
-    '<button class="tb-full" data-act="dashopen">Abrir tablero completo</button>';
+  h+='<section class="tb-c"><h2>Avance'+(f==='todas'?' por labor':'')+'</h2><p class="tb-s">Hectáreas realizadas en '+ano+' y lo que '+(pas?'quedó por hacer el 31 de diciembre':'falta')+'</p>'+av.map(function(a){ return '<div class="tb-a"><strong>'+a.n+'</strong><div class="tb-br"><i class="cana" style="width:'+(a.q||0)+'%"></i></div><span class="p">'+(a.q==null?'—':(a.p>0?Math.min(99,Math.round(a.q)):100)+'%')+'</span><span class="f"><b>'+ha(a.p)+' ha</b> por hacer</span>'+(cer?'<span class="cie-h">'+ha(a.o.t)+' ha realizadas</span>':'')+'</div>'; }).join('')+'</section>'+
+    '<section class="tb-c"><h2>¿Se hizo a tiempo?</h2>'+(con.length?'<p class="tb-s">Oportunidad de lo realizado en '+ano+', en porcentaje de hectáreas'+(TB.q?', en los lotes '+(cer?'de ':'que hoy tiene ')+esc(TB.q):'')+'</p>'+con.map(function(a){ var v=tbPct([a.o.IDEAL,a.o.NORMAL,a.o.TARDIO]); return '<div class="tb-o"><strong>'+a.n+'</strong><div class="tb-br">'+['ok','warn','bad'].map(function(c,i){ return v[i]?'<i class="'+c+'" style="width:'+v[i]+'%;background:'+TB_C[c][1]+(v[i]<9?';padding-left:5px':'')+'" title="'+TB_C[c][0]+'">'+v[i]+'%</i>':''; }).join('')+'</div></div>'; }).join('')+av.filter(function(a){return a.o.sf>0.1;}).map(function(a){return '<p class="tb-s">'+a.n+': '+ha(a.o.sf)+' de '+ha(a.o.t)+' ha hechas no tienen fecha, así que no se sabe si fueron a tiempo.</p>';}).join('')+'<div class="tb-l">'+['ok','warn','bad'].map(function(c){return '<span><i style="background:'+TB_C[c][1]+'"></i>'+TB_C[c][0]+'</span>';}).join('')+'</div>':av.some(function(a){return a.o.sf>0.1;})?'<p class="tb-s">'+ha(av.reduce(function(s,a){return s+a.o.sf;},0))+' ha hechas no tienen fecha, así que no se sabe si fueron a tiempo.</p>':'<p class="tb-s">Todavía no hay '+(f==='mal'?'controles de malezas registrados':'labores realizadas')+' en '+ano+'. Al registrar la primera, aquí se verá si se hizo a tiempo.</p>')+'</section>'+
+    '<button class="tb-full" data-act="dashopen">Abrir tablero completo'+(cer?' de '+ano:'')+'</button>';
   return shell('Tablero','<div class="tbr">'+h+'</div>',{back:true});
 }
 document.addEventListener('click',function(ev){ if(!abierta||V.screen!=='tablero')return; var t=ev.target.closest('[data-tbf],[data-tbq],[data-tbm],[data-tbc],[data-tbk],[data-tbp],[data-inf]'), a; if(!t)return;
@@ -2051,39 +2051,156 @@ function yOf(n){return n?sdate(n).getUTCFullYear():0;}
 var DT={rot1:['rot',1],rot2:['rot',2],fert:['fert',1],fert2:['fert',2],mal:['mal',0]}; /* 0 = todas las aplicaciones */
 function deLibro(x){ if(x.lb)return x.lb; /* datos de lo hecho según el último Excel cargado */ var m=/^([RF])(\d+)-([12])$/.exec(x.id), b; if(!m)return null; b=(m[1]==='R'?ROT:FERT)[+m[2]]; if(!b||String(b.lt)!==String(x.lote))return null; var d=m[3]==='2';
   return m[1]==='R'?(d?{f:b.f2,emp:b.e2,dias:b.d2,op:b.o2,suelo:b.c2}:{f:b.f1,emp:b.e1,dias:b.d1,op:b.o1,suelo:b.c1}):(d?{f:b.f2,emp:b.e2,dias:b.d2,op:b.o2,suelo:''}:{f:b.fu,emp:b.eu,dias:b.du,op:b.ou,suelo:b.cs}); }
-function dashAnos(){ var m={2026:1}; S.items.forEach(function(x){ if(x.hecho>0.1&&yOf(x.fecha)>2026)m[yOf(x.fecha)]=1; }); return Object.keys(m).map(Number).sort(); }
+function dashAnos(){ var m={2026:1}; S.items.forEach(function(x){ if(x.hecho>0.1&&yOf(x.fecha)>2026)m[yOf(x.fecha)]=1; }); Object.keys(S.cierres||{}).forEach(function(a){ m[a]=1; m[+a+1]=1; }); return Object.keys(m).map(Number).sort(); }
 function dashAno(){ var l=dashAnos(); return l.indexOf(D.ano)>=0?D.ano:l[l.length-1]; }
-function dashRecs(tab){
-  var out=[], q=DT[tab], ano=dashAno(), ev={};
+/* Año cerrado: la foto del cierre. Año pasado sin cerrar: como estaba el 31 de diciembre. Año actual: lo de hoy */
+function dashRecs(tab,a){ var ano=a||dashAno(), c=cieDe(ano); return c?recsCierre(c,tab):recsVivos(tab,ano); }
+function recsVivos(tab,ano){
+  var out=[], q=DT[tab], fin=ano<yOf(HOY)?finDe(ano):0, ev={};
   (S.eventos||[]).forEach(function(e){ if(e.area>0&&e.item)(ev[e.item]=ev[e.item]||[]).push(e); });
   S.items.forEach(function(x){ if(x.labor!==q[0]||(q[1]&&(x.num===2?2:1)!==q[1]))return;
     var rk=ruleKey(x), k=x.ciclo||(x.ste+'|'+x.corte), im=(x.asig&&x.asig.impl)||x.det||'POR DEFINIR';
-    function mas(o){ var r=Object.assign({k:k,s:x.ste,lt:x.lote,za:x.za,prog:0,real:0,pend:0,fc:x.corte,f:null,impl:im,emp:'',dias:0,op:'',suelo:'',rk:rk,tipo:x.tipo||'SOCA',ar:x.area},o);
-      var ya=r.f?yOf(r.f):o.y; if((r.real>0||r.cerr)&&ya&&ya!==ano)return; r.mc=yOf(r.fc)<ano?12:mOf(r.fc); r.ml=r.real>0?mOf(r.f):-1; r.grp=r.op==='TARDIO'?'TARDIO':(r.op?'OPORTUNO':''); out.push(r); }
-    var le=ev[x.id]||[], hE=0; le.forEach(function(e){ hE+=e.area; mas({prog:e.area,real:e.area,f:e.fecha,impl:e.det||im,emp:e.empresa||'',dias:e.fecha?e.fecha-x.corte:0,op:e.fecha?liveOp(rk,x.corte,e.fecha):'',suelo:e.suelo||'',y:yOf(serialDe(String(e.cuando||'').slice(0,10)))}); });
+    var luego=0; function mas(o){ var r=Object.assign({it:x.id,tec:tecDe(x.lote),cerr:0,k:k,s:x.ste,lt:x.lote,za:x.za,prog:0,real:0,pend:0,fc:x.corte,f:null,impl:im,emp:'',dias:0,op:'',suelo:'',rk:rk,tipo:x.tipo||'SOCA',ar:x.area},o);
+      if((r.real>0||r.cerr)&&(r.f?yOf(r.f):ANO_SF)!==ano){ if(fin&&r.f>fin)luego+=r.real; return; } out.push(recMes(r,ano)); }
+    var le=ev[x.id]||[], hE=0; le.forEach(function(e){ hE+=e.area; mas({prog:e.area,real:e.area,f:e.fecha,impl:e.det||im,emp:e.empresa||'',dias:e.fecha?e.fecha-x.corte:0,op:e.fecha?liveOp(rk,x.corte,e.fecha):'',suelo:e.suelo||''}); });
     var hL=r2((x.hecho||0)-hE), b=deLibro(x)||{f:x.fecha,emp:x.asig&&x.asig.emp,dias:x.fecha?x.fecha-x.corte:0,op:x.fecha?liveOp(rk,x.corte,x.fecha):''};
-    if(hL>0.001)mas({prog:hL,real:hL,f:b.f,impl:x.det||im,emp:b.emp||'',dias:b.dias,op:nOp(b.op),suelo:b.suelo||'',y:b.y});
-    if(x.cerrada&&x.cerrada.ha>0.001)mas({prog:x.cerrada.ha,cerr:x.cerrada.ha,f:x.cerrada.fecha});
-    else if(x.pend>0.1)mas({prog:x.pend,pend:x.pend,emp:(x.asig&&x.asig.emp)||'',pop:liveOp(rk,x.corte)||'IDEAL'}); });
+    if(hL>0.001)mas({prog:hL,real:hL,f:b.f,impl:x.det||im,emp:b.emp||'',dias:b.dias,op:nOp(b.op),suelo:b.suelo||''});
+    var ci=x.cerrada&&x.cerrada.ha>0.001?x.cerrada:null, abre=ci&&fin&&ci.fecha>fin; if(ci&&!abre)mas({prog:ci.ha,cerr:ci.ha,f:ci.fecha});
+    else { var falta=r2((abre?ci.ha:x.pend>0.1?x.pend:0)+luego); if(falta>0.1&&(!fin||existia(x,fin)))mas({prog:falta,pend:falta,emp:(x.asig&&x.asig.emp)||'',pop:liveOp(rk,x.corte,fin)||(q[0]==='mal'?'':'IDEAL')}); } });
   return out;
 }
+/* ---- Cierre de año (él, 26-dic-2026) ----
+   Los indicadores se llenan con la fecha de realización. Al cerrar, S.cierres[año] guarda una foto por labor: lo realizado ese año y lo que faltaba el 31 de diciembre,
+   sin importar qué día se cierre. Desde ahí el año no cambia, salvo con «Corregir» o con una labor registrada tarde; las dos quedan anotadas y se pueden deshacer.
+   Lo pendiente sigue vivo en S.items: el cierre no toca las labores. */
+var ANO_SF=2026; /* las malezas sin fecha son todas de 2026; desde 2027 la fecha es obligatoria */
+function serF(d){ return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5); }
+function finDe(a){ return Math.round((Date.UTC(a,11,31)-Date.UTC(1899,11,30))/864e5); }
+function cieDe(a){ return (S.cierres||{})[a]||null; }
+function porCerrar(){ return dashAnos().filter(function(a){return a<yOf(HOY)&&!cieDe(a);})[0]||null; }
+/* ¿La labor ya existía ese día? Las que se agregan a mano llevan la hora en el id */
+function existia(x,fin){ if(x.corte>fin||(x.creada&&x.creada.fecha>fin))return false; var m=/^[NM](\d{13})(-p\d+)*$/.exec(x.id); return !m||serF(new Date(+m[1]))<=fin; }
+var CIE_L=[['rot1','1ra roturación'],['rot2','2da roturación'],['fert','Fertilización única o 1ra'],['fert2','2da fertilización'],['mal','Malezas']];
+function cieNom(t){ return CIE_L.filter(function(x){return x[0]===t;})[0][1]; }
+function fotoAno(a){ var F={v:1,ano:a,cuando:new Date().toISOString(),por:me().nombre,rules:clon(S.rules),recs:{},corr:[]};
+  CIE_L.forEach(function(l){ F.recs[l[0]]=recsVivos(l[0],a).map(function(x){ var o={}; ['it','k','s','lt','za','tec','real','pend','cerr','fc','f','impl','emp','dias','op','pop','suelo','rk','tipo','ar'].forEach(function(c){ if(x[c]||x[c]===0&&c==='dias'&&x.f)o[c]=x[c]; }); return o; }); });
+  return F; }
+function recsCierre(c,tab){ return (c.recs[tab]||[]).map(function(r,i){ var x=Object.assign({k:'',s:'',lt:'',za:'',tec:'',real:0,pend:0,cerr:0,fc:null,f:null,impl:'POR DEFINIR',emp:'',dias:0,op:'',pop:'',suelo:'',rk:null,tipo:'SOCA',ar:0},r,{i:i}); x.prog=x.real+x.pend+x.cerr; return recMes(x,c.ano); }).filter(function(x){return x.prog>0.001;}); }
+function recMes(r,ano){ r.mc=yOf(r.fc)<ano?12:mOf(r.fc); r.ml=r.real>0?mOf(r.f):-1; r.grp=r.op==='TARDIO'?'TARDIO':(r.op?'OPORTUNO':''); return r; }
+function opCon(rules,rk,fc,f){ var r=rules[rk], d=f-fc; return !r||!f||!fc?'':d<=r[0]?'IDEAL':d<=r[1]?'NORMAL':'TARDIO'; }
+function cieReal(c,tab){ return sum(c.recs[tab]||[],'real'); }
+/* Resumen de la foto: lo hecho por labor y lo que quedó por hacer */
+function cieRes(F){ var R={l:[],s:{},n:0,h:0,sf:0}; CIE_L.forEach(function(l){ var r=F.recs[l[0]]; R.l.push([l[0],l[1],sum(r,'real')]); r.forEach(function(x){ if(x.pend>0){ R.s[x.k]=1; R.n++; R.h+=x.pend; } if(x.real>0&&!x.f)R.sf+=x.real; }); }); R.s=Object.keys(R.s).length; return R; }
+/* Barra de año del Tablero */
+function anioBar(){ var an=dashAnos(), a=dashAno(), c=cieDe(a), pc=porCerrar(), ed=puedeEditar(), h=sdate(HOY);
+  return '<section class="tb-c tb-w cie-b" aria-label="Año"><h2>Año</h2><div class="cie-a" role="group" aria-label="Escoger año">'+an.map(function(x){return '<button data-cie="ano" data-a="'+x+'" aria-pressed="'+(x===a)+'">'+x+'</button>';}).join('')+'</div><span class="cie-e">'+(c?'Cerrado':a<yOf(HOY)?'Abierto':'Año actual')+'</span>'+
+    (c?'<span class="cie-d">'+(ed?'<button class="bx gh" data-cie="lista">Corregir '+a+'</button>':'')+'<button class="bx gh" data-cie="xls">Descargar Excel</button><button class="bx cie-o" data-cie="img">Imagen o PDF</button></span>'
+      :pc&&ed?'<span class="cie-d"><button class="bx cie-o" data-cie="abrir">Cerrar año '+pc+'</button></span>'
+      :ed&&h.getUTCMonth()===11&&a===yOf(HOY)?'<span class="cie-d cie-n">Desde el 1 de enero podrá cerrar '+a+'</span>':'')+'</section>'; }
+var CI=document.createElement('div'); CI.className='smod cim'; CI.hidden=true; CI.setAttribute('role','dialog'); CI.setAttribute('aria-modal','true'); document.body.appendChild(CI);
+var CID={}, CIn=0;
+function pintarCI(t,sub,h,b){ CI.setAttribute('aria-label',t); CI.hidden=false; document.documentElement.style.overflow='hidden';
+  CI.innerHTML='<div class="smod-card cx"><div class="smod-hd">'+volverB('cie')+'<div class="cie-t"><h2>'+esc(t)+'</h2>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><button class="iconbtn" data-cie="cerrar" aria-label="Cerrar">'+ic('cerrar',24)+'</button></div><div class="smod-bd cx-b">'+h+'</div><div class="cx-p"><p id="ciM" role="status"></p>'+(b||'')+'</div></div>'; }
+function cieDice(t){ var e=document.getElementById('ciM'); if(e)e.textContent=t; else toast(t); }
+function cerrarCI(){ CIn++; CI.hidden=true; CI.innerHTML=''; CID={}; if(SM.hidden)document.documentElement.style.overflow=''; }
+function cieRepinta(){ if(!dashEl.hidden)renderDash(); if(abierta&&V.screen==='tablero')render(); }
+function cieFi(a,s,b){ return '<div class="cie-f"><span><b>'+a+'</b>'+(s?'<small>'+s+'</small>':'')+'</span><b>'+b+'</b></div>'; }
+function nLab(n){ return n+(n===1?' labor':' labores'); }
+/* 1. Cerrar el año */
+function abrirCierre(){ if(!puedeEditar())return; HOY=hoySerial(); var a=porCerrar(), n=++CIn; if(!a)return; if(!enLinea()||NB.estadoRed()==='sin tabla'){ toast('Necesita internet para cerrar el año.'); return; }
+  CID={m:'cerrar',a:a}; pintarCI('Cerrar año '+a,'','<p role="status">Actualizando los datos…</p>');
+  Promise.resolve(NB.sincronizar()).then(function(){ if(n!==CIn||CI.hidden)return; if(porCerrar()!==a){ cerrarCI(); toast(a+' ya está cerrado.'); cieRepinta(); return; } pintarCierre(); }); }
+function pintarCierre(){ var a=CID.a, F=fotoAno(a), R=cieRes(F), sig=CIE_L.reduce(function(s,l){return s+sum(recsVivos(l[0],a+1),'real');},0); CID.R=JSON.stringify(R);
+  pintarCI('Cerrar año '+a,'Revise antes de confirmar','<h3>Queda guardado en '+a+'</h3>'+R.l.map(function(l){ return cieFi(l[1],l[0]==='mal'&&R.sf>0.001?ha(R.sf)+' ha no tienen fecha y quedan en '+a:'',ha(l[2])+' ha'); }).join('')+
+    '<h3>Quedó por hacer al 31 de diciembre</h3>'+cieFi(nSte(R.s)+' · '+nLab(R.n),'Pasa a '+(a+1)+' con su fecha de corte o siembra, sus días y su contratista',ha(R.h)+' ha')+
+    '<p class="cie-v">'+(sig>0.001?'Ya registró '+ha(sig)+' ha con fecha de '+(a+1)+': cuentan en '+(a+1)+'.':'Lo que registre con fecha de '+(a+1)+' cuenta en '+(a+1)+'.')+(a===ANO_SF?' Desde '+(a+1)+', malezas también pide la fecha.':'')+'</p><p>Después del cierre, '+a+' no se vuelve a abrir. Solo usted puede corregirlo, y cada corrección queda anotada.</p>',
+    '<button class="bx gh" data-cie="cerrar">Volver</button><button class="bx cie-o" data-cie="ok">Cerrar año '+a+'</button>'); }
+function cieOk(){ if(!puedeEditar()||CID.m!=='cerrar')return; var a=CID.a; if(porCerrar()!==a){ cerrarCI(); return; } if(!enLinea()){ cieDice('Necesita internet para cerrar el año.'); return; }
+  var F=fotoAno(a); if(JSON.stringify(cieRes(F))!==CID.R){ pintarCierre(); cieDice('Los datos cambiaron mientras revisaba. Revise de nuevo y confirme.'); return; }
+  S.cierres=Object.assign({},S.cierres); S.cierres[a]=F; save(['cierres']); D.ano=null; D.f={}; D.corte=[]; D.mes=[]; D.pop=null; TB.q=''; CID={m:'listo',a:a}; cieRepinta();
+  pintarCI(a+' quedó cerrado','','<p class="cx-ok">Los indicadores de '+a+' quedaron guardados.</p><p>El Tablero ya muestra '+(a+1)+'. Para consultar '+a+', escójalo en «Año».</p>','<button class="bx gh" data-cie="cerrar">Terminar</button><button class="bx cie-o" data-cie="xls">'+(cieCel()?'Enviar':'Descargar')+' Excel de '+a+'</button>');
+  if(!cieCel())cieExcel(a); }
+function cieCel(){ return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!!navigator.canShare; }
+function cieExcel(a){ var c=cieDe(a); if(!c||!window.XPROG)return; var f; try{ f=new File([XPROG.libro(XPROG.anual(anualDatos(a)))],'Labores_'+a+'_Zona_Norte.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); }catch(e){ console.error(e); cieDice('No se pudo armar el Excel.'); return; }
+  if(cieCel()&&navigator.canShare({files:[f]})){ navigator.share({files:[f]}).catch(function(e){ if(!e||e.name!=='AbortError')cieDice('No se pudo compartir. Intente de nuevo.'); }); return; } infBajar(f,f.name); cieDice('Excel de '+a+' descargado'); }
+/* Lo mismo que muestra el tablero completo, para el Excel y para la imagen o PDF */
+function anualDatos(a){ var c=cieDe(a), g=function(l,k,n){ return groupBy(l,k,'real').map(function(r){return [n(r.k),r.v];}); };
+  return {a:a,fecha:fdate(serF(new Date(c.cuando))),ha:ha,pf:pf,L:CIE_L.map(function(l){ var r=recsCierre(c,l[0]), h=r.filter(function(x){return x.real>0;}), d=h.filter(function(x){return x.dias>0;}), o={IDEAL:0,NORMAL:0,TARDIO:0}, q={}, m=[0,0,0,0,0,0,0,0,0,0,0,0], ss=0;
+    h.forEach(function(x){ if(o[x.op]!=null)o[x.op]+=x.real; if(x.suelo&&x.grp)q[x.suelo+'|'+x.grp]=(q[x.suelo+'|'+x.grp]||0)+x.real; else ss+=x.real; if(x.ml>=0)m[x.ml]+=x.real; });
+    return {t:l[0],n:l[1],fe:l[0].indexOf('fert')===0,real:sum(r,'real'),pend:sum(r,'pend'),cerr:sum(r,'cerr'),prog:sum(r,'prog'),dias:d.length?sum(d,'dias')/d.length:0,op:o,sf:sum(h.filter(function(x){return !x.f;}),'real'),q:q,ss:ss,mes:m,impl:g(h,'impl',dImpl),emp:g(h,'emp',empL),nh:Object.keys(h.reduce(function(z,x){z[x.k]=1;return z;},{})).length,
+      f:r.map(function(x){ return {l:x.lt,s:/^Lote /.test(x.s)?'':x.s,tec:x.tec,za:x.za,tipo:x.tipo==='PLANTILLA'?'Plantilla':'Soca',c:x.fc,f:x.f,im:dImpl(x.impl),em:x.emp?empL(x.emp):'',real:x.real,pend:x.pend,cerr:x.cerr,dias:x.real>0?x.dias:0,op:({IDEAL:'Ideal',NORMAL:'Normal',TARDIO:'Tardío'})[x.op||x.pop]||'',su:({FRIABLE:'Friable',HUMEDO:'Húmedo'})[x.suelo]||''}; })}; }),
+    corr:c.corr.filter(function(q){return !q.des;}).map(function(q){ return {cuando:fdate(serF(new Date(q.cuando))),por:q.por,l:q.lt,n:cieNom(q.tab),que:cieQue(q),t0:q.t0,t1:q.t1}; })}; }
+/* 2. Labor de un año cerrado que se registra tarde */
+function regAvance(x,area,fe,obs,su){ var ev={id:'e'+Date.now(), item:x.id, labor:x.labor, area:r2(area), det:(x.asig&&x.asig.impl)||x.det, empresa:(x.asig&&x.asig.emp)||'', equipo:(x.asig&&x.asig.eq)||undefined, suelo:su||undefined, obs:obs, fecha:fe, cuando:new Date().toISOString(), por:me().nombre, via:'ventana'};
+  S.eventos.push(ev); x.pend=Math.max(0,r2(x.pend-area)); x.hecho=r2((x.hecho||0)+area); if(fe)x.fecha=fe; return ev; }
+function tabDe(x){ return x.labor==='mal'?'mal':x.labor==='rot'?(x.num===2?'rot2':'rot1'):x.labor==='fert'?(x.num===2?'fert2':'fert'):null; }
+function abrirTarde(x,area,fe,obs,su){ var a=yOf(fe), c=cieDe(a), t=tabDe(x), v=cieReal(c,t); CIn++; CID={m:'tarde',a:a,id:x.id,area:area,fe:fe,obs:obs,su:su};
+  pintarCI('Esta fecha es de '+a,a+' ya está cerrado',cieFi('Lote '+esc(x.lote),esc(cieNom(t)),ha(area)+' ha')+cieFi('Fecha de la labor','',fdate(fe))+'<p class="cie-q">¿Agregarla a '+a+'?</p><p class="cie-v">'+cieNom(t)+' en '+a+' pasaría de <b>'+ha(v)+'</b> a <b>'+ha(v+area)+' ha</b>.</p>','<button class="bx gh" data-cie="cerrar">Cambiar la fecha</button><button class="bx cie-o" data-cie="tarde">Sí, agregarla a '+a+'</button>'); }
+function tardeOk(){ var d=CID, x=getItem(d.id), c=cieDe(d.a); if(!puedeEditar()||d.m!=='tarde'||!c)return; if(!x||hecha(x)||d.area>x.pend+0.001){ cieDice('La labor cambió mientras revisaba. Vuelva y regístrela de nuevo.'); return; }
+  var t=tabDe(x), t0=cieReal(c,t), ev=regAvance(x,d.area,d.fe,d.obs,d.su), L=c.recs[t]=c.recs[t]||[], ids=[x.id,x.id.replace(/(-p\d+)+$/,'')], j=-1, q=0;
+  ids.some(function(id){ L.some(function(r,i){ if(r.it===id&&r.pend>0){ j=i; return true; } }); return j>=0; });
+  if(j>=0){ q=Math.min(L[j].pend,ev.area); L[j].pend=r2(L[j].pend-q); }
+  L.push({it:x.id,k:x.ciclo||(x.ste+'|'+x.corte),s:x.ste,lt:x.lote,za:x.za,tec:tecDe(x.lote),real:ev.area,fc:x.corte,f:d.fe,impl:ev.det||'POR DEFINIR',emp:ev.empresa,dias:d.fe-x.corte,op:opCon(c.rules,ruleKey(x),x.corte,d.fe),suelo:d.su||'',rk:ruleKey(x),tipo:x.tipo||'SOCA',ar:x.area});
+  c.corr.push({id:'k'+Date.now(),q:'agrega',cuando:ev.cuando,por:ev.por,tab:t,i:L.length-1,lt:x.lote,ev:ev.id,it:x.id,pi:j,ph:q,de:null,a:null,t0:t0,t1:cieReal(c,t)});
+  cerrarCI(); V.sm.form=null; save(['cierres']); guardarSM('Registrado: '+ha(ev.area)+' ha en '+d.a+'.'); }
+/* 3. Corregir un año cerrado */
+var COR_C=[['real','Hectáreas'],['f','Fecha'],['emp','Contratista'],['impl','Implemento'],['suelo','Condición del suelo']];
+function corVal(k,v){ return k==='real'?ha(v||0):k==='f'?(v?fdate(v):'sin fecha'):k==='emp'?(v?empL(v):'sin dato'):k==='impl'?dImpl(v||'POR DEFINIR'):v?({FRIABLE:'Friable',HUMEDO:'Húmedo'})[v]||v:'sin dato'; }
+function corDif(d,a,tab){ return COR_C.filter(function(c){return (d[c[0]]||0)!==(a[c[0]]||0);}).map(function(c){ return (c[0]==='impl'&&tab.indexOf('rot')?'Tipo':c[1])+': antes '+corVal(c[0],d[c[0]])+', ahora '+corVal(c[0],a[c[0]]); }); }
+function cieQue(q){ return q.q==='agrega'?'Labor registrada tarde':corDif(q.de,q.a,q.tab).join('. '); }
+function corForm(){ var r=cieDe(CID.a).recs[CID.tab][CID.i], v=function(i){ var e=CI.querySelector('#'+i); return e?e.value.trim():null; }, n=parseFloat(String(v('co-a')).replace(',','.')), f=v('co-f'), s=v('co-s');
+  return {real:isNaN(n)?NaN:r2(n),f:f?serialDe(f):null,emp:v('co-e')||'',impl:v('co-i')||r.impl||'POR DEFINIR',suelo:s==null?r.suelo||'':s}; }
+function corDe(r){ return {real:r.real||0,f:r.f||null,emp:r.emp||'',impl:r.impl||'POR DEFINIR',suelo:r.suelo||''}; }
+function corErr(r,n){ var a=CID.a; return isNaN(n.real)||n.real<0?'Escriba las hectáreas.':!n.f&&r.f?'Escriba la fecha.':n.f&&yOf(n.f)!==a?'La fecha debe ser de '+a+'.':n.f&&n.f!==r.f&&n.f<r.fc?'La fecha no puede ser antes '+(r.tipo==='PLANTILLA'?'de la siembra':'del corte')+' ('+fdate(r.fc)+').':''; }
+function corAviso(){ var c=cieDe(CID.a), r=c.recs[CID.tab][CID.i], n=corForm(), l=corDif(corDe(r),n,CID.tab), e=corErr(r,n), v=cieReal(c,CID.tab);
+  CI.querySelector('#coV').innerHTML=e?esc(e):!l.length?'Cambie el dato que quiera corregir.':l.map(function(t){return esc(t)+'.';}).join('<br>')+(n.real!==(r.real||0)?'<br>'+esc(cieNom(CID.tab))+' en '+CID.a+' pasaría de <b>'+ha(v)+'</b> a <b>'+ha(v-(r.real||0)+n.real)+' ha</b>.':''); CI.querySelector('[data-cie="cok"]').disabled=!!e||!l.length; }
+function abrirCorr(a,tab,i,vuelve){ var c=cieDe(a), r=c&&(c.recs[tab]||[])[i]; if(!puedeEditar()||!r||!(r.real>0))return; CIn++; CID={m:'corr',a:a,tab:tab,i:i,v:!!vuelve}; tipEl.hidden=true;
+  var lab=tab.indexOf('rot')===0?'rot':tab.indexOf('fert')===0?'fert':'mal', im=implDe(lab).slice(), em=contratistas().slice(), I=r.impl||'POR DEFINIR'; if(im.indexOf(I)<0)im.unshift(I); if(r.emp&&em.indexOf(r.emp)<0)em.unshift(r.emp);
+  pintarCI('Corregir '+a,'Lote '+r.lt+' · '+cieNom(tab),'<div class="cie-c"><label>Hectáreas<input class="in" id="co-a" inputmode="decimal" autocomplete="off" value="'+String(r.real).replace('.',',')+'"></label><label>Fecha<input class="in" type="date" id="co-f" min="'+a+'-01-01" max="'+a+'-12-31" value="'+(r.f?iso(r.f):'')+'"></label>'+
+    '<label>Contratista<select class="in" id="co-e">'+opcs(em,r.emp||'','Sin dato')+'</select></label><label>'+(lab==='rot'?'Implemento':'Tipo')+'<select class="in" id="co-i">'+opcs(im,I)+'</select></label>'+
+    (lab==='mal'?'':'<label>Condición del suelo<select class="in" id="co-s">'+sueloOpc(r.suelo||'','Sin dato')+'</select></label>')+'</div><p class="cie-v" id="coV"></p><p class="small">Solo cambia los indicadores de '+a+'. Lo que está por hacer no cambia.</p>'+corLista(a),
+    '<button class="bx gh" data-cie="'+(vuelve?'lista':'cerrar')+'">Volver</button><button class="bx cie-o" data-cie="cok">Guardar corrección</button>'); corAviso(); }
+function sueloOpc(v,vacio){ return '<option value="">'+vacio+'</option>'+[['FRIABLE','Friable'],['HUMEDO','Húmedo']].map(function(s){return '<option value="'+s[0]+'"'+(s[0]===v?' selected':'')+'>'+s[1]+'</option>';}).join(''); }
+function corOk(){ var d=CID, c=cieDe(d.a); if(!puedeEditar()||d.m!=='corr'||!c)return; var r=c.recs[d.tab][d.i], n=corForm(), de=Object.assign(corDe(r),{dias:r.dias||0,op:r.op||''}); if(corErr(r,n)||!corDif(de,n,d.tab).length)return;
+  var t0=cieReal(c,d.tab), cf=n.f!==de.f; Object.assign(r,n,cf?{dias:n.f?n.f-r.fc:0,op:opCon(c.rules,r.rk,r.fc,n.f)}:{}); /* si no cambia la fecha, se conservan los días y la oportunidad que ya tenía */
+  c.corr.push({id:'k'+Date.now(),q:'cambio',cuando:new Date().toISOString(),por:me().nombre,tab:d.tab,i:d.i,lt:r.lt,de:de,a:Object.assign({},n),t0:t0,t1:cieReal(c,d.tab)});
+  save(['cierres']); cieRepinta(); abrirLista(d.a,'Corrección guardada en '+d.a+'.'); }
+function corLista(a){ var c=cieDe(a), l=c.corr.slice().reverse(); return l.length?'<h3>Correcciones de '+a+'</h3>'+l.map(function(q){ var dh=q.t1-q.t0; return '<div class="cie-k'+(q.des?' no':'')+'">'+cieFi('Lote '+esc(q.lt)+' · '+esc(cieNom(q.tab)),esc(cieQue(q))+'<br>'+esc(q.por)+' · '+fdate(serF(new Date(q.cuando)))+(Math.abs(dh)>0.001?' · antes '+ha(q.t0)+' ha':'')+(q.des?'<br>Deshecha por '+esc(q.des.por)+' · '+fdate(serF(new Date(q.des.cuando))):''),Math.abs(dh)>0.001?(dh>0?'+ ':'− ')+ha(Math.abs(dh))+' ha':'')+(q.des||!puedeEditar()?'':'<button class="tb-ln" data-cie="des" data-k="'+q.id+'">Deshacer</button>')+'</div>'; }).join(''):''; }
+function abrirLista(a,dice){ if(!cieDe(a)||!puedeEditar())return; CIn++; CID={m:'lista',a:a}; pintarCI('Corregir '+a,'Zona Norte','<label class="cie-s">Escriba el lote<input class="in" id="co-q" autocomplete="off" placeholder="Ej. 317"></label><div id="coR" role="status"></div>'+corLista(a),'<button class="bx gh" data-cie="cerrar">Terminar</button>'); if(dice)cieDice(dice); }
+function corBusca(q){ var c=cieDe(CID.a), o=[]; q=nLote(q); if(q)CIE_L.forEach(function(l){ recsCierre(c,l[0]).forEach(function(x){ if(x.real>0&&nLote(x.lt)===q)o.push([l,x]); }); });
+  document.getElementById('coR').innerHTML=!q?'':o.length?o.map(function(z){ var x=z[1]; return '<button class="cie-r" data-cie="corr" data-t="'+z[0][0]+'" data-i="'+x.i+'"><span><b>'+z[0][1]+'</b><small>'+(x.f?fdate(x.f):'Sin fecha')+' · '+esc(corVal('emp',x.emp))+' · '+esc(corVal('impl',x.impl))+'</small></span><b>'+ha(x.real)+' ha</b></button>'; }).join(''):'<p>El lote '+esc(q)+' no tiene labores realizadas en '+CID.a+'.</p>'; }
+function deshacerCorr(id){ var a=CID.a, c=cieDe(a), q=c.corr.filter(function(x){return x.id===id;})[0], r, k; if(!puedeEditar()||!q||q.des)return; r=c.recs[q.tab][q.i];
+  if(c.corr.some(function(x){return x!==q&&!x.des&&x.tab===q.tab&&x.i===q.i&&c.corr.indexOf(x)>c.corr.indexOf(q);})){ cieDice('Deshaga primero la corrección más reciente de esa labor.'); return; }
+  if(q.q==='cambio')Object.assign(r,q.de);
+  else { var x=getItem(q.it), ev=S.eventos.filter(function(e){return e.id===q.ev;})[0]; if(!x||!ev||x.cerrada){ cieDice('Esa labor ya cambió en Pendientes y no se puede deshacer. Corrija sus hectáreas aquí.'); return; }
+    S.eventos=S.eventos.filter(function(e){return e!==ev;}); x.hecho=Math.max(0,r2((x.hecho||0)-ev.area)); x.pend=r2(x.pend+ev.area); var fs=S.eventos.filter(function(e){return e.item===x.id&&e.area>0&&e.fecha;}).map(function(e){return e.fecha;}), b=deLibro(x); if(b&&b.f)fs.push(b.f); x.fecha=x.hecho>0.001&&fs.length?Math.max.apply(null,fs):null;
+    r.real=0; if(q.pi>=0)c.recs[q.tab][q.pi].pend=r2(c.recs[q.tab][q.pi].pend+q.ph); }
+  q.des={cuando:new Date().toISOString(),por:me().nombre}; save(q.q==='cambio'?['cierres']:['items','eventos','cierres']); cieRepinta(); if(!SM.hidden)pintarSuerte(); abrirLista(a,'Se deshizo la corrección.'); }
+document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-cie]'), a; if(ev.target===CI){ cerrarCI(); return; } if(!b||!abierta)return; a=b.getAttribute('data-cie');
+  if(a==='cerrar')cerrarCI(); else if(a==='ano'){ D.ano=+b.getAttribute('data-a'); D.corte=[]; D.mes=[]; D.f={}; D.pop=null; TB.c=''; render(); var e=document.querySelector('[data-cie="ano"][aria-pressed="true"]'); if(e)e.focus({preventScroll:true}); }
+  else if(a==='abrir')abrirCierre(); else if(a==='ok')cieOk(); else if(a==='xls')cieExcel(CID.a||dashAno()); else if(a==='img'){ INF.a=dashAno(); abrirInforme(''); } else if(a==='lista')abrirLista(CID.a||dashAno());
+  else if(a==='tarde')tardeOk(); else if(a==='cok')corOk(); else if(a==='des')deshacerCorr(b.getAttribute('data-k')); else if(a==='corr')abrirCorr(CID.a,b.getAttribute('data-t'),+b.getAttribute('data-i'),true); });
+CI.addEventListener('input',function(ev){ if(ev.target.id==='co-q')corBusca(ev.target.value); else if(/^co-/.test(ev.target.id))corAviso(); });
+CI.addEventListener('change',function(ev){ if(/^co-[afeis]$/.test(ev.target.id))corAviso(); });
+document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&!CI.hidden){ ev.stopImmediatePropagation(); ev.preventDefault(); cerrarCI(); } },true);
+
 var DIMS={
   impl:function(x,v){return x.impl===v;}, emp:function(x,v){return x.emp===v;},
   op:function(x,v){return x.op===v;},
   cell:function(x,v){var p=v.split('|'); return x.suelo===p[0] && x.grp===p[1];}
 };
 /* Suertes pendientes de una condición, como la hoja «Detalle de suertes pendientes» del Excel: soca y plantilla con su total */
-function popLista(recs,k){ var m={}, G={rot1:'R1',rot2:'R2',fert:'F1',fert2:'F2'}[D.tab], fe=D.tab.indexOf('fert')===0;
-  recs.forEach(function(x){ if(x.pop!==k)return; var r=m[x.k]=m[x.k]||{k:x.k,lt:x.lt,s:x.s,tipo:x.tipo,fc:x.fc,dias:HOY-x.fc,ar:0,pend:0,impl:[]}; r.ar+=x.ar; r.pend+=x.pend;
+function popLista(recs,k){ var m={}, cer=cieDe(dashAno()), hoy=dashAno()<yOf(HOY)?finDe(dashAno()):HOY, G={rot1:'R1',rot2:'R2',fert:'F1',fert2:'F2'}[D.tab], fe=D.tab.indexOf('fert')===0;
+  recs.forEach(function(x){ if(x.pop!==k)return; var r=m[x.k]=m[x.k]||{k:x.k,lt:x.lt,s:x.s,tipo:x.tipo,fc:x.fc,dias:hoy-x.fc,ar:0,pend:0,impl:[]}; r.ar+=x.ar; r.pend+=x.pend;
     var i=x.impl==='POR DEFINIR'?'Por definir':nomImpl(x.impl); if(r.impl.indexOf(i)<0)r.impl.push(i); });
   var l=Object.keys(m).map(function(i){return m[i];}).sort(function(a,b){return b.dias-a.dias||String(a.lt).localeCompare(String(b.lt),'es',{numeric:true});}), n={IDEAL:'Ideal',NORMAL:'Normal',TARDIO:'Tardía'}[k];
   function tot(t,v,c){ return '<tr class="'+c+'"><td>'+t+' · '+v.length+(v.length===1?' suerte':' suertes')+'</td><td class="n">'+ha(sum(v,'ar'))+'</td><td class="n">'+ha(sum(v,'pend'))+'</td><td class="n">'+Math.round(sum(v,'dias')/v.length)+'<small>promedio</small></td><td colspan="'+(fe?2:1)+'"></td></tr>'; }
-  var h='<div class="poplist '+k.toLowerCase()+'" id="poplist"><div class="dchead"><h3>Suertes pendientes · '+n+'<small>'+l.length+(l.length===1?' suerte':' suertes')+' · '+ha(sum(l,'pend'))+' ha · toque una para ver sus labores</small></h3><button class="chip" data-dact="popx">Ocultar</button></div>';
+  var h='<div class="poplist '+k.toLowerCase()+'" id="poplist"><div class="dchead"><h3>Suertes pendientes · '+n+'<small>'+l.length+(l.length===1?' suerte':' suertes')+' · '+ha(sum(l,'pend'))+' ha'+(cer?'':' · toque una para ver sus labores')+'</small></h3><button class="chip" data-dact="popx">Ocultar</button></div>';
   if(!l.length)return h+'<div class="dnote">No hay suertes pendientes en esta condición.</div></div>';
   var ts=['PLANTILLA','SOCA'].filter(function(t){return l.some(function(r){return (r.tipo==='PLANTILLA')===(t==='PLANTILLA');});});
   h+='<div class="tblwrap"><table class="dtable"><thead><tr><th>Lote</th><th class="n">Área prog. (ha)</th><th class="n">Ha pend.</th><th class="n">Días</th><th>Siembra / corte</th>'+(fe?'<th>Tipo</th>':'')+'</tr></thead><tbody>'+
     ts.map(function(t){ var v=l.filter(function(r){return (r.tipo==='PLANTILLA')===(t==='PLANTILLA');});
-      return v.map(function(r){ return '<tr class="pl" data-pl="'+esc(r.k)+'" data-pg="'+G+'"><td><button><b>'+esc(r.lt)+'</b><small>suerte '+esc(r.s)+'</small></button></td><td class="n">'+ha(r.ar)+'</td><td class="n"><b>'+ha(r.pend)+'</b></td><td class="n">'+r.dias+'</td><td>'+fdate(r.fc)+'</td>'+(fe?'<td>'+esc(r.impl.join(', '))+'</td>':'')+'</tr>'; }).join('')+tot('Total '+(t==='SOCA'?'socas':'plantillas'),v,'st'); }).join('')+
+      return v.map(function(r){ return '<tr'+(cer?'':' class="pl" data-pl="'+esc(r.k)+'" data-pg="'+G+'"')+'><td>'+(cer?'':'<button>')+'<b>'+esc(r.lt)+'</b><small>'+(cer?' · ':'')+'suerte '+esc(r.s)+'</small>'+(cer?'':'</button>')+'</td><td class="n">'+ha(r.ar)+'</td><td class="n"><b>'+ha(r.pend)+'</b></td><td class="n">'+r.dias+'</td><td>'+fdate(r.fc)+'</td>'+(fe?'<td>'+esc(r.impl.join(', '))+'</td>':'')+'</tr>'; }).join('')+tot('Total '+(t==='SOCA'?'socas':'plantillas'),v,'st'); }).join('')+
     (ts.length>1?tot('Total',l,'gt'):'')+'</tbody></table></div></div>';
   return h; }
 function dfilter(recs, except){
@@ -2149,7 +2266,7 @@ function timeline(kind, months){
     return '<button class="'+(has?'has':'')+'" data-dtl="'+kind+'" data-dm="'+i+'" aria-pressed="'+on+'" '+(has||on?'':'disabled')+'>'+q[1]+'</button>';}).join('')+'</div>';
 }
 function renderDash(){
-  var tab=D.tab, all=dashRecs(tab), ano=dashAno(), anos=dashAnos(), fe=tab.indexOf('fert')===0;
+  var tab=D.tab, all=dashRecs(tab), ano=dashAno(), anos=dashAnos(), fe=tab.indexOf('fert')===0, cer=cieDe(ano), pas=ano<yOf(HOY), RG=cer?cer.rules:S.rules, cor=!!cer&&puedeEditar();
   var base=dfilter(all,null);
   var prog=sum(base,'prog'), real=sum(base,'real'), pend=sum(base,'pend'), cerr=sum(base,'cerr');
   var withD=base.filter(function(x){return x.real>0 && x.dias>0;}), avgD=withD.length?withD.reduce(function(s,x){return s+x.dias;},0)/withD.length:0;
@@ -2168,7 +2285,7 @@ function renderDash(){
   var bPop=base, popv={IDEAL:0,NORMAL:0,TARDIO:0}; bPop.forEach(function(x){ if(x.pop) popv[x.pop]+=x.pend; }); var pendTot=popv.IDEAL+popv.NORMAL+popv.TARDIO;
   var mc=monthChart(dfilter(all,'mes'), Math.min(1320,dashEl.clientWidth||1000)-Math.max(32,2*16)-36);
   var monthsCorte=[], monthsLab=[]; all.forEach(function(x){ if(x.mc>=0&&monthsCorte.indexOf(x.mc)<0)monthsCorte.push(x.mc); if(x.ml>=0&&monthsLab.indexOf(x.ml)<0)monthsLab.push(x.ml); });
-  var r=fe?null:S.rules[tab], rs=S.rules['fertSOCA'+(tab==='fert2'?2:1)], rp=S.rules['fertPLANTILLA'+(tab==='fert2'?2:1)];
+  var r=fe?null:RG[tab], rs=RG['fertSOCA'+(tab==='fert2'?2:1)], rp=RG['fertPLANTILLA'+(tab==='fert2'?2:1)];
   var params = fe
     ? '<span>Parámetros de oportunidad</span><span class="pi">Soca IDEAL ≤'+rs[0]+' · Plantilla ≤'+rp[0]+'</span><span class="pn">NORMAL hasta '+rs[1]+' / '+rp[1]+'</span><span class="pt">TARDÍO más de '+rs[1]+' / '+rp[1]+'</span>'
     : '<span>Parámetros de oportunidad</span><span class="pi">IDEAL (≤'+r[0]+')</span><span class="pn">NORMAL ('+(r[0]+1)+'–'+r[1]+')</span><span class="pt">TARDÍO (&gt;'+r[1]+')</span>';
@@ -2192,8 +2309,8 @@ function renderDash(){
    '<div class="dhead"><div class="dtop"><div class="dtitle">'+ic('tablero',34,2)+'<div><h2>Tablero · '+titles[tab]+'</h2><small>Indicadores operativos · Zona Norte · '+ano+' · toque una gráfica para filtrar las demás</small></div></div>'+
      '<button class="dclose" data-dact="close" aria-label="Volver a la app">'+ic('atras',20,2.4)+'<span class="dcl">Volver a la app</span></button></div>'+
      '<div class="dtop"><div class="dtabs">'+[['rot1','Roturación 1ra labor'],['rot2','Roturación 2da labor'],['fert','Fertilización única / 1ra'],['fert2','Fertilización 2da']].map(function(t){return '<button data-dtab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</div><div class="params">'+params+'</div></div>'+
+     '<div class="anod"><span>Año</span>'+anos.map(function(a){return '<button data-dano="'+a+'" aria-pressed="'+(a===ano)+'">'+a+'</button>';}).join('')+'<em>'+(cer?'Cerrado':pas?'Abierto':'Año actual')+'</em>'+(cer?'<span class="anod-b"><button data-cie="xls">Descargar Excel</button><button class="o" data-cie="img">Imagen o PDF</button></span>':'')+'</div>'+
      '<button class="ftoggle" data-dact="ftoggle" aria-expanded="'+!!D.fopen+'">'+ic('buscar',18,2.2)+'Filtros'+((act.length||0)?' ('+act.length+')':'')+'</button><div class="slicers'+(D.fopen?' open':'')+'"><div class="slicer"><span>Zona</span><div class="activef"><span class="zchip">Zona Norte</span></div></div>'+
-       (anos.length>1?'<div class="slicer"><span>Año</span><div class="activef">'+anos.map(function(a){return '<button class="zchip" data-dano="'+a+'" aria-pressed="'+(a===ano)+'">'+a+'</button>';}).join('')+'</div></div>':'')+
        '<div class="slicer"><span>Fecha de corte o siembra · '+ano+'</span>'+timeline('corte',monthsCorte)+'</div>'+
        '<div class="slicer"><span>'+lab+' · '+ano+'</span>'+timeline('mes',monthsLab)+'</div>'+
        (act.length?'<div class="slicer"><span>Filtros activos</span><div class="activef">'+act.join('')+'<button class="clr" data-dact="clear">Quitar todos</button></div></div>':'')+
@@ -2210,31 +2327,32 @@ function renderDash(){
        '<div class="mh">Húmedo</div>'+cell('HUMEDO','OPORTUNO','Oportuno')+cell('HUMEDO','TARDIO','Tardío')+'</div>'+(sinS>0.001?'<div class="dnote">'+ha(sinS)+' ha realizadas no tienen dato de suelo.</div>':'')+'</div>'+
      '<div class="s8" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px">'+
        dcard('IDEAL','Ideal','var(--ok)', '% del área realizada')+dcard('NORMAL','Normal','var(--warn)','% del área realizada')+dcard('TARDIO','Tardía','var(--bad)','% del área realizada')+
-       '<div class="dc s12"><h3>Oportunidad del área pendiente<small>Calculada hoy, '+fdate(HOY)+', con las reglas vigentes · '+ha(pendTot)+' ha</small></h3><div class="bars">'+popRow('IDEAL','Ideal','var(--ok)')+popRow('NORMAL','Normal','var(--warn)')+popRow('TARDIO','Tardía','var(--bad)')+'</div><div class="dnote">Toque una barra para ver sus suertes pendientes.</div></div>'+
+       '<div class="dc s12"><h3>'+(pas?'Oportunidad de lo que quedó por hacer<small>Al 31 de diciembre de '+ano+' · '+ha(pendTot)+' ha'+(cer?' que pasaron a '+(ano+1):''):'Oportunidad del área pendiente<small>Calculada hoy, '+fdate(HOY)+', con las reglas vigentes · '+ha(pendTot)+' ha')+'</small></h3><div class="bars">'+popRow('IDEAL','Ideal','var(--ok)')+popRow('NORMAL','Normal','var(--warn)')+popRow('TARDIO','Tardía','var(--bad)')+'</div><div class="dnote">Toque una barra para ver sus suertes pendientes.</div></div>'+
      '</div>'+(D.pop?'<div class="dc s12" style="padding:0;border:0;background:none;box-shadow:none">'+popLista(bPop,D.pop)+'</div>':'')+
      '<div class="dc s6"><h3>Área realizada<small>'+implT+' · hectáreas y porcentaje</small></h3>'+bars(implRows,'impl',sum(implRows,'v'))+'</div>'+
      '<div class="dc s6"><h3>Área realizada<small>Por contratista · hectáreas y porcentaje</small></h3>'+bars(empRows,'emp',sum(empRows,'v'))+'</div>'+
      '<div class="dc s12 mchart"><h3>Área realizada por mes<small>Hectáreas realizadas según '+lab.toLowerCase()+' · toque un mes para filtrar</small></h3>'+mc.bars+'<div class="dnote">La precipitación se mostrará aquí cuando se registre la lluvia diaria de los pluviómetros en la app.</div></div>'+
-     '<div class="dc s12"><div class="dchead"><h3>Detalle por suerte<small>'+nSu+(nSu===1?' suerte':' suertes')+(rowsT.length!==nSu?' · '+rowsT.length+' registros':'')+' con los filtros actuales</small></h3><button class="chip" data-dact="tabla">'+(D.tabla?'Ocultar detalle':'Ver detalle')+'</button></div>'+
+     '<div class="dc s12"><div class="dchead"><h3>Detalle por suerte<small>'+nSu+(nSu===1?' suerte':' suertes')+(rowsT.length!==nSu?' · '+rowsT.length+' registros':'')+' con los filtros actuales'+(cor?' · toque una realizada para corregirla':'')+'</small></h3><button class="chip" data-dact="tabla">'+(D.tabla?'Ocultar detalle':'Ver detalle')+'</button></div>'+
        (D.tabla?'<div class="tblwrap"><table class="dtable"><thead><tr><th>Lote</th><th>Suerte</th><th>ZA</th><th>Siembra / corte</th><th>'+lab+'</th><th>'+(fe?'Tipo':'Implemento')+'</th><th>Contratista</th><th class="n">Prog. ha</th><th class="n">Real. ha</th><th class="n">Pend. ha</th><th class="n">Días</th><th>Oportunidad</th><th>Suelo</th></tr></thead><tbody>'+
-         rowsT.map(function(x){var o=x.op||(x.pop?x.pop+' (pend.)':(x.cerr?'No realizada':'')); return '<tr><td><b>'+esc(x.lt||'')+'</b></td><td>'+esc(x.s)+'</td><td>'+esc(x.za||'')+'</td><td>'+(x.fc?fshort(x.fc):'')+'</td><td>'+(x.f?fshort(x.f):'—')+'</td><td>'+esc(dImpl(x.impl))+'</td><td>'+esc(empL(x.emp))+'</td><td class="n">'+ha(x.prog)+'</td><td class="n">'+ha(x.real)+'</td><td class="n">'+ha(x.pend)+'</td><td class="n">'+(x.dias||'')+'</td><td>'+esc(cap(o.toLowerCase()))+'</td><td>'+esc(cap(String(x.suelo).toLowerCase()))+'</td></tr>';}).join('')+
+         rowsT.map(function(x){var o=x.op||(x.pop?x.pop+' (pend.)':(x.cerr?'No realizada':'')); var tc=cor&&x.real>0; return '<tr'+(tc?' class="cor" data-cor="'+x.i+'"':'')+'><td>'+(tc?'<button aria-label="Corregir lote '+esc(x.lt||'')+'">':'')+'<b>'+esc(x.lt||'')+'</b>'+(tc?'</button>':'')+'</td><td>'+esc(x.s)+'</td><td>'+esc(x.za||'')+'</td><td>'+(x.fc?fshort(x.fc):'')+'</td><td>'+(x.f?fshort(x.f):'—')+'</td><td>'+esc(dImpl(x.impl))+'</td><td>'+esc(empL(x.emp))+'</td><td class="n">'+ha(x.prog)+'</td><td class="n">'+ha(x.real)+'</td><td class="n">'+ha(x.pend)+'</td><td class="n">'+(x.dias||'')+'</td><td>'+esc(cap(o.toLowerCase()))+'</td><td>'+esc(cap(String(x.suelo).toLowerCase()))+'</td></tr>';}).join('')+
          '</tbody></table></div>':'')+
      '</div>'+
    '</div>'+
-   '<div class="dnote">Datos de la app: lo mismo que Pendientes. Lo hecho antes de la app viene de los libros de control 2026. Zona Norte.</div>'+
+   '<div class="dnote">'+(cer?'Datos guardados al cerrar '+ano+', el '+fdate(serF(new Date(cer.cuando)))+(cer.corr.some(function(q){return !q.des;})?', con las correcciones hechas después':'')+'. ':'Datos de la app: lo mismo que Pendientes. ')+' Lo hecho antes de la app viene de los libros de control 2026. Zona Norte.</div>'+
   '</div>';
   var sc=dashEl.scrollTop, tw=[].map.call(dashEl.querySelectorAll('.tblwrap'),function(e){return [e.scrollTop,e.scrollLeft];}); dashEl.innerHTML=h; dashEl.scrollTop=sc; [].forEach.call(dashEl.querySelectorAll('.tblwrap'),function(e,i){ if(tw[i]){ e.scrollTop=tw[i][0]; e.scrollLeft=tw[i][1]; } });
 }
 function dImpl(v){ return v==='POR DEFINIR'?'Por definir':nomImpl(v); }
 function openDash(){ dashEl.hidden=false; document.body.style.overflow='hidden'; renderDash(); dashEl.scrollTop=0; }
-function closeDash(){ if(location.hash==='#tablero'){ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){} } dashEl.hidden=true; document.body.style.overflow=''; tipEl.hidden=true; }
+function closeDash(){ if(abierta&&V.screen==='tablero')setTimeout(render,0); if(location.hash==='#tablero'){ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){} } dashEl.hidden=true; document.body.style.overflow=''; tipEl.hidden=true; }
 dashEl.addEventListener('click', function(ev){
-  var t=ev.target.closest('[data-dk],[data-dtab],[data-dact],[data-dtl],[data-drm],[data-dmes],[data-dpop],[data-pl],[data-dano]'); if(!t) return;
+  var t=ev.target.closest('[data-dk],[data-dtab],[data-dact],[data-dtl],[data-drm],[data-dmes],[data-dpop],[data-pl],[data-dano],[data-cor]'); if(!t) return;
   ev.stopPropagation();
   var a;
+  if((a=t.getAttribute('data-cor'))){ abrirCorr(dashAno(),D.tab,+a); return; }
   if((a=t.getAttribute('data-pl'))){ tipEl.hidden=true; abrirSuerte(a,t.getAttribute('data-pg')); return; }
   if((a=t.getAttribute('data-dpop'))){ D.pop=D.pop===a?null:a; tipEl.hidden=true; renderDash(); var pl=document.getElementById('poplist'), pb=dashEl.querySelector('[data-dpop="'+a+'"]'); if(pb)pb.focus({preventScroll:true}); if(pl)pl.scrollIntoView({block:'nearest',behavior:'smooth'}); tipEl.hidden=true; return; }
-  if((a=t.getAttribute('data-dano'))){ D.ano=+a; D.corte=[]; D.mes=[]; }
+  if((a=t.getAttribute('data-dano'))){ D.ano=+a; D.corte=[]; D.mes=[]; D.f={}; D.pop=null; }
   else if((a=t.getAttribute('data-dk'))){ var v=t.getAttribute('data-dv'); D.f[a]=(D.f[a]===v?null:v); }
   else if((a=t.getAttribute('data-dtab'))){ D.tab=a; D.f={}; D.corte=[]; D.mes=[]; D.pop=null; }
   else if((a=t.getAttribute('data-dtl'))){ var m=+t.getAttribute('data-dm'), arr=D[a], i=arr.indexOf(m); if(i>=0)arr.splice(i,1); else arr.push(m); }
@@ -2243,7 +2361,7 @@ dashEl.addEventListener('click', function(ev){
   else if((a=t.getAttribute('data-dact'))){ if(a==='close'){ closeDash(); return; } if(a==='clear'){ D.f={}; D.corte=[]; D.mes=[]; } if(a==='popx'){ D.pop=null; } if(a==='tabla'){ D.tabla=!D.tabla; } if(a==='ftoggle'){ D.fopen=!D.fopen; } }
   tipEl.hidden=true; renderDash();
 });
-document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && !dashEl.hidden && SM.hidden) closeDash(); });
+document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && !dashEl.hidden && SM.hidden && CI.hidden && IN.hidden) closeDash(); });
 dashEl.addEventListener('mousemove', function(ev){
   var t=ev.target.closest('[data-tip]'); if(!t){ tipEl.hidden=true; return; }
   tipEl.textContent=t.getAttribute('data-tip'); tipEl.hidden=false;
@@ -2416,6 +2534,7 @@ function infDatos(q){ var R=[],A=[],C=[];
 /* El dibujo de las dos hojas está en informe.js; aquí solo se juntan los datos */
 function infFecha(){ var d=sdate(HOY); return d.getUTCDate()+' de '+MESES[d.getUTCMonth()]+' de '+d.getUTCFullYear(); }
 function infPaginas(q){
+  if(INF.a)return LABINF.anual(anualDatos(INF.a));
   if(INF.r)return LABINF.ruta(infRuta(INF.r));
   var B=infDatos(q), ini=B.some(function(b){return b.l.some(function(f){return f.r.ti==='I';});});
   var noms={}; B.forEach(function(b){b.l.forEach(function(f){noms[f.r.tec||'Sin técnico']=1;});}); noms=Object.keys(noms).sort(function(a,b){return (a==='Sin técnico')-(b==='Sin técnico')||a.localeCompare(b,'es');});
@@ -2429,7 +2548,8 @@ function infRuta(R){ var B=R.g==='fert'?ruBulTotal(R.l):null;
     l:R.l.map(function(f){ var i=ruImpl(f.x), b=R.g==='fert'?bultosDe(f.x):null, n=[]; if(b)n.push([bultosTxt(b),b.falta?'falta':'ok']); if(f.x.com)n.push(['Comentario: '+f.x.com,'com']);
       return {ord:f.x.asig.ord,lote:f.r.lote,finca:f.r.sector||fincaDe(f.r.lote),ste:/^Lote /.test(f.r.ste)?'—':f.r.ste,lab:ruLab(f.x).replace(/ aplicación \((.*)\)$/,' $1'),imp:i?nomImpl(i):'',dias:f.r.dias,h:f.x.pend,o:R.g==='mal'?null:opp(f.x),notas:n}; }),
     bul:B&&B.l.length?{l:B.l.map(function(p){return [p.n,foTxt(p.t)];}),tot:foTxt(Math.round(B.l.reduce(function(s,p){return s+p.t;},0)*10)/10),sub:(B.sin.length?'No incluye '+(B.sin.length===1?'el lote ':'los lotes ')+B.sin.join(', ')+': falta su fórmula. ':'')+'Dosis de Formulaciones por el área por hacer.'}:null}; }
-function infNombre(ext,i,n){ return INF.r?norm(infRutaT()).replace(/[^a-z0-9]+/gi,'_')+'_'+iso(HOY)+(n>1?'_'+(i+1):'')+'.'+ext:'Pendientes_'+(INF.q?norm(INF.q).replace(/[^a-z0-9]+/gi,'_'):'general')+'_'+iso(HOY)+(n>1?'_'+(i+1):'')+'.'+ext; }
+function infTit(){ return INF.a?'Labores '+INF.a:INF.r?infRutaT():'Informe de pendientes'; }
+function infNombre(ext,i,n){ return INF.a?'Labores_'+INF.a+'_Zona_Norte'+(n>1?'_'+(i+1):'')+'.'+ext:INF.r?norm(infRutaT()).replace(/[^a-z0-9]+/gi,'_')+'_'+iso(HOY)+(n>1?'_'+(i+1):'')+'.'+ext:'Pendientes_'+(INF.q?norm(INF.q).replace(/[^a-z0-9]+/gi,'_'):'general')+'_'+iso(HOY)+(n>1?'_'+(i+1):'')+'.'+ext; }
 function infBajar(b,nom){ var u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download=nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},8000); }
 function infBlob(cv,t,c){ return new Promise(function(ok,ko){ cv.toBlob(function(b){ if(b)ok(b); else ko(new Error('imagen vacía')); },t,c); }); }
 /* PDF carta vertical, una imagen por página */
@@ -2442,17 +2562,17 @@ function infPDF(ims,tit){ var en=new TextEncoder(), pa=[], off=0, xr=[], n=ims.l
     obj(g+2,function(){put('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.d.length+' >>\nstream\n');put(im.d);put('\nendstream');}); });
   var to=3+n*3, xo=off, s='xref\n0 '+(to+1)+'\n0000000000 65535 f \n'; for(var k=1;k<=to;k++)s+=('000000000'+xr[k]).slice(-10)+' 00000 n \n';
   put(s+'trailer\n<< /Size '+(to+1)+' /Root 1 0 R /Info 3 0 R >>\nstartxref\n'+xo+'\n%%EOF\n'); return new Blob(pa,{type:'application/pdf'}); }
-function cerrarInforme(){ IN.hidden=true; IN.innerHTML=''; INF.pags=[]; INF.files=null; INF.r=null; if(RU.hidden)document.documentElement.style.overflow=''; }
+function cerrarInforme(){ IN.hidden=true; IN.innerHTML=''; INF.pags=[]; INF.files=null; INF.r=null; INF.a=null; if(RU.hidden)document.documentElement.style.overflow=''; }
 function abrirInforme(q){ INF.q=q||''; IN.hidden=false; document.documentElement.style.overflow='hidden'; pintarInforme(); }
 function pintarInforme(){ var n=++INF.n, T=tbTecs(tbFilas()), cel=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!!navigator.canShare;
-  IN.innerHTML='<div class="smod-card inf"><div class="smod-hd">'+volverB('inx')+'<h2>'+(INF.r?esc(infRutaT()):'Informe de pendientes')+'</h2><button class="iconbtn" data-inx="cerrar" aria-label="Cerrar">'+ic('cerrar',24)+'</button></div><div class="inf-q" role="group" aria-label="¿Para quién?"'+(INF.r?' hidden':'')+'>'+[''].concat(INF.r?[]:T).map(function(t){return '<button data-inq="'+esc(t)+'" aria-pressed="'+(t===INF.q)+'">'+esc(t||'General')+'</button>';}).join('')+'</div>'+
+  IN.innerHTML='<div class="smod-card inf"><div class="smod-hd">'+volverB('inx')+'<h2>'+esc(infTit())+'</h2><button class="iconbtn" data-inx="cerrar" aria-label="Cerrar">'+ic('cerrar',24)+'</button></div><div class="inf-q" role="group" aria-label="¿Para quién?"'+(INF.r||INF.a?' hidden':'')+'>'+[''].concat(INF.r||INF.a?[]:T).map(function(t){return '<button data-inq="'+esc(t)+'" aria-pressed="'+(t===INF.q)+'">'+esc(t||'General')+'</button>';}).join('')+'</div>'+
     '<div class="smod-bd inf-v" id="infV"><p class="small">Armando el informe…</p></div><div class="inf-b"><p id="infM" role="status"></p><button class="bx pri" data-inx="png" disabled>'+(cel?'Enviar por WhatsApp':'Descargar imagen')+'</button><button class="bx gh" data-inx="pdf" disabled>'+(cel?'Enviar PDF':'Descargar PDF')+'</button></div></div>';
   var F=document.fonts&&document.fonts.load?Promise.all(['700 30px "Barlow Semi Condensed"','20px "Atkinson Hyperlegible"','700 20px "Atkinson Hyperlegible"'].map(function(f){return document.fonts.load(f);})).catch(function(){}):Promise.resolve();
   F.then(function(){ if(n!==INF.n||IN.hidden)return; INF.pags=infPaginas(INF.q); INF.cel=cel; var N=INF.pags.length;
-    document.getElementById('infV').innerHTML=INF.pags.map(function(c,i){return '<img alt="'+esc((INF.r?infRutaT():'Informe de pendientes '+(INF.q||'general'))+', página '+(i+1))+'" src="'+c.toDataURL('image/jpeg',0.85)+'">';}).join('');
+    document.getElementById('infV').innerHTML=INF.pags.map(function(c,i){return '<img alt="'+esc((INF.r||INF.a?infTit():'Informe de pendientes '+(INF.q||'general'))+', página '+(i+1))+'" src="'+c.toDataURL('image/jpeg',0.85)+'">';}).join('');
     /* se preparan antes de tocar el botón: el celular solo deja compartir justo después del toque */
     return Promise.all([Promise.all(INF.pags.map(function(c){return infBlob(c,'image/png');})),Promise.all(INF.pags.map(function(c){return infBlob(c,'image/jpeg',0.92).then(function(b){return b.arrayBuffer();}).then(function(b){return {d:new Uint8Array(b),w:c.width,h:c.height};});}))]).then(function(x){ if(n!==INF.n||IN.hidden)return;
-      INF.files={png:x[0].map(function(b,i){return new File([b],infNombre('png',i,N),{type:'image/png'});}),pdf:[new File([infPDF(x[1],INF.r?infRutaT():'Pendientes de labores'+(INF.q?' · '+INF.q:''))],infNombre('pdf',0,1),{type:'application/pdf'})]};
+      INF.files={png:x[0].map(function(b,i){return new File([b],infNombre('png',i,N),{type:'image/png'});}),pdf:[new File([infPDF(x[1],INF.r||INF.a?infTit():'Pendientes de labores'+(INF.q?' · '+INF.q:''))],infNombre('pdf',0,1),{type:'application/pdf'})]};
       [].forEach.call(IN.querySelectorAll('.inf-b button'),function(b){b.disabled=false;}); }); }).catch(function(e){ if(n===INF.n&&!IN.hidden)document.getElementById('infV').innerHTML='<p class="small">No se pudo armar el informe: '+esc(e.message)+'</p>'; }); }
 IN.addEventListener('click',function(ev){ if(ev.target===IN){ cerrarInforme(); return; } var b=ev.target.closest('button'), a, m; if(!b)return;
   if(b.hasAttribute('data-inq')){ INF.q=b.getAttribute('data-inq'); pintarInforme(); return; } a=b.getAttribute('data-inx'); if(a==='cerrar'){ cerrarInforme(); return; }
@@ -2464,10 +2584,12 @@ document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&!IN.hidd
 var CX=document.createElement('div'); CX.className='smod cxm'; CX.hidden=true; CX.setAttribute('role','dialog'); CX.setAttribute('aria-modal','true'); CX.setAttribute('aria-label','Cargar Excel'); document.body.appendChild(CX);
 var CXD={paso:'',files:[],T:null,R:null,no:{},foto:'',antes:null};
 var CX_G=[['hec','Labores hechas que faltan en la app','Quedan terminadas con los datos del Excel'],['mal','Malezas ya aplicadas','Tienen área digitada en el Excel; las que no traen fecha quedan «sin fecha»'],['cor','Correcciones a lo que ya estaba hecho','El Excel cambió un dato de una labor terminada'],['nue','Suertes nuevas','No estaban en la app'],['pen','Cambios en lo pendiente','Implementos, tipos y labores que faltan por hacer'],['vue','Vuelven a Por hacer','La app las da por terminadas y el Excel tiene malezas pendientes']];
-var CX_A=[['rev','Para revisar a mano'],['app','La app tiene más avance que el Excel'],['sin','Malezas sin suerte en la app'],['rep','Suertes repetidas en el Excel'],['impl','Los libros no coinciden en el implemento'],['unica','El Excel dice única y la app tiene una segunda labor'],['frac','Abono fraccionado sin escoger la segunda'],['doble','Roturación con el implemento por definir'],['area','Áreas distintas en lo pendiente'],['corte','Fechas de corte distintas'],['tipo','Soca o plantilla distinta'],['solo','Pendientes que solo están en la app']];
+var CX_A=[['rev','Para revisar a mano'],['cie','De un año ya cerrado: no se cambia'],['app','La app tiene más avance que el Excel'],['sin','Malezas sin suerte en la app'],['rep','Suertes repetidas en el Excel'],['impl','Los libros no coinciden en el implemento'],['unica','El Excel dice única y la app tiene una segunda labor'],['frac','Abono fraccionado sin escoger la segunda'],['doble','Roturación con el implemento por definir'],['area','Áreas distintas en lo pendiente'],['corte','Fechas de corte distintas'],['tipo','Soca o plantilla distinta'],['solo','Pendientes que solo están en la app']];
 function cxFoto(){ return JSON.stringify(S.items); }
 function cxNom(v){ return v.lab==='rot'?ordN(v.num)+' roturación':v.lab==='fert'?(v.num===2?'2da fertilización':'fertilización única o 1ra'):ordN(v.num)+' aplicación de malezas'; }
-function cxComparar(){ CXD.foto=cxFoto(); CXD.R=XLAB.comparar(CXD.T,{items:S.items,eventos:S.eventos||[],hoy:HOY,ano:yOf(HOY),filas:filas,libro:deLibro,area:function(l,t,f){return areaVig(l,t,f);},op:function(x,f){return liveOp(ruleKey(x),x.corte,f);},dia:fdate,ha:ha,emp:empL,imp:nomImpl,nom:function(v){return cxNom(v);}}); CXD.no={}; }
+function cxComparar(){ CXD.foto=cxFoto(); CXD.R=XLAB.comparar(CXD.T,{items:S.items,eventos:S.eventos||[],hoy:HOY,ano:yOf(HOY),filas:filas,libro:deLibro,area:function(l,t,f){return areaVig(l,t,f);},op:function(x,f){return liveOp(ruleKey(x),x.corte,f);},dia:fdate,ha:ha,emp:empL,imp:nomImpl,nom:function(v){return cxNom(v);},cerrado:Object.keys(S.cierres||{}).length?cxCerrado:null}); CXD.no={}; }
+/* Con un año cerrado, el Excel ya no lo cambia: solo avisa */
+function cxCerrado(f,ids){ return f?!!cieDe(yOf(f)):ids?Object.keys(S.cierres).some(function(a){ var c=S.cierres[a]; return CIE_L.some(function(l){ return (c.recs[l[0]]||[]).some(function(r){return r.real>0&&ids.indexOf(r.it)>=0;}); }); }):false; }
 function cxSel(){ return CXD.R.cambios.filter(function(c){return !CXD.no[c.id];}); }
 function abrirCargar(){ if(!puedeEditar()||!window.XLAB)return; CXD={paso:'elegir',files:[],T:null,R:null,no:{},foto:'',antes:null}; CX.hidden=false; document.documentElement.style.overflow='hidden'; pintarCX(); }
 function cerrarCargar(){ CX.hidden=true; CX.innerHTML=''; CXD.R=CXD.T=null; document.documentElement.style.overflow=''; if(abierta&&V.screen!=='registro')render(); }
@@ -2490,7 +2612,7 @@ function pintarCX(foco){ var p=CXD.paso, h='', b='';
 function cxCuenta(){ CX_G.forEach(function(g){ var e=CX.querySelector('[data-cxn="'+g[0]+'"]'); if(e)e.textContent=cxTit(g[0]); }); var n=cxSel().length, e=CX.querySelector('#cxN'); if(e){ e.textContent=n; e.parentNode.disabled=!n; } CX.querySelector('#cxT').innerHTML=cxTabla(); }
 function cxCargar(){ var m=CX.querySelector('#cxM'); if(cxFoto()!==CXD.foto){ cxComparar(); pintarCX(); CX.querySelector('#cxM').textContent='Los datos de la app cambiaron mientras revisaba. Se comparó de nuevo: revise y vuelva a oprimir Cargar.'; return; }
   var cs=cxSel(); if(!cs.length)return; var ah=new Date(), dos=function(n){return ('0'+n).slice(-2);}; CXD.tab=cxTabla(); CXD.resp='Respaldo_Labores_'+iso(HOY)+'_'+dos(ah.getHours())+dos(ah.getMinutes())+'.json';
-  try{ infBajar(new Blob([JSON.stringify({app:'labores',cuando:ah.toISOString(),docs:{items:S.items,rules:S.rules,lluvia:S.lluvia,eventos:S.eventos,meta:S.meta,listas:S.listas}})],{type:'application/json'}),CXD.resp); }catch(e){ m.textContent='No se pudo guardar el respaldo, así que no se cargó nada.'; return; }
+  try{ infBajar(new Blob([JSON.stringify({app:'labores',cuando:ah.toISOString(),docs:{items:S.items,rules:S.rules,lluvia:S.lluvia,eventos:S.eventos,meta:S.meta,listas:S.listas,cierres:S.cierres}})],{type:'application/json'}),CXD.resp); }catch(e){ m.textContent='No se pudo guardar el respaldo, así que no se cargó nada.'; return; }
   CXD.antes={items:clon(S.items),meta:clon(S.meta||{})}; CXD.n=cs.length; XLAB.aplicar(S.items,cs);
   S.meta=Object.assign({},S.meta,{cargas:((S.meta||{}).cargas||[]).concat([{cuando:ah.toISOString(),por:me().nombre,n:cs.length,archivos:CXD.T.arch.map(function(a){return a.nombre;})}]).slice(-20)});
   save(['items','meta']); CXD.foto=cxFoto(); CXD.paso='listo'; pintarCX(); }
@@ -2681,7 +2803,7 @@ function tarjetaLab(x,ed){
       (f!=='cerrar'?'<button class="lnk bad" data-sm="cerrar-f" data-id="'+x.id+'">No se realizó (cerrar con motivo)</button>':'')+'</div>';
     if(f==='reg'||f==='cerrar'||(asig&&!f)){
       h+='<div class="lab-form">'+(f==='cerrar'?'':'<div class="fr"><label for="sm-a-'+x.id+'">Hectáreas</label><input class="in" id="sm-a-'+x.id+'" inputmode="decimal" value="'+String(x.pend).replace('.',',')+'"><button class="bx ok" data-sm="g-reg" data-id="'+x.id+'">'+ic('check',18)+'Registrar</button></div>'+
-        '<div class="fr"><label for="sm-f-'+x.id+'">Fecha de realización</label><input class="in" type="date" id="sm-f-'+x.id+'" value="'+iso(HOY)+'" max="'+iso(HOY)+'">'+(x.labor==='mal'?'<label class="sinf"><input type="checkbox" data-sinf="'+x.id+'" id="sm-sf-'+x.id+'">Sin fecha</label>':'')+'</div>'+(x.labor==='mal'?'<div class="small" id="sm-sn-'+x.id+'" hidden>Queda hecha, pero no cuenta en «a tiempo».</div>':''))+
+        '<div class="fr"><label for="sm-f-'+x.id+'">Fecha de realización</label><input class="in" type="date" id="sm-f-'+x.id+'" value="'+iso(HOY)+'" max="'+iso(HOY)+'">'+(x.labor==='mal'&&yOf(HOY)<=ANO_SF?'<label class="sinf"><input type="checkbox" data-sinf="'+x.id+'" id="sm-sf-'+x.id+'">Sin fecha</label>':'')+'</div>'+(x.labor==='rot'||x.labor==='fert'?'<div class="fr"><label for="sm-su-'+x.id+'">Condición del suelo</label><select class="in" id="sm-su-'+x.id+'">'+sueloOpc('','Sin dato')+'</select></div>':'')+(x.labor==='mal'&&yOf(HOY)<=ANO_SF?'<div class="small" id="sm-sn-'+x.id+'" hidden>Queda hecha, pero no cuenta en «a tiempo».</div>':''))+
         '<div class="fr"><input class="in" id="sm-o-'+x.id+'" placeholder="Observación / motivo'+(f==='cerrar'?' (obligatorio)':' (obligatorio para cerrar)')+'"></div>'+
         '<button class="bx warn" data-sm="g-cerrar" data-id="'+x.id+'">⊘ Cerrar sin realizar (0 ha · clima u otra razón)</button>'+(f?'<button class="bx gh" data-sm="x">Cancelar</button>':'')+'</div>';
     }
@@ -2729,8 +2851,9 @@ SM.addEventListener('click',function(ev){
     if(!(area>0)){ toast('Escriba las hectáreas hechas.'); return; }
     if(area>x.pend+0.001){ toast('No puede pasar de '+ha(x.pend)+' ha pendientes.'); return; }
     if(!sinF&&fe<x.corte){ toast('La fecha no puede ser antes del '+(x.tipo==='PLANTILLA'?'siembra':'corte')+'.'); return; }
-    S.eventos.push({id:'e'+Date.now(), item:x.id, labor:x.labor, area:r2(area), det:(x.asig&&x.asig.impl)||x.det, empresa:(x.asig&&x.asig.emp)||'', equipo:(x.asig&&x.asig.eq)||undefined, obs:obs, fecha:fe, cuando:ahora, por:u, via:'ventana'});
-    x.pend=Math.max(0,r2(x.pend-area)); x.hecho=r2((x.hecho||0)+area); if(!sinF)x.fecha=fe; V.sm.form=null; guardarSM('Registrado: '+ha(area)+' ha'+(sinF?', sin fecha':'')+'.'); return; }
+    if(fe>HOY){ toast('La fecha no puede ser después de hoy.'); return; }
+    if(fe&&cieDe(yOf(fe))&&tabDe(x)){ abrirTarde(x,r2(area),fe,obs,valIn('sm-su-'+id)); return; }
+    regAvance(x,area,fe,obs,valIn('sm-su-'+id)); V.sm.form=null; guardarSM('Registrado: '+ha(area)+' ha'+(sinF?', sin fecha':'')+'.'); return; }
   if(a==='g-cerrar'&&x){ var mot=valIn('sm-o-'+id); if(mot.length<3){ toast('Escriba el motivo para cerrar sin realizar.'); var oi=SM.querySelector('#sm-o-'+id); if(oi)oi.focus(); return; }
     S.eventos.push({id:'e'+Date.now(), item:x.id, labor:x.labor, area:0, cerrada:true, obs:mot, fecha:HOY, cuando:ahora, por:u, via:'ventana'});
     x.cerrada={motivo:mot,fecha:HOY,por:u,ha:x.pend}; x.pend=0; V.sm.form=null; guardarSM('Labor cerrada sin realizar.'); return; }

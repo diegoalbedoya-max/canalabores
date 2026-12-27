@@ -74,7 +74,11 @@ function comparar(T,ctx){
   function vivos(l,lab,num){ return I.filter(function(x){return x.labor===lab&&(x.num||1)===num&&x.ciclo===l;}); }
   var cic={}; I.forEach(function(x){ if(x.labor==='prep')return; var l=lote(x.lote); (cic[l]=cic[l]||{})[x.ciclo]=x.corte; });
   function ciclo(l,c){ var m=cic[l]||{}, k=Object.keys(m).filter(function(q){return Math.abs(m[q]-c)<=DIAS;}).sort(function(a,b){return Math.abs(m[a]-c)-Math.abs(m[b]-c);})[0]; return k||null; }
-  function cam(g,v,que,ops,nota,ha){ C.push({id:'c'+(n++),g:g,l:v.l,s:v.s,lab:v.lab,num:v.num,que:que,ha:ha,f:v.f,d:v.d,e:v.e,nota:nota||'',ops:ops}); }
+  function cam0(g,v,que,ops,nota,ha){ C.push({id:'c'+(n++),g:g,l:v.l,s:v.s,lab:v.lab,num:v.num,que:que,ha:ha,f:v.f,d:v.d,e:v.e,nota:nota||'',ops:ops}); }
+  /* Año cerrado (26-dic-2026): lo realizado en ese año, o sin fecha, no se carga; se avisa */
+  function cam(g,v,que,ops,nota,ha,otro,ids){ var z=ctx.cerrado, m='';
+    if(z&&(g==='hec'||g==='mal'||g==='cor'||(g==='nue'&&v.h>MIN))){ if(!v.f&&g!=='cor')m='está hecha en el Excel, pero sin fecha; póngale la fecha para cargarla'; else if(v.f&&z(v.f)||otro&&z(otro))m=(g==='cor'?que.charAt(0).toLowerCase()+que.slice(1):'el Excel dice '+ctx.ha(v.h)+' ha el '+ctx.dia(v.f))+'; ese año ya está cerrado, use «Corregir» en el Tablero'; else if(g!=='cor'&&ids&&z(null,ids))m='tiene avance en un año ya cerrado; registre en su ventana las '+ctx.ha(ha)+' ha que faltan'; }
+    if(m){ avi(v.l,ctx.nom(v)+': '+m,'cie'); return; } cam0(g,v,que,ops,nota,ha); }
   function avi(l,t,k){ if(!A.some(function(a){return a.l===l&&a.t===t;}))A.push({l:l,t:t,k:k||''}); }
   function lb(v,x){ var o={f:v.f,emp:v.e,dias:v.f?v.f-x.corte:0,op:v.op||(v.f?ctx.op(x,v.f):''),suelo:v.su||'',y:ctx.ano}; if(v.f&&v.di>0&&v.lab!=='mal')o.dias=v.di; return o; }
   X.rep.forEach(function(l){ avi(l,'está repetido en el Excel con el mismo corte; se sumaron sus áreas','rep'); });
@@ -111,12 +115,12 @@ function comparar(T,ctx){
       if(viv.length!==G.length||(G.length>1&&hA>0.1)){ avi(v.l,ctx.nom(v)+': el Excel dice '+ctx.ha(v.h)+' ha hechas y la app '+ctx.ha(hA)+', repartidas o cerradas; revísela en su ventana','rev'); return; }
       var nt=[v.via||'']; var as=G.map(function(x){return x.asig&&x.asig.emp;}).filter(Boolean); if(v.e&&as.length&&as.some(function(e){return nor(e)!==nor(v.e);}))nt.push('En la app estaba asignada a '+as.map(ctx.emp).join(' y '));
       if(v.lab!=='mal'&&!(v.p>MIN)&&dif(pA+hA,v.h))nt.push('La app tenía '+ctx.ha(r2(pA+hA))+' ha; queda terminada con '+ctx.ha(v.h));
-      cam(v.lab==='mal'?'mal':'hec',v,'',[function(J){ var g=J.filter(function(x){return ids.indexOf(x.id)>=0;}), x=g.filter(function(y){return !y.parte;})[0]||g[0]; if(!x)return; g.forEach(function(y){ if(y!==x)J.splice(J.indexOf(y),1); }); hecho(x,v); }],nt.filter(Boolean).join('. '),r2(v.h-hA));
+      cam(v.lab==='mal'?'mal':'hec',v,'',[function(J){ var g=J.filter(function(x){return ids.indexOf(x.id)>=0;}), x=g.filter(function(y){return !y.parte;})[0]||g[0]; if(!x)return; g.forEach(function(y){ if(y!==x)J.splice(J.indexOf(y),1); }); hecho(x,v); }],nt.filter(Boolean).join('. '),r2(v.h-hA),null,ids);
       return; }
     if(hA>v.h+MIN){ avi(v.l,ctx.nom(v)+': la app tiene '+ctx.ha(hA)+' ha hechas y el Excel '+ctx.ha(v.h)+'; se conserva lo de la app','app'); return; }
     if(v.h>MIN){ var x0=G[0], b0=G.length===1&&!ctx.eventos.some(function(e){return e.item===x0.id&&e.area>0;})&&ctx.libro(x0); if(b0){ var ds=[];
         if(v.f&&v.f!==b0.f)ds.push('fecha '+(b0.f?ctx.dia(b0.f):'sin fecha')+' → '+ctx.dia(v.f)); if(v.e&&nor(v.e)!==nor(b0.emp))ds.push('contratista '+(b0.emp?ctx.emp(b0.emp):'sin dato')+' → '+ctx.emp(v.e)); if(v.d&&nor(v.d)!==nor(x0.det))ds.push((v.lab==='fert'?'tipo ':'implemento ')+(x0.det?ctx.imp(x0.det):'sin dato')+' → '+ctx.imp(v.d)); if(v.su&&nor(v.su)!==nor(b0.suelo))ds.push('suelo '+(b0.suelo?b0.suelo.toLowerCase():'sin dato')+' → '+v.su.toLowerCase());
-        if(ds.length)cam('cor',v,'Corrige: '+ds.join('; '),[function(J){ var x=J.filter(function(y){return y.id===x0.id;})[0]; if(!x)return; var ph=x.pend, pa=x.area; hecho(x,Object.assign({},v,{e:v.e||b0.emp,d:v.d||x.det,su:v.su||b0.suelo})); x.pend=ph; x.area=pa; }],'',0); } return; }
+        if(ds.length)cam('cor',v,'Corrige: '+ds.join('; '),[function(J){ var x=J.filter(function(y){return y.id===x0.id;})[0]; if(!x)return; var ph=x.pend, pa=x.area; hecho(x,Object.assign({},v,{e:v.e||b0.emp,d:v.d||x.det,su:v.su||b0.suelo})); x.pend=ph; x.area=pa; }],'',0,b0.f); } return; }
     /* pendiente en los dos */
     if(v.lab!=='mal'&&v.num===1&&dif(v.a,pA)&&pA>0)avi(v.l,'área '+ctx.ha(pA)+' ha en la app (OSA) y '+ctx.ha(v.a)+' en el Excel; en lo pendiente queda la de la app','area');
     if(v.d){ var ca=viv.filter(function(x){return !x.asig&&nor(x.det)!==nor(v.d);}); if(ca.length&&v.lab!=='mal'){ var ic=ca.map(function(x){return x.id;}), an=ca[0].det&&nor(ca[0].det)!=='PORDEFINIR'?ctx.imp(ca[0].det):'por definir'; cam('pen',v,an+' → '+ctx.imp(v.d),[function(J){ J.forEach(function(x){ if(ic.indexOf(x.id)>=0)x.det=v.d; }); }],'',pA); } } });

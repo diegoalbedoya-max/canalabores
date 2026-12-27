@@ -131,5 +131,18 @@ function hojas(d){ var h=d.hoy, A=d.rot.slice().sort(porRuta), B=d.fert.slice().
     hojaTabla('ROTURACIÓN','Tabla1',C_ROT,[sub(4,nR,K,d.rot),[]],d.rot.map(function(x,i){return filaRot(x,i+4,h);})),
     hojaTabla('FERT. REALIZADO 2024','Tabla6',C_FERR,[sub(3,d.fertR.length,KF,d.fertR)],d.fertR.map(function(x,i){return filaFer(x,i+3,h,true);})),
     hojaAbono(d.abono),hojaHerb(d.herb),hojaListas(d.empresas),hojaInv(d.inv)]; }
-window.XPROG={hojas:hojas,libro:libro,armar:function(d){return libro(hojas(d));},semana:semana};
+/* Año cerrado (26-dic-2026): resumen, cuadrante de suelo y oportunidad, detalle por suerte y correcciones */
+function anual(d){ function n(v){return {v:r2(v),s:3};} function b(v){return {v:v,s:5};} function p(v,t){ return t>0?Math.round(v/t*1000)/10:''; }
+  var R=[[{v:'Labores de campo '+d.a+' · Zona Norte · Producciones Agrícolas CAVI',s:4}],[{v:'Datos guardados al cerrar '+d.a+', el '+d.fecha+'. Por hacer: lo que faltaba el 31 de diciembre.',s:7}],[]], C1=['Labor','Realizadas ha','Por hacer ha','Cerradas sin realizar ha','Avance %','Ideal ha','Normal ha','Tardío ha','Sin plazo o sin fecha ha','Promedio días'];
+  R.push(cab(C1)); d.L.forEach(function(l){ var o=l.op; R.push([b(l.n),n(l.real),n(l.pend),n(l.cerr),p(l.real,l.real+l.pend),n(o.IDEAL),n(o.NORMAL),n(o.TARDIO),n(Math.max(0,l.real-o.IDEAL-o.NORMAL-o.TARDIO)),l.dias?Math.round(l.dias*10)/10:'']); });
+  var MS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']; R.push([],[{v:'Hectáreas realizadas por mes',s:4}],cab(['Labor'].concat(MS,['Sin fecha']))); d.L.forEach(function(l){ R.push([b(l.n)].concat(l.mes.map(n),[n(l.sf)])); });
+  var Q=[[{v:'Condición del suelo y oportunidad · '+d.a,s:4}],[{v:'Hectáreas realizadas. Oportuno reúne Ideal y Normal. El porcentaje es dentro de cada condición de suelo.',s:7}],[],cab(['Labor','Suelo','Oportuno ha','Oportuno %','Tardío ha','Tardío %','Total ha'])];
+  d.L.forEach(function(l){ if(l.t==='mal')return; [['FRIABLE','Friable'],['HUMEDO','Húmedo']].forEach(function(s){ var o=l.q[s[0]+'|OPORTUNO']||0, t=l.q[s[0]+'|TARDIO']||0; Q.push([b(l.n),s[1],n(o),p(o,o+t),n(t),p(t,o+t),n(o+t)]); }); Q.push([b(l.n),'Sin dato de suelo','','','','',n(l.ss)]); });
+  Q.push([],[{v:'Por implemento, tipo y contratista',s:4}],cab(['Labor','Grupo','Nombre','Realizadas ha'])); d.L.forEach(function(l){ l.impl.forEach(function(x){Q.push([b(l.n),l.t.indexOf('rot')===0?'Implemento':'Tipo',x[0],n(x[1])]);}); l.emp.forEach(function(x){Q.push([b(l.n),'Contratista',x[0],n(x[1])]);}); });
+  var CD=['Labor','Lote','Suerte','Tecnico','Zona agroecologica','Soca o plantilla','Corte o siembra','Fecha de la labor','Implemento o tipo','Contratista','Realizada ha','Por hacer ha','Cerrada sin realizar ha','Dias','Oportunidad','Suelo'], f=[];
+  d.L.forEach(function(l){ l.f.forEach(function(x){ f.push([l.n,x.l,x.s,x.tec,x.za,x.tipo,F(x.c),F(x.f),x.im,x.em,n(x.real),n(x.pend),n(x.cerr),x.dias||'',x.op,x.su]); }); });
+  var o=[{nombre:'Resumen',filas:R,anchos:[28,14,13,13,11,11,11,11,13,11,9,9,9,11],activa:true},{nombre:'Suelo y oportunidad',filas:Q,anchos:[28,20,24,14,12,11,12]},hojaTabla('Detalle','Detalle'+d.a,CD,[],f,{anchos:[26,8,12,22,12,12,13,13,24,18,12,12,14,8,12,10]})];
+  if(d.corr.length)o.push({nombre:'Correcciones',filas:[cab(['Fecha','Quién','Lote','Labor','Qué cambió','Total antes ha','Total después ha'])].concat(d.corr.map(function(c){return [c.cuando,c.por,c.l,c.n,c.que,n(c.t0),n(c.t1)];})),anchos:[14,20,8,26,60,14,16],fijar:1});
+  return o; }
+window.XPROG={anual:anual,hojas:hojas,libro:libro,armar:function(d){return libro(hojas(d));},semana:semana};
 })();
