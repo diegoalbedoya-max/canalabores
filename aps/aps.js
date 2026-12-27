@@ -538,96 +538,30 @@ function vAnios(){
     '<p class="aps-note">Al abrir un cierre, toda la app (resumen, detalle, sembradas, Excel e imagen) muestra ese año tal como quedó. Los datos quedan en este equipo; guarde también el Excel del cierre.</p></section>'; }
 
 /* ================= Imagen para WhatsApp (una sola imagen) ================= */
-var LABW=176; /* ancho máximo del texto de la labor en la imagen */
-var X={su:72,sec:146,ar:300,lab:310,co:494}; /* columnas del detalle en la imagen (Lote, Suerte Ing., Sector, Área, Labor, Corte) */
-function imagenCanvas(){
-  var list=visibles(), R=resumen(list), W=620, S=2, pad=18, rowH=26;
-  var esc_=escalaLucro(enProceso(list).map(lucro));
-  var blocks=ZONAS.map(function(z){return {z:z,det:enProceso(list,z),sem:sembradas(list,z)};});
-  var H=84+16+360; blocks.forEach(function(b){ H+=34+22+Math.max(b.det.length,1)*rowH+16+22+Math.ceil(Math.max(b.sem.length,1)/2)*21+44; }); H+=30;
-  var cv=document.createElement('canvas'); cv.width=W*S; cv.height=H*S; var c=cv.getContext('2d'); c.scale(S,S);
-  var F='"Atkinson Hyperlegible", "Segoe UI", Arial, sans-serif', FH='"Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif';
-  c.fillStyle='#fff'; c.fillRect(0,0,W,H);
-  c.fillStyle='#17324D'; c.fillRect(0,0,W,84); c.fillStyle='#fff'; c.font='700 22px '+FH; c.fillText(VISTA?'Resumen APS · cierre '+VISTA.anio:'Resumen APS '+ST.anio+' · actualizado '+fdmy(fAct()),pad,30);
-  c.font='13px '+F; c.globalAlpha=.85; c.fillText('Adecuación, preparación y siembra · Zona Norte y Zona Sur',pad,50); c.globalAlpha=1;
-  c.font='700 13px '+F; c.fillStyle='#FFE08A'; c.fillText(VISTA?'Foto del cierre: días lucro calculados al '+fdmy(VISTA.ref):'Días lucro calculados al '+fdmy(todaySerial())+' (fecha de generación de la imagen)',pad,72);
-  /* ---- Resumen del informe (tarjeta destacada): 3 cifras clave, barra de composición y tabla por zona ---- */
-  var T=R.TOTAL, pc=function(v){return T.tot>0?Math.round(v/T.tot*100):0;};
-  var CS='#1E7F3C', CU='#C98A1B', CP='#6E8BA8', NV='#17324D';
-  function rr(x,yy,w,h,r){ c.beginPath(); c.moveTo(x+r,yy); c.arcTo(x+w,yy,x+w,yy+h,r); c.arcTo(x+w,yy+h,x,yy+h,r); c.arcTo(x,yy+h,x,yy,r); c.arcTo(x,yy,x+w,yy,r); c.closePath(); }
-  var ip=14, th=78, bh=12, tRow=28, CH=(ip+12)+12+th+20+bh+20+28+8+tRow*2+4+tRow+ip;
-  var cmpI=comparaSiembra(list), lnC=cmpI.ant?24:0; CH+=lnC; /* línea de comparación con el año anterior a la misma fecha */
-  var y0=84+16, L=pad+ip, Rr=W-pad-ip;
-  rr(pad,y0,W-2*pad,CH,12); c.fillStyle='#F5F7FA'; c.fill(); c.strokeStyle='#DCE3EA'; c.lineWidth=1; c.stroke();
-  var yy=y0+ip+12;
-  c.textAlign='left'; c.font='700 12px '+F; c.fillStyle='#5B6B7C'; c.fillText('RESUMEN DEL INFORME',L,yy);
-  c.textAlign='right'; c.font='12px '+F; c.fillText((T.n+T.nsem)+' suertes · Zona Norte y Zona Sur',Rr,yy); c.textAlign='left';
-  /* tarjetas */
-  var ty=yy+12, gap=10, tw=(Rr-L-2*gap)/3;
-  [['TOTAL APS',T.tot,'Norte '+nf(R.Norte.tot,2)+' · Sur '+nf(R.Sur.tot,2),NV,'#fff',true],
-   ['ÁREA SEMBRADA',T.sem,pc(T.sem)+'% del total · '+T.nsem+(T.nsem===1?' suerte':' suertes')+'','#E7F3EA',CS,false],
-   ['EN PROCESO',T.proc,pc(T.proc)+'% del total · '+T.n+(T.n===1?' suerte':' suertes')+'','#FBF0DC',CU,false]].forEach(function(k,i){
-    var x=L+i*(tw+gap), dk=k[5]; rr(x,ty,tw,th,10); c.fillStyle=k[3]; c.fill();
-    if(!dk){ c.save(); rr(x,ty,tw,th,10); c.clip(); c.fillStyle=k[4]; c.fillRect(x,ty,5,th); c.restore(); }
-    var tx=x+14;
-    c.font='700 11px '+F; c.fillStyle=dk?'rgba(255,255,255,.78)':k[4]; c.fillText(k[0],tx,ty+20);
-    c.font='700 30px '+FH; c.fillStyle=dk?'#fff':'#15201A'; var v=nf(k[1],2); c.fillText(v,tx,ty+51); var vw=c.measureText(v).width;
-    c.font='600 14px '+F; c.fillStyle=dk?'rgba(255,255,255,.85)':'#4A574E'; c.fillText(' ha',tx+vw,ty+51);
-    c.font='11.5px '+F; c.fillStyle=dk?'rgba(255,255,255,.85)':'#4A574E'; c.fillText(k[2],tx,ty+69); });
-  /* barra de composición del total */
-  var by=ty+th+20, bw=Rr-L, bx=L;
-  c.save(); rr(L,by,bw,bh,6); c.clip(); c.fillStyle='#E3E8EE'; c.fillRect(L,by,bw,bh);
-  [[T.sem,CS],[T.sur,CU],[T.prep,CP]].forEach(function(k){ var w=T.tot>0?k[0]/T.tot*bw:0; c.fillStyle=k[1]; c.fillRect(bx,by,w,bh); bx+=w; }); c.restore();
-  var ly=by+bh+20, lx=L;
-  [['Sembrada',T.sem,CS],['Surcada sin sembrar',T.sur,CU],['Preparación y nivelación',T.prep,CP]].forEach(function(k){
-    c.fillStyle=k[2]; c.beginPath(); c.arc(lx+5,ly-4,5,0,Math.PI*2); c.fill();
-    c.fillStyle='#15201A'; c.font='12px '+F; var t1=k[0]+' '; c.fillText(t1,lx+14,ly); var w1=c.measureText(t1).width;
-    c.font='700 12px '+F; var t2=pc(k[1])+'%'; c.fillText(t2,lx+14+w1,ly); lx+=14+w1+c.measureText(t2).width+22; });
-  if(lnC){ var dfc=r2(cmpI.act.al-cmpI.ant.al), lc=ly+24; c.font='700 12.5px '+F; c.fillStyle='#15201A'; var tc='Siembra acumulada '+cmpI.anio+': '+nf(cmpI.act.al,2)+' ha · '+(cmpI.anio-1)+' a la misma fecha: '+nf(cmpI.ant.al,2)+' ha '; c.fillText(tc,L,lc);
-    c.fillStyle=dfc>=0?CS:'#B3261E'; c.fillText('('+(dfc>=0?'+':'')+nf(dfc,2)+' ha)',L+c.measureText(tc).width,lc); ly+=lnC; }
-  /* tabla por zona */
-  var hy=ly+28, cols=[['Zona',L,'l'],['Sembrada',L+190,'r'],['Surcada',L+285,'r'],['Prep. y niv.',L+380,'r'],['En proceso',L+470,'r'],['Total APS',Rr,'r']];
-  c.font='700 11.5px '+F;
-  cols.forEach(function(k,j){ c.textAlign=k[2]==='r'?'right':'left'; c.fillStyle='#5B6B7C'; c.fillText(k[0],k[1],hy);
-    var dc=[null,CS,CU,CP][j]; if(dc){ var w=c.measureText(k[0]).width; c.fillStyle=dc; c.fillRect(k[1]-w,hy+5,w,2.5); } });
-  var ry=hy+8;
-  ZONAS.concat(['TOTAL']).forEach(function(z,i){ var x=R[z], tot=z==='TOTAL';
-    if(tot){ ry+=4; rr(L-8,ry,Rr-L+16,tRow,8); c.fillStyle=NV; c.fill(); }
-    else if(i>0){ c.fillStyle='#DCE3EA'; c.fillRect(L,ry,Rr-L,1); }
-    var yb=ry+19;
-    [tot?'Total':'Zona '+z,nf(x.sem,2),nf(x.sur,2),nf(x.prep,2),nf(x.proc,2),nf(x.tot,2)].forEach(function(v,j){
-      c.textAlign=cols[j][2]==='r'?'right':'left'; c.fillStyle=tot?'#fff':'#15201A'; c.font=(tot||j===0||j===5?'700 ':'')+'15px '+F; c.fillText(v,cols[j][1],yb); });
-    ry+=tRow; });
-  c.textAlign='left'; var y=y0+CH+16;
-  blocks.forEach(function(b){
-    y+=14; c.fillStyle='#17324D'; c.font='700 18px '+FH; c.fillText('Zona '+b.z+' · en proceso ('+nf(areaDe(b.det),2)+' ha) — más días lucro primero',pad,y); y+=20;
-    c.font='700 11.5px '+F; c.fillStyle='#6F7B72'; [['Lote',pad],['Suerte Ing.',X.su],['Sector',X.sec],['Área',X.ar],['Labor actual',X.lab],['Corte',X.co],['Días lucro',W-pad]].forEach(function(k){c.textAlign=k[0]==='Área'||k[0]==='Días lucro'?'right':'left'; c.fillText(k[0],k[1],y);}); c.textAlign='left';
-    if(!b.det.length){ y+=rowH; c.font='14px '+F; c.fillStyle='#6F7B72'; c.fillText('Sin suertes en proceso',pad,y); }
-    b.det.forEach(function(s,i){ y+=rowH; var lu=lucro(s);
-      if(i%2){c.fillStyle='#F6F8F5';c.fillRect(pad-6,y-18,W-2*pad+12,rowH);}
-      c.fillStyle='#15201A'; c.font='700 14px '+F; c.fillText(s.lote,pad,y); c.font='13px '+F; c.fillText(String(s.suerte||'—'),X.su,y); var se=String(s.sector||''); while(c.measureText(se).width>X.ar-X.sec-44&&se.length>3)se=se.slice(0,-2)+'…'; c.fillText(se,X.sec,y);
-      c.textAlign='right'; c.fillText(nf(num(s.area),2),X.ar,y); c.textAlign='left';
-      c.font=(s.labor===SURCADA||s.labor===SIEMBRA?'700 ':'')+'13px '+F; var lt=s.labor; if(s.labor===SIEMBRA){ var av=avance(s); lt='Siembra '+(av?nf(av.ha,2)+' ha · '+av.pct+'%':'(sin área)'); } while(c.measureText(lt).width>LABW&&lt.length>4)lt=lt.slice(0,-2)+'…'; c.fillText(lt,X.lab,y);
-      c.font='12.5px '+F; c.fillStyle='#4A574E'; c.fillText(typeof s.fc==='number'?fdmy(s.fc).slice(0,6)+fdmy(s.fc).slice(8):'—',X.co,y);
-      if(lu!=null){ c.fillStyle=esc_(lu); c.fillRect(W-pad-44,y-16,44,21); c.fillStyle='#15201A'; c.font='700 14px '+F; c.textAlign='center'; c.fillText(String(lu),W-pad-22,y); c.textAlign='left'; } });
-    y+=16+16; c.fillStyle='#1E7F3C'; c.font='700 15px '+FH; c.fillText('Sembradas Zona '+b.z+': '+b.sem.length+' suertes · '+nf(areaDe(b.sem),2)+' ha — más reciente primero',pad,y); y+=6;
-    c.font='12.5px '+F; c.fillStyle='#4A574E';
-    if(!b.sem.length){ y+=20; c.fillText('Ninguna',pad,y); }
-    /* Sembradas en tabla a dos columnas (23-dic-2026): se lee la columna izquierda completa y luego la derecha */
-    if(b.sem.length){ var gs=24, ws=(W-2*pad-gs)/2, xs=[pad,pad+ws+gs]; y+=18; c.font='700 11px '+F; c.fillStyle='#6F7B72';
-      xs.slice(0,b.sem.length>1?2:1).forEach(function(x){ c.textAlign='left'; c.fillText('Lote',x,y); c.fillText('Suerte Ing.',x+38,y); c.fillText('Sector',x+103,y); c.textAlign='right'; c.fillText('Área',x+214,y); c.fillText('Siembra',x+ws,y); }); c.textAlign='left'; y+=4;
-      for(var i=0,mitad=Math.ceil(b.sem.length/2);i<mitad;i++){ y+=21; [b.sem[i],b.sem[i+mitad]].forEach(function(s,j){ if(!s)return; var x=xs[j];
-        if(i%2===0){ c.fillStyle='#F2F8F3'; c.fillRect(x-5,y-15,ws+10,21); }
-        c.fillStyle='#15201A'; c.font='700 13px '+F; c.fillText(s.lote,x,y); c.font='12px '+F; c.fillText(String(s.suerte||'—'),x+38,y);
-        var se=String(s.sector||''); while(c.measureText(se).width>80&&se.length>3)se=se.slice(0,-2)+'…'; c.fillText(se,x+103,y);
-        c.textAlign='right'; c.fillText(nf(num(s.area),2),x+214,y); c.fillStyle='#4A574E'; c.fillText(typeof s.fs==='number'?fdmy(s.fs).slice(0,6)+fdmy(s.fs).slice(8):'—',x+ws,y); c.textAlign='left'; }); } }
-    y+=18; });
-  y+=10; c.fillStyle='#6F7B72'; c.font='11.5px '+F; c.fillText('Días lucro = días desde el corte. Verde: menos días · rojo: más días (sembrar primero).',pad,y);
-  var Hf=Math.min(H,Math.ceil(y+16)), out=document.createElement('canvas'); out.width=W*S; out.height=Hf*S; out.getContext('2d').drawImage(cv,0,0); return out;
+/* Datos de la imagen y del PDF: aquí se arman los textos y las cifras; el dibujo está en informe.js (APSINF) */
+function infDatos(){
+  var list=visibles(), R=resumen(list), T=R.TOTAL, esc_=escalaLucro(enProceso(list).map(lucro)), cmp=comparaSiembra(list), an=VISTA?VISTA.anio:ST.anio, zt=ZONAS.map(function(z){return 'Zona '+z;}).join(' y ');
+  function pc(v){ return (T.tot>0?Math.round(v/T.tot*100):0)+' %'; } function su(n){ return n+(n===1?' suerte':' suertes'); } function corta(n){ var f=fdmy(n); return f.slice(0,6)+f.slice(8); }
+  function fila(s,i){ var av=s.labor===SIEMBRA?avance(s):null, lu=lucro(s), c=typeof s.fc==='number', b=typeof s.fs==='number';
+    return {i:String(i+1),lote:s.lote,suerte:String(s.suerte||'—'),hda:s.hda||'—',sector:s.sector||'—',area:nf(num(s.area),2),
+      labor:s.labor===SIEMBRA?['Siembra en proceso:',av?nf(av.ha,2)+' ha sembradas ('+av.pct+' %)':'sin área sembrada']:s.labor, laborC:s.labor===SIEMBRA?'Siembra '+(av?nf(av.ha,2)+' ha · '+av.pct+' %':'(sin área)'):null, res:s.labor===SURCADA||s.labor===SIEMBRA,
+      fc:c?corta(s.fc):'—',fcL:c?fdmy(s.fc):'—',fs:b?corta(s.fs):'—',fsL:b?fdmy(s.fs):'—',dias:lu==null?'—':String(lu),color:lu==null?null:esc_(lu)}; }
+  function parte(t,l,orden){ var ha=nf(areaDe(l),2)+' ha'; return {t:t,s:su(l.length)+' · '+ha+' · '+orden,f:l.map(fila),tot:['Total · '+su(l.length),ha]}; }
+  var a=cmp.act, p=cmp.ant, nm=Math.max(cmp.hasta,0)+1, df=p?r2(a.al-p.al):0;
+  return {titulo:VISTA?'Resumen APS · cierre '+an:'Resumen APS '+an, neg:zt, gris:VISTA?' · foto del cierre '+fdmy(VISTA.ref):' · actualizado '+fdmy(fAct()), der:VISTA?'Foto del cierre '+fdmy(VISTA.ref):'Actualizado '+fdmy(fAct()), suertes:su(T.n+T.nsem),
+    cuadros:[['Total APS',nf(T.tot,2),ZONAS.map(function(z){return z+' '+nf(R[z].tot,2);}).join(' · ')],['Área sembrada',nf(T.sem,2),pc(T.sem)+' del total · '+su(T.nsem)],['En proceso',nf(T.proc,2),pc(T.proc)+' del total · '+su(T.n)]],
+    comp:[['Sembrada',T.sem],['Surcada sin sembrar',T.sur],['Preparación y nivelación',T.prep]].map(function(k){ return {n:k[0],v:k[1],p:pc(k[1]),t:' · '+nf(k[1],2)+' ha'}; }),
+    cmp:p?{t:'Siembra acumulada '+cmp.anio+': '+nf(a.al,2)+' ha · '+(cmp.anio-1)+' a la misma fecha: '+nf(p.al,2)+' ha ',d:'('+(df>=0?'+':'')+nf(df,2)+' ha)',mas:df>=0}:null,
+    zonas:ZONAS.concat(['TOTAL']).map(function(z){ var x=R[z]; return {n:z==='TOTAL'?'Total':'Zona '+z,s:x.nsem+(x.nsem===1?' sembrada · ':' sembradas · ')+x.n+' en proceso',v:[x.sem,x.sur,x.prep,x.proc,x.tot].map(function(v){return nf(v,2);})}; }),
+    meses:{anio:cmp.anio,tot:nf(a.tot,2),n:nm,nom:MES3,act:a.mes.map(function(v,i){return i<nm?v:0;}),txt:a.mes.map(function(v){return nf(v,v<10?1:0);}),ant:p?p.mes.map(function(v,i){return i<nm?v:0;}):null},
+    sec:ZONAS.map(function(z){ return {z:'Zona '+z,pro:parte('Zona '+z+' · en proceso',enProceso(list,z),'más días lucro primero'),sem:parte('Zona '+z+' · sembradas',sembradas(list,z),'más reciente primero')}; }),
+    pie:['Días lucro = días desde el corte, al '+fdmy(hoyRef())+'. Verde: menos días · amarillo: mitad · rojo: más días (sembrar primero)','«Siembra en proceso»: lo ya sembrado cuenta como Área sembrada; el resto, Surcada sin sembrar'],
+    gen:'Generado '+fdmy(todaySerial())+' · '+usuario()};
 }
+var SININF='Cierre la aplicación y vuelva a abrirla para descargar el informe';
 function nombreBase(){ var c=VISTA||(U.cierre!=null?cierreDe(U.cierre):null); return c?'Resumen APS cierre '+c.anio:'Resumen APS '+fechaArchivo(); }
 function nombreImg(){return nombreBase()+'.png';}
-function imgBlob(){ return new Promise(function(ok){ imagenCanvas().toBlob(function(b){ok(b);},'image/png'); }); }
+function imgBlob(){ return new Promise(function(ok,mal){ if(!window.APSINF){ mal(new Error(SININF)); return; } window.APSINF.imagen(infDatos()).toBlob(function(b){ if(b)ok(b); else mal(new Error('No se pudo generar la imagen')); },'image/png'); }); }
 /* Compartir usa la imagen YA generada (sin esperar): el celular solo deja compartir justo al tocar el botón.
    En computador el navegador no comparte archivos: se copia la imagen para pegarla en WhatsApp (Cmd+V / Ctrl+V). */
 function puedeCompartir(){ try{ return !!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]})); }catch(e){ return false; } }
@@ -639,167 +573,28 @@ function compartirImg(){ var b=U.modal&&U.modal.blob; if(!b){ toast('Vuelva a ge
   return bajarBlob(b,nombreImg()).then(function(){ toast('Este equipo no comparte directo; la imagen quedó guardada: '+nombreImg()); }); }
 function descargarImg(){ (U.modal&&U.modal.blob?Promise.resolve(U.modal.blob):conCierre(cierreDe(U.cierre),imgBlob)).then(function(b){ return bajarBlob(b,nombreImg()); }).then(function(){toast('Imagen guardada: '+nombreImg());},function(){toast('No se pudo guardar la imagen');}); }
 
-/* ================= PDF del informe (A4 vertical, texto nítido, sin internet) =================
-   Escritor de PDF propio con las fuentes estándar Helvetica / Helvetica-Bold (WinAnsi: tildes y ñ).
-   Página 1: resumen (cifras, composición, tabla por zona, avance de siembra por mes).
-   Luego, por zona: detalle en proceso (todas las columnas, sin recortar textos) y lista de sembradas. */
-var HV_R=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,
-  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,
-  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
-var HV_B=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,
-  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,
-  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
-var PDF_ESP={'—':[0x97,1000],'–':[0x96,556],'•':[0x95,350],'…':[0x85,1000],'‘':[0x91,222],'’':[0x92,222],'“':[0x93,333],'”':[0x94,333],'€':[0x80,556]};
-var PDF_L1={183:278,176:400,186:365,170:370,171:556,187:556,191:611,161:333,215:584,177:584,160:278};
-function pdfCh(ch,b){ var e=PDF_ESP[ch]; if(e)return e; var k=ch.charCodeAt(0);
-  if(k>=32&&k<127)return [k,(b?HV_B:HV_R)[k-32]];
-  if(k>=160&&k<256){ var base=ch.normalize('NFD').charAt(0), bk=base.charCodeAt(0);
-    return [k,PDF_L1[k]||(bk>=32&&bk<127&&base!==ch?(b?HV_B:HV_R)[bk-32]:556)]; }
-  return [63,(b?HV_B:HV_R)[63-32]]; }
-function pdfAncho(s,sz,b){ var w=0; for(var i=0;i<s.length;i++)w+=pdfCh(s.charAt(i),b)[1]; return w*sz/1000; }
-function pdfHex(s){ var h=''; for(var i=0;i<s.length;i++){ var k=pdfCh(s.charAt(i),false)[0]; h+=(k<16?'0':'')+k.toString(16); } return '<'+h+'>'; }
-function pdfRGB(c){ var m; if(!c)return null;
-  if((m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c)))return [parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)];
-  if((m=/rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(c)))return [+m[1],+m[2],+m[3]]; return null; }
-function pdfCol(c,op){ var v=pdfRGB(c); return v?v.map(function(x){return (x/255).toFixed(3);}).join(' ')+' '+op:''; }
-function pdfPartir(s,sz,b,mw){ s=String(s==null?'':s); var out=[], cur='';
-  s.split(/\s+/).forEach(function(w){ if(!w)return; var t=cur?cur+' '+w:w;
-    if(pdfAncho(t,sz,b)<=mw){ cur=t; return; } if(cur)out.push(cur); cur=w;
-    while(pdfAncho(cur,sz,b)>mw&&cur.length>1){ var n=cur.length; while(n>1&&pdfAncho(cur.slice(0,n),sz,b)>mw)n--; out.push(cur.slice(0,n)); cur=cur.slice(n); } });
-  if(cur||!out.length)out.push(cur); return out; }
-function PdfDoc(){ this.W=595.28; this.H=841.89; this.pags=[]; this.o=null; }
-PdfDoc.prototype={
-  pagina:function(){ this.o=[]; this.pags.push(this.o); },
-  y_:function(y){ return (this.H-y).toFixed(2); },
-  rect:function(x,y,w,h,f,s,lw){ this.o.push((f?pdfCol(f,'rg')+' ':'')+(s?pdfCol(s,'RG')+' '+(lw||.5)+' w ':'')+x.toFixed(2)+' '+(this.H-y-h).toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2)+' re '+(f&&s?'B':f?'f':'S')); },
-  rrect:function(x,y,w,h,r,f,s,lw){ var k=.5523*r, Y=this.H-y-h, p=function(a,b){return a.toFixed(2)+' '+b.toFixed(2);};
-    this.o.push((f?pdfCol(f,'rg')+' ':'')+(s?pdfCol(s,'RG')+' '+(lw||.5)+' w ':'')+p(x+r,Y)+' m '+p(x+w-r,Y)+' l '+p(x+w-r+k,Y)+' '+p(x+w,Y+r-k)+' '+p(x+w,Y+r)+' c '+
-      p(x+w,Y+h-r)+' l '+p(x+w,Y+h-r+k)+' '+p(x+w-r+k,Y+h)+' '+p(x+w-r,Y+h)+' c '+p(x+r,Y+h)+' l '+p(x+r-k,Y+h)+' '+p(x,Y+h-r+k)+' '+p(x,Y+h-r)+' c '+
-      p(x,Y+r)+' l '+p(x,Y+r-k)+' '+p(x+r-k,Y)+' '+p(x+r,Y)+' c h '+(f&&s?'B':f?'f':'S')); },
-  linea:function(x1,y1,x2,y2,c,lw){ this.o.push(pdfCol(c||'#000','RG')+' '+(lw||.5)+' w '+x1.toFixed(2)+' '+this.y_(y1)+' m '+x2.toFixed(2)+' '+this.y_(y2)+' l S'); },
-  circulo:function(x,y,r,f){ var k=.5523*r, Y=this.H-y, p=function(a,b){return a.toFixed(2)+' '+b.toFixed(2);};
-    this.o.push(pdfCol(f,'rg')+' '+p(x+r,Y)+' m '+p(x+r,Y+k)+' '+p(x+k,Y+r)+' '+p(x,Y+r)+' c '+p(x-k,Y+r)+' '+p(x-r,Y+k)+' '+p(x-r,Y)+' c '+p(x-r,Y-k)+' '+p(x-k,Y-r)+' '+p(x,Y-r)+' c '+p(x+k,Y-r)+' '+p(x+r,Y-k)+' '+p(x+r,Y)+' c f'); },
-  /* texto: y = línea base; al = 'l' | 'r' | 'c' */
-  texto:function(x,y,s,sz,b,c,al){ s=String(s==null?'':s); if(!s)return 0; var w=pdfAncho(s,sz,b), xx=al==='r'?x-w:al==='c'?x-w/2:x;
-    this.o.push('BT /'+(b?'F2':'F1')+' '+sz+' Tf '+pdfCol(c||'#15201A','rg')+' '+xx.toFixed(2)+' '+this.y_(y)+' Td '+pdfHex(s)+' Tj ET'); return w; },
-  blob:function(titulo){ var obj=[], n=this.pags.length;
-    obj.push('<< /Type /Catalog /Pages 2 0 R >>');
-    obj.push('<< /Type /Pages /Count '+n+' /Kids ['+this.pags.map(function(p,i){return (5+i*2)+' 0 R';}).join(' ')+'] >>');
-    obj.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-    obj.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-    var self=this;
-    this.pags.forEach(function(p,i){ var st=p.join('\n');
-      obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+self.W+' '+self.H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(6+i*2)+' 0 R >>');
-      obj.push('<< /Length '+st.length+' >>\nstream\n'+st+'\nendstream'); });
-    obj.push('<< /Title '+pdfHex(titulo)+' /Producer (CanaLabores) /Creator (Resumen APS) >>');
-    var s='%PDF-1.4\n%âãÏÓ\n', off=[];
-    obj.forEach(function(o,i){ off.push(s.length); s+=(i+1)+' 0 obj\n'+o+'\nendobj\n'; });
-    var xr=s.length; s+='xref\n0 '+(obj.length+1)+'\n0000000000 65535 f \n'+off.map(function(o){return ('000000000'+o).slice(-10)+' 00000 n \n';}).join('');
-    s+='trailer\n<< /Size '+(obj.length+1)+' /Root 1 0 R /Info '+obj.length+' 0 R >>\nstartxref\n'+xr+'\n%%EOF\n';
-    var u=new Uint8Array(s.length); for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;
-    return new Blob([u],{type:'application/pdf'}); }
-};
-function pdfInforme(){
-  var list=visibles(), R=resumen(list), T=R.TOTAL, P=new PdfDoc(), M=36, CW=P.W-2*M, LIM=P.H-M-22, y=0;
-  var CS='#1E7F3C', CU='#C98A1B', CP='#6E8BA8', NV='#17324D', GR='#5B6B7C', TX='#15201A';
-  var pc=function(v){return T.tot>0?Math.round(v/T.tot*100):0;};
-  var titulo=VISTA?'Resumen APS · cierre '+VISTA.anio:'Resumen APS '+ST.anio+' · actualizado '+fdmy(fAct());
-  var refL=VISTA?'Foto del cierre: días lucro calculados al '+fdmy(VISTA.ref):'Días lucro calculados al '+fdmy(todaySerial())+' (fecha de generación del PDF)';
-  var esc_=escalaLucro(enProceso(list).map(lucro));
-  function nueva(){ P.pagina(); P.texto(M,M-6,titulo,9,true,NV); P.texto(M+CW,M-6,refL,7.5,false,GR,'r'); P.linea(M,M,M+CW,M,'#C9D3DD',.6); y=M+14; }
-  function necesita(h){ if(y+h>LIM){ nueva(); return true; } return false; }
-  /* ---------- Página 1: encabezado ---------- */
-  P.pagina(); P.rect(0,0,P.W,84,NV);
-  P.texto(M,34,titulo,19,true,'#FFFFFF');
-  P.texto(M,52,'Adecuación, preparación y siembra · Zona Norte y Zona Sur · '+(T.n+T.nsem)+' suertes',10,false,'#D5DEE8');
-  P.texto(M,71,refL,9.5,true,'#FFE08A');
-  y=102;
-  /* ---------- cifras clave ---------- */
-  var gap=10, tw=(CW-2*gap)/3, th=64;
-  [['TOTAL APS',T.tot,'Norte '+nf(R.Norte.tot,2)+' · Sur '+nf(R.Sur.tot,2),NV,'#FFFFFF',true],
-   ['ÁREA SEMBRADA',T.sem,pc(T.sem)+'% del total · '+T.nsem+(T.nsem===1?' suerte':' suertes'),'#E7F3EA',CS,false],
-   ['EN PROCESO',T.proc,pc(T.proc)+'% del total · '+T.n+(T.n===1?' suerte':' suertes'),'#FBF0DC',CU,false]].forEach(function(k,i){
-    var x=M+i*(tw+gap), dk=k[5]; P.rrect(x,y,tw,th,8,k[3]); if(!dk)P.rect(x,y+6,4,th-12,k[4]);
-    P.texto(x+14,y+17,k[0],8.5,true,dk?'#C9D6E3':k[4]);
-    var vw=P.texto(x+14,y+42,nf(k[1],2),22,true,dk?'#FFFFFF':TX); P.texto(x+16+vw,y+42,'ha',10,true,dk?'#D5DEE8':'#4A574E');
-    P.texto(x+14,y+56,k[2],8.5,false,dk?'#D5DEE8':'#4A574E'); });
-  y+=th+18;
-  /* ---------- barra de composición ---------- */
-  var bx=M; P.rrect(M,y,CW,9,4.5,'#E3E8EE');
-  [[T.sem,CS],[T.sur,CU],[T.prep,CP]].forEach(function(k){ var w=T.tot>0?k[0]/T.tot*CW:0; if(w>0)P.rect(bx,y,w,9,k[1]); bx+=w; });
-  y+=24; var lx=M;
-  [['Sembrada',T.sem,CS],['Surcada sin sembrar',T.sur,CU],['Preparación y nivelación',T.prep,CP]].forEach(function(k){
-    P.circulo(lx+4,y-3,4,k[2]); var w1=P.texto(lx+12,y,k[0]+' ',9,false,TX); var w2=P.texto(lx+12+w1,y,pc(k[1])+'% · '+nf(k[1],2)+' ha',9,true,TX); lx+=12+w1+w2+20; });
-  var cmp=comparaSiembra(list);
-  if(cmp.ant){ y+=18; var dfc=r2(cmp.act.al-cmp.ant.al), tc='Siembra acumulada '+cmp.anio+': '+nf(cmp.act.al,2)+' ha · '+(cmp.anio-1)+' a la misma fecha: '+nf(cmp.ant.al,2)+' ha ';
-    var wc=P.texto(M,y,tc,9.5,true,TX); P.texto(M+wc,y,'('+(dfc>=0?'+':'')+nf(dfc,2)+' ha)',9.5,true,dfc>=0?CS:'#B3261E'); }
-  /* ---------- tabla por zona ---------- */
-  y+=26; P.texto(M,y,'Resumen por zona (ha)',12,true,NV); y+=10;
-  var zc=[['Zona',M+8,'l',null],['Sembrada',M+175,'r',CS],['Surcada sin sembrar',M+285,'r',CU],['Prep. y nivelación',M+380,'r',CP],['En proceso',M+450,'r',null],['Total APS',M+CW-8,'r',null]];
-  y+=12; zc.forEach(function(k){ var w=P.texto(k[1],y,k[0],8,true,GR,k[2]); if(k[3])P.rect(k[1]-w,y+3,w,1.8,k[3]); }); y+=6;
-  ZONAS.concat(['TOTAL']).forEach(function(z,i){ var x=R[z], tot=z==='TOTAL';
-    if(tot){ y+=3; P.rrect(M,y,CW,22,5,NV); } else if(i>0)P.linea(M,y,M+CW,y,'#DCE3EA',.6);
-    [tot?'Total':'Zona '+z,nf(x.sem,2),nf(x.sur,2),nf(x.prep,2),nf(x.proc,2),nf(x.tot,2)].forEach(function(v,j){
-      P.texto(zc[j][1],y+15,v,10.5,tot||j===0||j===5,tot?'#FFFFFF':TX,zc[j][2]); }); y+=22; });
-  var nz=ZONAS.map(function(z){ return 'Zona '+z+': '+R[z].nsem+' sembradas, '+R[z].n+' en proceso'; }).join(' · ');
-  y+=14; P.texto(M,y,nz,8.5,false,GR);
-  /* ---------- avance de siembra por mes ---------- */
-  var a=cmp.act, p=cmp.ant, nm=Math.max(cmp.hasta,0)+1, mx=1;
-  a.mes.forEach(function(v,i){ if(i<nm&&v>mx)mx=v; }); if(p)p.mes.forEach(function(v,i){ if(i<nm&&v>mx)mx=v; });
-  y+=28; P.texto(M,y,'Avance de siembra '+cmp.anio,12,true,NV);
-  P.texto(M+CW,y,'hectáreas sembradas en cada mes, según la fecha de siembra · total '+nf(a.tot,2)+' ha',8.5,false,GR,'r');
-  var ch=96, cy=y+14, base=cy+ch, sw=CW/12;
-  P.linea(M,base,M+CW,base,'#C9D3DD',.8);
-  MES3.forEach(function(m,i){ var cx=M+i*sw, va=i<nm?a.mes[i]:null, vp=p?p.mes[i]:null, bw=p?sw*.32:sw*.5;
-    if(p){ var hp=(i<nm?vp:0)/mx*(ch-14); if(hp>0)P.rect(cx+sw/2-bw-1,base-hp,bw,hp,'#C9D3DD'); }
-    if(va){ var ha=va/mx*(ch-14); P.rect(p?cx+sw/2+1:cx+(sw-bw)/2,base-ha,bw,ha,CS); P.texto(p?cx+sw/2+1+bw/2:cx+sw/2,base-ha-3,nf(va,va<10?1:0),8,true,TX,'c'); }
-    P.texto(cx+sw/2,base+11,m,8.5,i<nm,i<nm?TX:'#A9B4BF','c'); });
-  y=base+26;
-  if(p){ P.rect(M,y-7,8,8,CS); P.texto(M+12,y,String(cmp.anio),8.5,false,TX); P.rect(M+50,y-7,8,8,'#C9D3DD'); P.texto(M+62,y,String(cmp.anio-1)+' (mismo mes)',8.5,false,TX); y+=6; }
-  /* ---------- tablas de detalle ---------- */
-  var FS=8.6, LH=10.6, PY=4.5;
-  function tabla(cols,filas,o){ o=o||{};
-    function cab(){ necesita(18+LH+2*PY); P.rect(M,y,CW,17,'#E9EEF3'); var x=M;
-      cols.forEach(function(c){ P.texto(c.a==='r'?x+c.w-5:c.a==='c'?x+c.w/2:x+5,y+11.5,c.t,7.6,true,'#3F4D5C',c.a); x+=c.w; }); y+=17; }
-    cab();
-    filas.forEach(function(f,ri){
-      var ls=f.map(function(v,ci){ var b=cols[ci].b||(v&&v.b); return {b:b,l:pdfPartir(v&&typeof v==='object'?v.t:v,FS,b,cols[ci].w-10),f:v&&v.f}; });
-      var nl=Math.max.apply(null,ls.map(function(c){return c.l.length;})), h=nl*LH+2*PY;
-      if(y+h>LIM){ nueva(); if(o.titulo)P.texto(M,y,o.titulo+' (continuación)',10,true,o.color||NV), y+=8; cab(); }
-      if(ri%2)P.rect(M,y,CW,h,'#F6F8FA');
-      var x=M; ls.forEach(function(c,ci){ var col=cols[ci];
-        if(c.f)P.rrect(x+4,y+2,col.w-8,h-4,3,c.f);
-        c.l.forEach(function(t,li){ P.texto(col.a==='r'?x+col.w-5:col.a==='c'?x+col.w/2:x+5,y+PY+7.6+li*LH,t,FS,c.b,TX,col.a); }); x+=col.w; });
-      P.linea(M,y+h,M+CW,y+h,'#E3E8EE',.5); y+=h; });
-    if(o.total){ necesita(22); P.rrect(M,y+2,CW,19,4,o.color||NV); var x=M;
-      o.total.forEach(function(v,ci){ var col=cols[ci]; if(v!=='')P.texto(col.a==='r'?x+col.w-5:x+5,y+15,v,FS,true,'#FFFFFF',col.a); x+=col.w; }); y+=21; }
-    if(!filas.length){ P.texto(M+5,y+13,o.vacio||'Sin suertes',9,false,GR); y+=18; } }
-  function tituloSec(t,d,c){ necesita(70); y+=22; P.rect(M,y-11,3.5,14,c); P.texto(M+10,y,t,13,true,c); P.texto(M+CW,y,d,8.5,false,GR,'r'); y+=9; }
-  var cDet=[{t:'#',w:20,a:'r'},{t:'Lote',w:40,b:true},{t:'Suerte Ing.',w:54},{t:'Hacienda',w:64},{t:'Sector',w:76},{t:'Área (ha)',w:44,a:'r'},
-            {t:'Labor actual',w:117},{t:'Fecha corte',w:60,a:'c'},{t:'Días lucro',w:CW-475,a:'c',b:true}];
-  var cSem=[{t:'#',w:20,a:'r'},{t:'Lote',w:48,b:true},{t:'Suerte Ing.',w:64},{t:'Hacienda',w:100},{t:'Sector',w:CW-20-48-64-100-56-78},{t:'Área (ha)',w:56,a:'r'},{t:'Fecha de siembra',w:78,a:'c'}];
-  y+=8;
-  ZONAS.forEach(function(z){
-    var det=enProceso(list,z), sem=sembradas(list,z), tit='Zona '+z+' · en proceso';
-    tituloSec(tit,det.length+(det.length===1?' suerte':' suertes')+' · '+nf(areaDe(det),2)+' ha · ordenadas por días lucro (más días primero)',NV);
-    tabla(cDet,det.map(function(s,i){ var lu=lucro(s), lab=s.labor;
-        if(s.labor===SIEMBRA){ var av=avance(s); lab='Siembra en proceso: '+(av?nf(av.ha,2)+' ha sembradas ('+av.pct+'%)':'sin área sembrada'); }
-        return [String(i+1),s.lote,s.suerte||'—',s.hda||'—',s.sector||'—',nf(num(s.area),2),{t:lab,b:s.labor===SURCADA||s.labor===SIEMBRA},
-          typeof s.fc==='number'?fdmy(s.fc):'—',{t:lu==null?'—':String(lu),f:lu==null?null:esc_(lu)}]; }),
-      {titulo:tit,total:['','Total','','','',nf(areaDe(det),2),'','',''],vacio:'Sin suertes en proceso'});
-    var tis='Zona '+z+' · sembradas';
-    tituloSec(tis,sem.length+(sem.length===1?' suerte':' suertes')+' · '+nf(areaDe(sem),2)+' ha',CS);
-    tabla(cSem,sem.map(function(s,i){ return [String(i+1),s.lote,s.suerte||'—',s.hda||'—',s.sector||'—',nf(num(s.area),2),typeof s.fs==='number'?fdmy(s.fs):'—']; }),
-      {titulo:tis,color:CS,total:['','Total','','','',nf(areaDe(sem),2),''],vacio:'Ninguna'}); });
-  /* nota final */
-  necesita(40); y+=20;
-  P.texto(M,y,'Días lucro = días desde la fecha de corte. Verde: menos días · amarillo: mitad · rojo: más días (sembrar primero).',8.5,false,GR); y+=12;
-  P.texto(M,y,'«Siembra en proceso»: lo ya sembrado cuenta como Área sembrada y el resto como Surcada sin sembrar.',8.5,false,GR);
-  /* pie de página en todas las hojas */
-  var n=P.pags.length, pie='Resumen APS · '+(VISTA?'cierre '+VISTA.anio+' · ':'')+'PDF generado el '+fdmy(todaySerial())+' por '+usuario();
-  P.pags.forEach(function(pg,i){ P.o=pg; P.linea(M,P.H-M-8,M+CW,P.H-M-8,'#DCE3EA',.6); P.texto(M,P.H-M+2,pie,7.5,false,GR); P.texto(M+CW,P.H-M+2,'Página '+(i+1)+' de '+n,7.5,true,GR,'r'); });
-  return P.blob(titulo);
+/* ================= PDF del informe: hojas carta vertical, una imagen nítida por hoja; se arma en el navegador, sin internet ================= */
+function jpgDe(c){ var bs=atob(c.toDataURL('image/jpeg',0.9).split(',')[1]), d=new Uint8Array(bs.length); for(var j=0;j<bs.length;j++)d[j]=bs.charCodeAt(j); return {d:d,w:c.width,h:c.height}; }
+/* Arma el PDF con una imagen por página */
+function pdfHojas(imgs,titulo,PW,PH){ var n=imgs.length;
+  var enc=new TextEncoder(), parts=[], off=0, xref=[];
+  function put(v){ var b=typeof v==='string'?enc.encode(v):v; parts.push(b); off+=b.length; }
+  function obj(k,f){ xref[k]=off; put(k+' 0 obj\n'); f(); put('\nendobj\n'); }
+  put('%PDF-1.4\n%âãÏÓ\n');
+  obj(1,function(){put('<< /Type /Catalog /Pages 2 0 R >>');});
+  var kids=[]; for(var i=0;i<n;i++)kids.push((4+i*3)+' 0 R');
+  obj(2,function(){put('<< /Type /Pages /Count '+n+' /Kids ['+kids.join(' ')+'] >>');});
+  obj(3,function(){put('<< /Title ('+(titulo||'CAVI').normalize('NFD').replace(/[^\x20-\x7E]/g,'').replace(/[()\\]/g,'')+') /Producer (CanaLabores) >>');});
+  imgs.forEach(function(im,i){ var pg=4+i*3, c=pg+1, xo=pg+2, cs='q '+PW+' 0 0 '+PH+' 0 0 cm /Im0 Do Q';
+    obj(pg,function(){put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im0 '+xo+' 0 R >> >> /Contents '+c+' 0 R >>');});
+    obj(c,function(){put('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');});
+    obj(xo,function(){put('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.d.length+' >>\nstream\n');put(im.d);put('\nendstream');}); });
+  var tot=3+n*3, xs=off, t='xref\n0 '+(tot+1)+'\n0000000000 65535 f \n';
+  for(var k=1;k<=tot;k++)t+=('000000000'+xref[k]).slice(-10)+' 00000 n \n';
+  put(t+'trailer\n<< /Size '+(tot+1)+' /Root 1 0 R /Info 3 0 R >>\nstartxref\n'+xs+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
 }
+function pdfInforme(){ if(!window.APSINF)throw new Error(SININF); var o=infDatos(); return pdfHojas(window.APSINF.hojas(o).map(jpgDe),o.titulo,612,792); }
 function descargarPdf(){
   var b, nm=nombreBase()+'.pdf';
   try{ b=conCierre(cierreDe(U.cierre),pdfInforme); }catch(e){ console.error(e); toast('No se pudo generar el PDF: '+e.message); return; }
@@ -1278,7 +1073,7 @@ function accion(x,t){
   else if(x==='cerrarAnio'){ U.modal={tipo:'cierre'}; renderModal(); }
   else if(x==='verCierre'){ U.cierre=+t.getAttribute('data-y'); U.tab='resumen'; U.zona=''; U.q=''; U.sel=null; render(); root.scrollTop=0; }
   else if(x==='salirCierre'){ U.cierre=null; U.tab='anios'; render(); }
-  else if(x==='imagen'){ conCierre(cierreDe(U.cierre),imgBlob).then(function(b){ U.modal={tipo:'imagen',url:URL.createObjectURL(b),blob:b}; renderModal(); }); }
+  else if(x==='imagen'){ conCierre(cierreDe(U.cierre),imgBlob).then(function(b){ U.modal={tipo:'imagen',url:URL.createObjectURL(b),blob:b}; renderModal(); },function(e){ toast(e&&e.message||'No se pudo generar la imagen'); }); }
   else if(x==='menu'){ U.modal={tipo:'menu'}; renderModal(); }
   else if(x==='varUnidad'){ U.varUnidad=t.getAttribute('data-v'); var su=t.closest('.aps-vgraf'); if(su){ su.classList.toggle('enha',U.varUnidad==='ha'); su.querySelectorAll('[data-a="varUnidad"]').forEach(function(b){ b.setAttribute('aria-pressed',String(b===t)); }); } }
   else if(x==='varVista'){ U.varVista=t.getAttribute('data-v'); var sc=t.closest('.aps-vgraf'); if(sc){ sc.classList.toggle('torta',U.varVista==='torta'); sc.querySelectorAll('[data-a="varVista"]').forEach(function(b){ b.setAttribute('aria-pressed',String(b===t)); }); } }
