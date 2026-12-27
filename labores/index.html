@@ -3037,13 +3037,13 @@ function disponible(r,g,n){ var pl=r.tipo==='PLANTILLA';
   if(g==='F2')return r.F1.every(hecha);
   if(g==='M')return (pl&&n===1)||r.F1.every(hecha);
   return true; }
-function rdLabs(){ return RF.disp?RD_DIS:RD_LAB; }
-function resRegs(){ var out=[]; filas().forEach(function(r){ rdLabs().forEach(function(L){
+function rdLabs(D){ return (D===undefined?RF.disp:D)?RD_DIS:RD_LAB; }
+function resRegs(D){ if(D===undefined)D=RF.disp; var out=[]; filas().forEach(function(r){ rdLabs(D).forEach(function(L){
     var p=r[L[0]].filter(function(x){return !hecha(x);}); if(!p.length)return;
     var n=1; if(L[0]==='F'||L[0]==='M'){ n=Math.min.apply(null,p.map(function(x){return x.num||1;})); p=p.filter(function(x){return (x.num||1)===n;}); }
-    if(RF.disp&&!disponible(r,L[0],n))return;
+    if(D&&!disponible(r,L[0],n))return;
     var e=L[0].charAt(0)==='F'?celFert(r):L[0]==='M'?celMal(r):estGrupo(r[L[0]]), o=opp(p[0]), emp=[]; p.forEach(function(x){ if(x.asig&&emp.indexOf(quien(x.asig))<0)emp.push(quien(x.asig)); });
-    out.push({k:r.k,g:L[0],labor:L[1],ap:RF.disp&&L[0]==='M'?malSub(r,malG(r)):'',ste:r.ste,lote:r.lote,zona:'Norte',tec:r.tec||RD_SIN,za:r.za||RD_SIN,sector:r.sector||RD_SIN,vari:VARL[nLote(r.lote)]||'',tipo:r.tipo,corte:r.corte,dias:r.dias,area:p.reduce(function(s,x){return s+x.pend;},0),e:e,op:o,emp:emp.map(empL).join(', ')}); }); });
+    out.push({k:r.k,g:L[0],labor:L[1],ap:D&&L[0]==='M'?malSub(r,malG(r)):'',ste:r.ste,lote:r.lote,zona:'Norte',tec:r.tec||RD_SIN,za:r.za||RD_SIN,sector:r.sector||RD_SIN,vari:VARL[nLote(r.lote)]||'',tipo:r.tipo,corte:r.corte,dias:r.dias,area:p.reduce(function(s,x){return s+x.pend;},0),e:e,op:o,emp:emp.map(empL).join(', ')}); }); });
   return out; }
 function resEdad(){ if(!RF.edad)return null; if(RF.edad==='otro'){ var a=parseInt(RF.d1,10), b=parseInt(RF.d2,10); return [isNaN(a)?-Infinity:a,isNaN(b)?Infinity:b]; }
   var p=RF.edad.split('-'); return [+p[0],p[1]===''?Infinity:+p[1]]; }
@@ -3063,12 +3063,12 @@ function resDatos(){ var l=resFiltra(resRegs()), tot=0, cv=RF.lab!=='R1'&&RF.lab
   var d=RF.lab?l.filter(function(r){return r.g===RF.lab;}):l, c=RF.ord, s=RF.dir;
   d.sort(function(a,b){ var x=a[c],y=b[c]; return (typeof x==='string'?s*x.localeCompare(y,'es',{numeric:true}):s*(x-y))||String(a.lote).localeCompare(String(b.lote),'es',{numeric:true})||a.g.localeCompare(b.g); });
   var ln=RF.lab?rdLabs().filter(function(L){return L[0]===RF.lab;})[0][1]:'', sm=d.reduce(function(t,r){return t+r.area;},0);
-  return '<section class="rd-c"><div class="rd-dh rd-gh"><h3>'+(RF.disp?'Disponible hoy':'Resumen general')+'</h3><button class="rd-dis" data-rd="disp">'+(RF.disp?'Ver resumen general':'Disponible hoy')+'</button></div><table class="rd-r"><thead><tr><th>Descripción labor</th><th class="n">Día máx.</th><th class="n">Promedio días</th><th class="n">Área programada (ha)</th></tr></thead><tbody>'+filasR+'</tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="n">'+ha(tot)+'</td></tr></tfoot></table>'+
+  return '<section class="rd-c"><div class="rd-dh rd-gh"><h3>'+(RF.disp?'Disponible hoy':'Resumen general')+'</h3><button class="rd-dis" data-rd="disp">'+(RF.disp?'Ver resumen general':'Disponible hoy')+'</button><button class="rd-com" data-rd="comp">Compartir</button></div><table class="rd-r"><thead><tr><th>Descripción labor</th><th class="n">Día máx.</th><th class="n">Promedio días</th><th class="n">Área programada (ha)</th></tr></thead><tbody>'+filasR+'</tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="n">'+ha(tot)+'</td></tr></tfoot></table>'+
     '<p class="small">'+(RF.disp?'Lo que ya se puede hacer en campo. <b>2da roturación:</b> con la 1ra terminada. <b>Fertilización:</b> socas desde '+DIS_SOCA+' días con la roturación terminada y plantillas desde '+DIS_PLAN+'; la 2da fracción, al terminar la 1ra. <b>Malezas:</b> después de fertilizar; el preemergente, desde la siembra.':'Labores por hacer. Días desde la siembra o el corte hasta hoy. Toque una labor para ver solo esa en el detalle.')+'</p></section>'+
     '<section class="rd-c"><div class="rd-dh"><h3>Detalle por suerte'+(ln?' · '+ln:'')+'</h3>'+(ln?'<button class="chip" data-rd="todas">Ver todas las labores</button>':'')+'<span>'+d.length+(d.length===1?' registro':' registros')+' · '+ha(sm)+' ha</span></div>'+
     (d.length?'<div class="rd-tw"><table class="ptab"><thead><tr>'+CO.map(function(k){ return '<th'+(k[2]?' class="n"':'')+(k[0]?' data-ro="'+k[0]+'"'+(c===k[0]?' aria-sort="'+(s>0?'ascending':'descending')+'"':''):'')+'>'+k[1]+'</th>'; }).join('')+'</tr></thead><tbody>'+
       d.map(function(r){ var pl=r.tipo==='PLANTILLA', no='<span class="st na">—</span>', v=function(t){ return t&&t!==RD_SIN?esc(t):no; };
-        return '<tr data-row="'+esc(r.k)+'"><td class="ste">'+esc(r.lote)+(/^Lote /.test(r.ste)?'':'<small>'+esc(r.ste)+'</small>')+'</td><td class="cx2">'+v(r.sector)+'</td><td class="cx2">'+v(r.tec)+'</td><td>'+v(r.za)+'</td>'+(cv?'<td class="cx2 rd-v">'+v(r.vari)+'</td>':'')+'<td><span class="pill '+(pl?'plantilla':'soca')+'">'+(pl?'Plantilla':'Soca')+'</span></td><td>'+fdate(r.corte)+'</td><td class="n">'+r.dias+'</td><td>'+r.labor+(r.ap?'<small class="lbl-s">'+r.ap+'</small>':'')+'</td><td>'+stc(r.e)+(r.op.k==='na'?'':'<small class="lbl-s">'+esc(r.op.t)+'</small>')+'</td><td class="cx2">'+v(r.emp)+'</td><td class="n">'+ha(r.area)+'</td></tr>'; }).join('')+'</tbody></table></div>'
+        return '<tr data-row="'+esc(r.k)+'"><td class="ste">'+esc(r.lote)+(/^Lote /.test(r.ste)?'':'<small>'+esc(r.ste)+'</small>')+'</td><td class="cx2">'+v(r.sector)+'</td><td class="cx2">'+v(r.tec)+'</td><td>'+v(r.za)+'</td>'+(cv?'<td class="cx2 rd-v">'+v(r.vari)+'</td>':'')+'<td><span class="pill '+(pl?'plantilla':'soca')+'">'+(pl?'Plantilla':'Soca')+'</span></td><td>'+fdate(r.corte)+'</td><td class="n">'+r.dias+'</td><td class="cx2">'+r.labor+(r.ap?'<small class="lbl-s">'+r.ap+'</small>':'')+'</td><td>'+stc(r.e)+(r.op.k==='na'?'':'<small class="lbl-s">'+esc(r.op.t)+'</small>')+'</td><td class="cx2">'+v(r.emp)+'</td><td class="n">'+ha(r.area)+'</td></tr>'; }).join('')+'</tbody></table></div>'
       :'<div class="empty"><p>'+(RF.disp?'No hay labores disponibles hoy con esos filtros.':'No hay labores por hacer con esos filtros.')+'</p></div>')+'</section>'; }
 function pintarResDatos(){ var b=RD.querySelector('#rd-datos'); if(!b)return; var t=b.querySelector('.rd-tw'), y=t?t.scrollTop:0, x=t?t.scrollLeft:0; b.innerHTML=resDatos(); t=b.querySelector('.rd-tw'); if(t){ t.scrollTop=y; t.scrollLeft=x; } }
 function pintarRes(foco){ if(RD.hidden)return; RD.querySelector('#rd-fil').innerHTML=resFiltros(); pintarResDatos(); if(foco)volverFoco(RD.querySelector('#'+foco)); }
@@ -3078,9 +3078,61 @@ function cerrarRes(){ if(RD.hidden)return; RD.hidden=true; RD.innerHTML=''; docu
 RD.addEventListener('change',function(ev){ var c=ev.target.getAttribute('data-rf'); if(!c||ev.target.tagName!=='SELECT')return; RF[c]=ev.target.value; pintarRes(ev.target.id); });
 RD.addEventListener('input',function(ev){ var c=ev.target.getAttribute('data-rf'); if(!c||ev.target.tagName!=='INPUT')return; RF[c]=ev.target.value; pintarResDatos(); });
 RD.addEventListener('click',function(ev){ if(ev.target===RD){ cerrarRes(); return; } var t=ev.target, b=t.closest('[data-rd]'), o;
-  if(b){ var a=b.getAttribute('data-rd'); if(a==='cerrar')cerrarRes(); else if(a==='todas'){ RF.lab=''; pintarResDatos(); } else if(a==='disp'){ RF.disp=!RF.disp; if(!rdLabs().some(function(L){return L[0]===RF.lab;}))RF.lab=''; pintarResDatos(); var q=RD.querySelector('[data-rd="disp"]'); if(q)q.focus({preventScroll:true}); } else { RF.zona=RF.tec=RF.za=RF.edad=RF.d1=RF.d2=RF.sector=''; pintarRes(); } return; }
+  if(b){ var a=b.getAttribute('data-rd'); if(a==='cerrar')cerrarRes(); else if(a==='comp')abrirCompartir(); else if(a==='todas'){ RF.lab=''; pintarResDatos(); } else if(a==='disp'){ RF.disp=!RF.disp; if(!rdLabs().some(function(L){return L[0]===RF.lab;}))RF.lab=''; pintarResDatos(); var q=RD.querySelector('[data-rd="disp"]'); if(q)q.focus({preventScroll:true}); } else { RF.zona=RF.tec=RF.za=RF.edad=RF.d1=RF.d2=RF.sector=''; pintarRes(); } return; }
   if((o=t.closest('[data-rl]'))){ var g=o.getAttribute('data-rl'); RF.lab=RF.lab===g?'':g; pintarResDatos(); return; }
   if((o=t.closest('[data-ro]'))){ var c=o.getAttribute('data-ro'); if(RF.ord===c)RF.dir=-RF.dir; else { RF.ord=c; RF.dir=(c==='dias'||c==='area')?-1:1; } pintarResDatos(); } });
+/* ---- Compartir el Resumen de labores (él, 27-dic-2026): general o disponible hoy, de todos o de un técnico, en imagen o PDF, con su mensaje.
+   No usa los demás filtros de la pantalla, para que no salga un informe incompleto. El dibujo está en informe.js ---- */
+var CO=document.createElement('div'); CO.className='smod com'; CO.hidden=true; CO.setAttribute('role','dialog'); CO.setAttribute('aria-modal','true'); CO.setAttribute('aria-label','Compartir resumen'); document.body.appendChild(CO);
+var COS={d:false,q:'',f:'png',n:0,files:null};
+function coCel(){ return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!!navigator.canShare; }
+function coQ(){ return COS.q===RD_SIN?'Sin técnico':COS.q; }
+function coDia(){ var d=sdate(HOY); return d.getUTCDate()+' de '+MESES[d.getUTCMonth()]; }
+function coMsg(){ var f=coDia(), s=COS.q===RD_SIN;
+  if(!COS.q)return COS.d?'Adjunto labores disponibles hoy, '+f+'.':'Adjunto pendientes de labores. Resumen general de todo lo pendiente al '+f+'.';
+  if(s)return COS.d?'Estas son las labores disponibles hoy, '+f+', que no tienen técnico asignado.':'Esto es lo pendiente de labores que no tiene técnico asignado, al '+f+'.';
+  return COS.d?'Estas son las labores que tiene disponibles hoy, '+f+', para realizar el técnico '+COS.q+'.':'Esto es lo que tiene pendiente de labores el técnico '+COS.q+', al '+f+'.'; }
+function coDatos(){ var l=resRegs(COS.d).filter(function(r){return !COS.q||r.tec===COS.q;}).sort(function(a,b){return b.dias-a.dias||String(a.lote).localeCompare(String(b.lote),'es',{numeric:true});}), noms={};
+  l.forEach(function(r){noms[r.tec]=1;}); noms=Object.keys(noms);
+  function corto(t){ if(t===RD_SIN)return 'Sin técnico'; var p=t.split(' ')[0]; return noms.filter(function(n){return n.split(' ')[0]===p;}).length>1?t:p; }
+  function v(t){ return t&&t!==RD_SIN?t:'—'; }
+  return {d:COS.d,q:coQ(),fecha:infFecha(),ha:ha,S:rdLabs(COS.d).map(function(L){ var rot=L[0].charAt(0)==='R'; return {n:L[1],rot:rot,l:l.filter(function(r){return r.g===L[0];}).map(function(r){ var pl=r.tipo==='PLANTILLA', ap=String(r.ap||'').replace(/<[^>]*>/g,'').trim();
+    return {lote:String(r.lote),ste:/^Lote /.test(r.ste)?'':r.ste,sector:v(r.sector),s2:(COS.q?'':corto(r.tec)+' · ')+(pl?'Plantilla':'Soca')+' · '+v(r.za),m:rot?r.emp||'Sin asignar':v(r.vari),emp:rot?'':r.emp,fe:(pl?'Siembra ':'Corte ')+fdate(r.corte),dias:r.dias,h:r.area,est:tx(r.e.t),ap:ap?ap.charAt(0).toUpperCase()+ap.slice(1):'',o:r.op}; })}; })}; }
+function coNom(ext,i,n){ return (COS.d?'Disponible_hoy_':'Resumen_labores_')+(COS.q?norm(coQ()).replace(/[^a-z0-9]+/gi,'_'):'general')+'_'+iso(HOY)+(n>1?'_'+(i+1):'')+'.'+ext; }
+function coOp(k,v,t){ return '<button data-co="'+k+'" data-v="'+v+'" aria-pressed="'+(String(COS[k])===v)+'">'+t+'</button>'; }
+function abrirCompartir(){ var T=resVals(resRegs(false),'tec'); COS.d=RF.disp; COS.q=T.some(function(t){return t[0]===RF.tec;})?RF.tec:''; COS.f='png'; var cel=coCel();
+  CO.innerHTML='<div class="smod-card co-c"><div class="smod-hd">'+volverB('co')+'<h2>Compartir</h2><button class="iconbtn" data-co="cerrar" aria-label="Cerrar">'+ic('cerrar',24)+'</button></div><div class="smod-bd co-b">'+
+    '<div><h3>¿Qué quiere compartir?</h3><div class="co-o" role="group" aria-label="Qué compartir">'+coOp('d','false','Resumen general')+coOp('d','true','Disponible hoy')+'</div></div>'+
+    '<div><h3><label for="co-q">¿De quién?</label></h3><select id="co-q"><option value="">Todos los técnicos</option>'+T.map(function(t){return '<option value="'+esc(t[0])+'"'+(t[0]===COS.q?' selected':'')+'>'+esc(t[0]===RD_SIN?'Sin técnico':t[0])+'</option>';}).join('')+'</select></div>'+
+    '<div><h3>¿Cómo?</h3><div class="co-o" role="group" aria-label="Cómo compartir">'+coOp('f','png','Imagen')+coOp('f','pdf','PDF')+'</div></div>'+
+    '<div><h3>Mensaje</h3><p class="co-m" id="co-m"></p></div><p class="co-s" id="co-s" role="status"></p>'+
+    '<div class="co-o"><button data-co="copiar">Copiar mensaje</button><button class="co-au" data-co="ya" disabled>'+(cel?'Compartir':'Descargar')+'</button></div></div></div>';
+  CO.hidden=false; coArma(); CO.querySelector('[data-co="cerrar"]').focus({preventScroll:true}); }
+function cerrarCompartir(){ if(CO.hidden)return; COS.n++; COS.files=null; CO.hidden=true; CO.innerHTML=''; var b=RD.querySelector('[data-rd="comp"]'); if(b)b.focus({preventScroll:true}); }
+/* Se arma antes de tocar el botón: el celular solo deja compartir justo después del toque */
+function coArma(){ var n=++COS.n, f=COS.f, s=document.getElementById('co-s'), b=CO.querySelector('[data-co="ya"]'), D=coDatos(), c=D.S.reduce(function(t,x){return t+x.l.length;},0); COS.files=null; b.disabled=true;
+  [].forEach.call(CO.querySelectorAll('[data-v]'),function(x){ x.setAttribute('aria-pressed',String(COS[x.getAttribute('data-co')])===x.getAttribute('data-v')); });
+  document.getElementById('co-m').textContent=coMsg();
+  if(!c){ s.textContent=COS.d?'No hay labores disponibles hoy'+(COS.q?' para '+coQ():'')+'.':'No hay labores por hacer.'; return; }
+  s.textContent='Preparando…'; function vale(){ return n===COS.n&&!CO.hidden; }
+  (document.fonts&&document.fonts.load?Promise.all(['700 30px "Barlow Semi Condensed"','20px "Atkinson Hyperlegible"','700 20px "Atkinson Hyperlegible"'].map(function(z){return document.fonts.load(z);})).catch(function(){}):Promise.resolve())
+    .then(function(){ return new Promise(function(ok){ setTimeout(ok,30); }); }).then(function(){ if(!vale())return; var P=LABINF.resumen(D), N=P.length;
+      return (f==='png'?Promise.all(P.map(function(c){return infBlob(c,'image/png');})).then(function(B){ return B.map(function(z,i){return new File([z],coNom('png',i,N),{type:'image/png'});}); })
+        :Promise.all(P.map(function(c){return infBlob(c,'image/jpeg',0.92).then(function(z){return z.arrayBuffer();}).then(function(z){return {d:new Uint8Array(z),w:c.width,h:c.height};});})).then(function(I){ return [new File([infPDF(I,(COS.d?'Disponible hoy · ':'Resumen de labores · ')+(coQ()||'Zona Norte'))],coNom('pdf',0,1),{type:'application/pdf'})]; }))
+      .then(function(F){ if(!vale())return; COS.files=F; b.disabled=false; s.textContent=f==='pdf'?'PDF de '+N+(N===1?' hoja':' hojas'):N===1?'1 imagen':N+' imágenes, una por hoja'; }); })
+    .catch(function(){ if(vale())s.textContent='No se pudo armar el informe. Intente de nuevo.'; }); }
+function coCopiar(t){ function vieja(){ var a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.cssText='position:fixed;top:0;opacity:0'; CO.appendChild(a); a.select(); var ok=false; try{ ok=document.execCommand('copy'); }catch(e){} a.remove(); return ok; }
+  return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(function(){return true;},vieja):Promise.resolve(vieja()); }
+CO.addEventListener('change',function(ev){ if(ev.target.id!=='co-q')return; COS.q=ev.target.value; coArma(); });
+CO.addEventListener('click',function(ev){ if(ev.target===CO){ cerrarCompartir(); return; } var b=ev.target.closest('[data-co]'), a, v, F=COS.files, s=document.getElementById('co-s'); if(!b)return; a=b.getAttribute('data-co');
+  if(a==='cerrar'){ cerrarCompartir(); return; }
+  if(a==='d'||a==='f'){ v=b.getAttribute('data-v'); if(a==='d')v=v==='true'; if(COS[a]===v)return; COS[a]=v; coArma(); return; }
+  if(a==='copiar'){ coCopiar(coMsg()).then(function(ok){ s.textContent=ok?'Mensaje copiado':'No se pudo copiar. Mantenga oprimido el mensaje para copiarlo.'; }); return; }
+  if(!F)return;
+  if(coCel()){ var con={files:F,text:coMsg()}, sol={files:F}, da=navigator.canShare(con)?con:navigator.canShare(sol)?sol:null;
+    if(da){ navigator.share(da).catch(function(e){ if(!e||e.name!=='AbortError')s.textContent='No se pudo compartir. Intente de nuevo.'; }); return; } }
+  F.forEach(function(f,i){ setTimeout(function(){infBajar(f,f.name);},i*400); }); s.textContent=COS.f==='pdf'?'PDF descargado':F.length>1?F.length+' imágenes descargadas':'Imagen descargada'; });
+document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&!CO.hidden){ ev.preventDefault(); ev.stopPropagation(); cerrarCompartir(); } },true);
 document.addEventListener('click',function(ev){ if(abierta&&ev.target.closest('[data-res]'))abrirRes(); });
 document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'){ cerrarPop(); if(!SM.hidden)cerrarSuerte(); else if(V.mfull&&dashEl.hidden)pantallaMapa(false); else cerrarRes(); } });
 })();
