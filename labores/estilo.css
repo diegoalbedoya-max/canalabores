@@ -254,7 +254,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .inf-q{padding-left:24px;padding-right:24px}.inf-q button[aria-pressed="true"]{background:#17324D;border-color:#17324D;color:#fff}
 .inf-b,.cx-p{padding-left:24px;padding-right:24px}
 .inf-b .bx.pri,.cx-p .bx.pri{background:var(--sol);color:#15201A}.inf-b .bx.pri:hover,.cx-p .bx.pri:hover{background:var(--sol-2)}
-.ru-t b{font-size:27px}.cx-btn{border:1.5px solid #17324D;border-radius:12px;color:var(--ink)}
+.ru-t b{font-size:27px}
+/* Rutas: puesto de cada suerte y pantalla «Ordenar» (26-dic-2026) */
+.ru select.ru-o{-webkit-appearance:none;appearance:none;background:#E3EAF2;border-color:#17324D;color:#15201A;height:48px;padding:0;text-align:center;text-align-last:center;font-size:24px;cursor:pointer}
+.ru-i.mov{background:#FFF3D1;box-shadow:0 0 0 6px #FFF3D1;border-radius:4px}.ru-f[hidden]{display:none}
+.ru-ol{display:grid;gap:8px;margin-top:8px}
+.ru-oi{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:8px 14px;border:1.5px solid var(--borde);border-radius:14px;background:#fff;color:#15201A;text-align:left;font:18px var(--f-body);cursor:pointer;touch-action:manipulation}
+.ru-on{flex:none;width:48px;height:48px;display:grid;place-items:center;border:2px dashed #8C988F;border-radius:50%;font:700 26px var(--f-head)}
+.ru-oi[aria-pressed="true"]{background:#E3EAF2;border-color:#17324D}.ru-oi[aria-pressed="true"] .ru-on{background:#17324D;border:0;color:#fff}
+.ru-n .chip[aria-pressed="true"]{background:#17324D;border-color:#17324D;color:#fff}.cx-btn{border:1.5px solid #17324D;border-radius:12px;color:var(--ink)}
 .rd-r{font-size:16px}.rd-r th,.cx-t thead th{background:#17324D;color:#fff;font-size:15px;text-transform:none;letter-spacing:0}
 .rd-c h3{font-size:24px}.rdm .ptab td.ste{font-size:20px}.rd-r .g{color:var(--ink)}
 .rd-tw .ptab th{padding:12px 10px}.rd-tw .ptab td{padding:10px}
