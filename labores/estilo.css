@@ -265,7 +265,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .ru-oi[aria-pressed="true"]{background:#E3EAF2;border-color:#17324D}.ru-oi[aria-pressed="true"] .ru-on{background:#17324D;border:0;color:#fff}
 .ru-n .chip[aria-pressed="true"]{background:#17324D;border-color:#17324D;color:#fff}.cx-btn{border:1.5px solid #17324D;border-radius:12px;color:var(--ink)}
 .rd-r{font-size:16px}.rd-r th,.cx-t thead th{background:#17324D;color:#fff;font-size:15px;text-transform:none;letter-spacing:0}
-.rd-c h3{font-size:24px}.rdm .ptab td.ste{font-size:20px}.rd-r .g{color:var(--ink)}
+.rd-c h3{font-size:24px}.rdm .ptab td.ste{font-size:27px}.rd-r .g{color:var(--ink)}
 .rd-dis{border:1.5px solid #17324D;background:#17324D;color:#fff;border-radius:12px;min-height:48px;padding:0 18px;font:700 16px/1.1 var(--f-body);cursor:pointer}.rd-dis:hover{background:#2A5075}.rd-dis:focus-visible{outline:3px solid #17324D;outline-offset:2px}.rd-gh{padding:10px 16px 10px 0}.rd-gh h3{padding:4px 16px}
 @media (max-width:700px){.rd-gh{padding:10px 12px}.rd-gh h3{padding:4px 0}.rd-dis{padding:0 14px}.rdm .rd-r th,.rdm .rd-r td{padding-left:8px;padding-right:8px}.rdm .rd-r th{font-size:14px}}
 .rd-tw .ptab th{padding:12px 10px}.rd-tw .ptab td{padding:10px}
