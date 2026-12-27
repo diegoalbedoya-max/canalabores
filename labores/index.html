@@ -2336,14 +2336,17 @@ function candidatos(F){
   function soca(l,f,org,p){ var o=osa[l]; if(!o||!esNorteHda(o['Hda'])||typeof f!=='number'||f<FU_DESDE||f>HOY)return;
     if(/^renovaci[oó]n$/i.test(String(o['Variedad']||'').trim())||prep[l])return;
     if((sem[l]||[]).some(function(s){ return s.fs>=f-FU_DIAS; }))return;
+    /* En las plantillas el OSA trae la siembra también como «Fecha Ult. Cosecha»: eso no es un corte. Importa al cerrar el año en APS, cuando sus sembradas salen del informe (26-dic-2026) */
+    if(typeof o['Fecha Siembra']==='number'&&o['Fecha Siembra']>=f)return;
+    if(S.items.some(function(x){ return x.tipo==='PLANTILLA'&&x.labor!=='prep'&&nLote(x.lote)===l&&x.corte>=f-FU_DIAS; }))return;
     if(out.some(function(c){ return c.l===l&&(p?c.fecha===f:Math.abs(c.fecha-f)<=FU_DIAS); }))return;
     out.push({l:l,lote:String(o['Lote']).trim(),ste:String(o['Suerte Ing.']||'').trim()||('Lote '+o['Lote']),area:p?p.ac:Number(o['Area'])||0,za:String(o['Z. Agro']||'').trim().toUpperCase(),sector:o['Sector']||'',fecha:f,tipo:'SOCA',org:org,pz:p?p.n:0,ti:p?p.ti:''}); }
   (F.cosechas||[]).concat(F.historial||[]).forEach(function(c){ var d=c.datos||{}, l=nLote(String(c.k).split('|').pop()); if(!esNorteHda(c.k))return;
     if(d.partes&&d.partes.length){ d.partes.forEach(function(p,i){ if(p.ac>0)soca(l,p.f,'preliminar',{ac:p.ac,n:i+1,ti:d.ti==='I'?'I':''}); }); return; }
     if(d.ton==null)return; soca(nLote(String(c.k).split('|').pop()),d.fecha,'preliminar'); });
   Object.keys(osa).forEach(function(l){ soca(l,osa[l]['Fecha Ult. Cosecha'],'osa'); });
-  Object.keys(sem).forEach(function(l){ sem[l].forEach(function(s){ if(s.fs<FU_DESDE||s.fs>HOY)return; var o=osa[l]||{};
-    out.push({l:l,lote:String(s.lote).trim(),ste:String(s.suerte||o['Suerte Ing.']||'').trim()||('Lote '+s.lote),area:areaVig(l,'PLANTILLA',s.fs)||numArea(s.area)||0,za:String(o['Z. Agro']||'').trim().toUpperCase(),sector:s.sector||o['Sector']||'',fecha:s.fs,tipo:'PLANTILLA',org:'aps'}); }); });
+  Object.keys(sem).forEach(function(l){ sem[l].forEach(function(s){ if(s.fs>HOY)return; var o=osa[l]||{};
+    out.push({l:l,lote:String(s.lote).trim(),ste:String(s.suerte||o['Suerte Ing.']||'').trim()||('Lote '+s.lote),area:areaVig(l,'PLANTILLA',s.fs)||numArea(s.area)||0,za:String(o['Z. Agro']||'').trim().toUpperCase(),sector:s.sector||o['Sector']||'',fecha:s.fs,tipo:'PLANTILLA',org:'aps',aid:s.id,vieja:s.fs<FU_DESDE}); }); });
   return {l:out.filter(function(c){return c.area>0;}),prep:prep,sem:sem};
 }
 function sinTocar(x){ return !(x.hecho>0.1)&&!x.cerrada&&!x.asig&&!x.parte; }
@@ -2354,15 +2357,20 @@ function integrarFuentes(F){
   function pzDe(x){ if(x.pz)return x.pz; var y=S.items.filter(function(z){return z.pz&&z.ciclo===x.ciclo;})[0]; return y?y.pz:1; }
   function marca(x,c){ var a=c.pz?c.area:0; if((x.pz||0)===(c.pz||0)&&(x.ti||'')===(c.ti||'')&&(x.apz||0)===a)return false;
     if(c.pz){ x.pz=c.pz; x.apz=a; } else { delete x.pz; delete x.apz; } if(c.ti)x.ti=c.ti; else delete x.ti; return true; }
+  /* Él corrigió en APS la fecha de siembra por más de FU_DIAS: es la misma plantilla, no otra. Su fecha anterior ya no está en APS */
+  function corregida(c){ var L=S.items.filter(function(x){ return rf(x)&&x.org==='aps'&&x.tipo==='PLANTILLA'&&nLote(x.lote)===c.l&&!vistos[x.ciclo]&&Math.abs(x.corte-c.fecha)<=200&&(x.aid==null||c.aid==null||x.aid===c.aid)&&!(K.sem[c.l]||[]).some(function(s){ return Math.abs(s.fs-x.corte)<=FU_DIAS; }); });
+    return L.filter(function(x){ return x.ciclo===L[0].ciclo; }); }
   K.l.forEach(function(c){
     var ya=S.items.filter(function(x){ return rf(x)&&nLote(x.lote)===c.l&&(x.tipo||'SOCA')===c.tipo&&Math.abs(x.corte-c.fecha)<=FU_DIAS&&pzDe(x)===(c.pz||1); });
+    if(!ya.length&&c.tipo==='PLANTILLA')ya=corregida(c);
     if(ya.length){ var pro=ya.filter(function(x){return x.org;}); if(!pro.length)return; vistos[pro[0].ciclo]=1; var viejo=pro[0].ciclo, nuevo=c.ste+'|'+c.fecha, m=false;
       S.items.forEach(function(x){ if(x.ciclo!==viejo)return; if(x.corte!==c.fecha||x.ste!==c.ste||(c.za&&x.za!==c.za)){ x.corte=c.fecha; x.ste=c.ste; if(c.za)x.za=c.za; x.ciclo=nuevo; m=true; }
-        if(marca(x,c))m=true;
+        if(marca(x,c))m=true; if(c.aid!=null&&x.org)x.aid=c.aid;
         if(x.org&&x.org!==c.org){ x.org=c.org; m=true; }
         if(x.org&&!x.edA&&sinTocar(x)&&!S.items.some(function(y){return y.ciclo===x.ciclo&&y.parte;})&&Math.abs(x.area-c.area)>0.005){ x.area=x.pend=c.area; m=true; } });
       vistos[nuevo]=1; if(m)R.camb++; return; }
-    function it2(suf,o){ var n=Object.assign({id:'N'+c.l+'-'+c.fecha+'-'+(c.pz>1?'p'+c.pz:'')+suf,ste:c.ste,lote:c.lote,za:c.za,corte:c.fecha,area:c.area,pend:c.area,hecho:0,fecha:null,finca:c.sector,ciclo:c.ste+'|'+c.fecha,tipo:c.tipo,det:'',org:c.org},o); marca(n,c); S.items.push(n); }
+    if(c.vieja)return; /* ya estaba en los libros: solo sirve para corregir una fecha */
+    function it2(suf,o){ var n=Object.assign({id:'N'+c.l+'-'+c.fecha+'-'+(c.pz>1?'p'+c.pz:'')+suf,ste:c.ste,lote:c.lote,za:c.za,corte:c.fecha,area:c.area,pend:c.area,hecho:0,fecha:null,finca:c.sector,ciclo:c.ste+'|'+c.fecha,tipo:c.tipo,det:'',org:c.org},o); if(c.aid!=null)n.aid=c.aid; marca(n,c); S.items.push(n); }
     if(c.tipo==='SOCA'){ it2('r1',{labor:'rot',num:1,rtipo:'DOBLE'}); it2('r2',{labor:'rot',num:2,rtipo:'DOBLE'}); R.soca++; } else R.plan++;
     it2('f1',{labor:'fert',num:1,nv:'UNICA'}); it2('m1',{labor:'mal',num:1}); if(c.tipo==='PLANTILLA')it2('m2',{labor:'mal',num:2}); vistos[c.ste+'|'+c.fecha]=1; });
   /* Lo que nació de una fuente y ya no está en ella se retira solo si nadie lo ha trabajado */
