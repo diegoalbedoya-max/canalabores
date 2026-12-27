@@ -2456,6 +2456,14 @@ function abrirAreas(){ var l=areasPorRevisar(); if(!l.length){ cerrarAreas(); re
 AR.addEventListener('click',function(ev){ if(ev.target===AR){ cerrarAreas(); return; } var b=ev.target.closest('[data-arx]'); if(!b)return; if(b.getAttribute('data-arx')==='cerrar'){ cerrarAreas(); return; } if(!puedeEditar())return;
   var n=0; [].forEach.call(AR.querySelectorAll('[data-ar]:checked'),function(c){ var x=getItem(c.getAttribute('data-ar')); if(!x||hecha(x))return; var a=areaDe(x); if(!(a>0))return; x.area=a; x.pend=Math.max(0,r2(a-(x.hecho||0))); n++; });
   if(!n){ toast('No hay labores marcadas.'); return; } save(['items']); cerrarAreas(); toast(n+(n===1?' labor actualizada':' labores actualizadas')+' con el área vigente.'); });
+/* Variedad de cada lote (él, 27-dic-2026): la del OSA vigente con su corrección del Inventario; si dice «Renovacion» o viene vacía, la escrita a mano en APS. Solo se muestra. */
+var KVAR='canalabores-labores-variedad', VARL=(function(){ try{return JSON.parse(localStorage.getItem(KVAR)||'null')||{};}catch(e){return {};} })();
+function ponerVariedades(F){ if(!F||!(F.filas||[]).length)return; var C=F.cols||[], iv=C.indexOf('Variedad'), il=C.indexOf('Lote'), ih=C.indexOf('Hda'); if(iv<0||il<0)return;
+  var ed={}, m={}, fs={}; (F.edits||[]).forEach(function(e){ if(e.campo==='Variedad')ed[e.k]=e.datos; });
+  function lim(v){ v=String(v==null?'':v).trim(); return /^renovaci[oó]n$/i.test(v)?'':v; }
+  F.filas.forEach(function(r){ var l=nLote(r.fila[il]), v=r.fila[iv], d=ed[r.k]; if(!esNorteHda(r.fila[ih]))return; if(d&&d.v!=null&&d.v!==''&&mismo(d.base,v))v=d.v; if(lim(v))m[l]=lim(v); });
+  (F.aps||[]).forEach(function(a){ var l=nLote(a.lote); if(a.zona!=='Norte'||!lim(a.varMan)||(m[l]&&!fs[l]))return; if(!fs[l]||(a.fs||0)>=fs[l]){ m[l]=lim(a.varMan); fs[l]=a.fs||1; } });
+  VARL=m; try{ localStorage.setItem(KVAR,JSON.stringify(m)); }catch(e){} if(!RD.hidden)pintarResDatos(); }
 function candidatos(F){
   var osa={}, ed={}, prep={}, sem={}, out=[], C=F.cols||[];
   (F.edits||[]).forEach(function(e){ (ed[e.k]=ed[e.k]||{})[e.campo]=e.datos; });
@@ -2699,9 +2707,9 @@ DX.addEventListener('change',function(ev){ var k=ev.target.getAttribute('data-dx
 document.addEventListener('keydown',function(ev){ if(ev.key==='Escape')cerrarDX(); });
 document.addEventListener('click',function(ev){ if(ev.target.closest('[data-descargar]'))abrirDX(); });
 function traerFuentes(ya){
-  if(!puedeEditar()||!NB.fuentes||FU_OCUPADO)return; var E=NB.estado(); if(!E||E.sinTabla||!E.docs||!E.docs.items)return;
+  if(!NB.fuentes||FU_OCUPADO)return; var E=NB.estado(); if(!E||E.sinTabla||!E.docs||!E.docs.items)return;
   if(!ya&&Date.now()-FU_T<120000)return; FU_T=Date.now(); FU_OCUPADO=true;
-  NB.fuentes().then(function(F){ FU_OCUPADO=false; var nm=migrarMalezas(); if(nm&&abierta){ if(V.screen!=='registro'&&!V.draft)render(); toast('Control de malezas agregado a '+nm+' suertes en proceso.'); } var R=integrarFuentes(F); if(R&&!(R.soca+R.plan+R.camb+R.quit)&&abierta&&V.screen==='pendientes')pintarBandaAreas(); if(!R||!(R.soca+R.plan+R.camb+R.quit))return; save(['items']);
+  NB.fuentes().then(function(F){ FU_OCUPADO=false; ponerVariedades(F); if(!puedeEditar())return; /* los demás solo leen la variedad */ var nm=migrarMalezas(); if(nm&&abierta){ if(V.screen!=='registro'&&!V.draft)render(); toast('Control de malezas agregado a '+nm+' suertes en proceso.'); } var R=integrarFuentes(F); if(R&&!(R.soca+R.plan+R.camb+R.quit)&&abierta&&V.screen==='pendientes')pintarBandaAreas(); if(!R||!(R.soca+R.plan+R.camb+R.quit))return; save(['items']);
     if(abierta&&V.screen!=='registro'&&!V.draft)render();
     var t=[]; if(R.soca)t.push(R.soca+(R.soca===1?' soca nueva':' socas nuevas')); if(R.plan)t.push(R.plan+(R.plan===1?' plantilla nueva':' plantillas nuevas')); if(R.camb)t.push(R.camb+(R.camb===1?' actualizada':' actualizadas')); if(R.quit)t.push(R.quit+(R.quit===1?' retirada':' retiradas'));
     if(abierta)toast('Pendientes: '+t.join(', ')+'.'); },function(){ FU_OCUPADO=false; }); }
@@ -3035,7 +3043,7 @@ function resRegs(){ var out=[]; filas().forEach(function(r){ rdLabs().forEach(fu
     var n=1; if(L[0]==='F'||L[0]==='M'){ n=Math.min.apply(null,p.map(function(x){return x.num||1;})); p=p.filter(function(x){return (x.num||1)===n;}); }
     if(RF.disp&&!disponible(r,L[0],n))return;
     var e=L[0].charAt(0)==='F'?celFert(r):L[0]==='M'?celMal(r):estGrupo(r[L[0]]), o=opp(p[0]), emp=[]; p.forEach(function(x){ if(x.asig&&emp.indexOf(quien(x.asig))<0)emp.push(quien(x.asig)); });
-    out.push({k:r.k,g:L[0],labor:L[1],ap:RF.disp&&L[0]==='M'?malSub(r,malG(r)):'',ste:r.ste,lote:r.lote,zona:'Norte',tec:r.tec||RD_SIN,za:r.za||RD_SIN,sector:r.sector||RD_SIN,tipo:r.tipo,corte:r.corte,dias:r.dias,area:p.reduce(function(s,x){return s+x.pend;},0),e:e,op:o,emp:emp.map(empL).join(', ')}); }); });
+    out.push({k:r.k,g:L[0],labor:L[1],ap:RF.disp&&L[0]==='M'?malSub(r,malG(r)):'',ste:r.ste,lote:r.lote,zona:'Norte',tec:r.tec||RD_SIN,za:r.za||RD_SIN,sector:r.sector||RD_SIN,vari:VARL[nLote(r.lote)]||'',tipo:r.tipo,corte:r.corte,dias:r.dias,area:p.reduce(function(s,x){return s+x.pend;},0),e:e,op:o,emp:emp.map(empL).join(', ')}); }); });
   return out; }
 function resEdad(){ if(!RF.edad)return null; if(RF.edad==='otro'){ var a=parseInt(RF.d1,10), b=parseInt(RF.d2,10); return [isNaN(a)?-Infinity:a,isNaN(b)?Infinity:b]; }
   var p=RF.edad.split('-'); return [+p[0],p[1]===''?Infinity:+p[1]]; }
@@ -3047,8 +3055,9 @@ function resFiltros(){ var l=resRegs();
   return resSel('zona','Zona','Todas',resVals(l,'zona'))+resSel('tec','Técnico','Todos',resVals(l,'tec'))+resSel('za','Zona agroecológica','Todas',resVals(l,'za'))+resSel('edad','Rango de edad','Todas las edades',RD_EDAD)+resSel('sector','Sector','Todos',resVals(l,'sector'))+
     (RF.edad==='otro'?'<div class="rd-f"><label for="rd-d1">Desde (días)</label><input id="rd-d1" data-rf="d1" type="number" inputmode="numeric" min="0" value="'+esc(RF.d1)+'"></div><div class="rd-f"><label for="rd-d2">Hasta (días)</label><input id="rd-d2" data-rf="d2" type="number" inputmode="numeric" min="0" value="'+esc(RF.d2)+'"></div>':'')+
     '<button class="chip rd-lim" data-rd="limpiar"'+(RF.zona||RF.tec||RF.za||RF.edad||RF.sector?'':' disabled')+'>Quitar filtros</button>'; }
-var RD_COLS=[['lote','Lote'],['sector','Sector'],['tec','Técnico'],['za','Z. agro.'],['tipo','Soca / plantilla'],['corte','Siembra / corte'],['dias','Días',1],['labor','Labor'],[null,'Estado'],['emp','Contratista'],['area','Área prog. (ha)',1]];
-function resDatos(){ var l=resFiltra(resRegs()), tot=0;
+var RD_COLS=[['lote','Lote'],['sector','Sector'],['tec','Técnico'],['za','Z. agro.'],['vari','Variedad'],['tipo','Soca / plantilla'],['corte','Siembra / corte'],['dias','Días',1],['labor','Labor'],[null,'Estado'],['emp','Contratista'],['area','Área prog. (ha)',1]];
+/* La variedad sale en fertilización, en malezas y al ver todas las labores; en roturación no */
+function resDatos(){ var l=resFiltra(resRegs()), tot=0, cv=RF.lab!=='R1'&&RF.lab!=='R2', CO=RD_COLS.filter(function(k){return cv||k[0]!=='vari';}); if(!cv&&RF.ord==='vari'){ RF.ord='dias'; RF.dir=-1; }
   var filasR=rdLabs().map(function(L){ var x=l.filter(function(r){return r.g===L[0];}), n=x.length, a=x.reduce(function(s,r){return s+r.area;},0); tot+=a;
     return '<tr data-rl="'+L[0]+'"'+(RF.lab===L[0]?' class="on"':'')+'><td><button aria-pressed="'+(RF.lab===L[0])+'">'+L[1]+'</button></td><td class="n">'+(n?Math.max.apply(null,x.map(function(r){return r.dias;})):'—')+'</td><td class="n">'+(n?Math.round(x.reduce(function(s,r){return s+r.dias;},0)/n):'—')+'</td><td class="n g">'+ha(a)+'</td></tr>'; }).join('');
   var d=RF.lab?l.filter(function(r){return r.g===RF.lab;}):l, c=RF.ord, s=RF.dir;
@@ -3057,9 +3066,9 @@ function resDatos(){ var l=resFiltra(resRegs()), tot=0;
   return '<section class="rd-c"><div class="rd-dh rd-gh"><h3>'+(RF.disp?'Disponible hoy':'Resumen general')+'</h3><button class="rd-dis" data-rd="disp">'+(RF.disp?'Ver resumen general':'Disponible hoy')+'</button></div><table class="rd-r"><thead><tr><th>Descripción labor</th><th class="n">Día máx.</th><th class="n">Promedio días</th><th class="n">Área programada (ha)</th></tr></thead><tbody>'+filasR+'</tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="n">'+ha(tot)+'</td></tr></tfoot></table>'+
     '<p class="small">'+(RF.disp?'Lo que ya se puede hacer en campo. <b>2da roturación:</b> con la 1ra terminada. <b>Fertilización:</b> socas desde '+DIS_SOCA+' días con la roturación terminada y plantillas desde '+DIS_PLAN+'; la 2da fracción, al terminar la 1ra. <b>Malezas:</b> después de fertilizar; el preemergente, desde la siembra.':'Labores por hacer. Días desde la siembra o el corte hasta hoy. Toque una labor para ver solo esa en el detalle.')+'</p></section>'+
     '<section class="rd-c"><div class="rd-dh"><h3>Detalle por suerte'+(ln?' · '+ln:'')+'</h3>'+(ln?'<button class="chip" data-rd="todas">Ver todas las labores</button>':'')+'<span>'+d.length+(d.length===1?' registro':' registros')+' · '+ha(sm)+' ha</span></div>'+
-    (d.length?'<div class="rd-tw"><table class="ptab"><thead><tr>'+RD_COLS.map(function(k){ return '<th'+(k[2]?' class="n"':'')+(k[0]?' data-ro="'+k[0]+'"'+(c===k[0]?' aria-sort="'+(s>0?'ascending':'descending')+'"':''):'')+'>'+k[1]+'</th>'; }).join('')+'</tr></thead><tbody>'+
+    (d.length?'<div class="rd-tw"><table class="ptab"><thead><tr>'+CO.map(function(k){ return '<th'+(k[2]?' class="n"':'')+(k[0]?' data-ro="'+k[0]+'"'+(c===k[0]?' aria-sort="'+(s>0?'ascending':'descending')+'"':''):'')+'>'+k[1]+'</th>'; }).join('')+'</tr></thead><tbody>'+
       d.map(function(r){ var pl=r.tipo==='PLANTILLA', no='<span class="st na">—</span>', v=function(t){ return t&&t!==RD_SIN?esc(t):no; };
-        return '<tr data-row="'+esc(r.k)+'"><td class="ste">'+esc(r.lote)+(/^Lote /.test(r.ste)?'':'<small>'+esc(r.ste)+'</small>')+'</td><td>'+v(r.sector)+'</td><td>'+v(r.tec)+'</td><td>'+v(r.za)+'</td><td><span class="pill '+(pl?'plantilla':'soca')+'">'+(pl?'Plantilla':'Soca')+'</span></td><td>'+fdate(r.corte)+'</td><td class="n">'+r.dias+'</td><td>'+r.labor+(r.ap?'<small class="lbl-s">'+r.ap+'</small>':'')+'</td><td>'+stc(r.e)+(r.op.k==='na'?'':'<small class="lbl-s">'+esc(r.op.t)+'</small>')+'</td><td>'+v(r.emp)+'</td><td class="n">'+ha(r.area)+'</td></tr>'; }).join('')+'</tbody></table></div>'
+        return '<tr data-row="'+esc(r.k)+'"><td class="ste">'+esc(r.lote)+(/^Lote /.test(r.ste)?'':'<small>'+esc(r.ste)+'</small>')+'</td><td class="cx2">'+v(r.sector)+'</td><td class="cx2">'+v(r.tec)+'</td><td>'+v(r.za)+'</td>'+(cv?'<td class="cx2 rd-v">'+v(r.vari)+'</td>':'')+'<td><span class="pill '+(pl?'plantilla':'soca')+'">'+(pl?'Plantilla':'Soca')+'</span></td><td>'+fdate(r.corte)+'</td><td class="n">'+r.dias+'</td><td>'+r.labor+(r.ap?'<small class="lbl-s">'+r.ap+'</small>':'')+'</td><td>'+stc(r.e)+(r.op.k==='na'?'':'<small class="lbl-s">'+esc(r.op.t)+'</small>')+'</td><td class="cx2">'+v(r.emp)+'</td><td class="n">'+ha(r.area)+'</td></tr>'; }).join('')+'</tbody></table></div>'
       :'<div class="empty"><p>'+(RF.disp?'No hay labores disponibles hoy con esos filtros.':'No hay labores por hacer con esos filtros.')+'</p></div>')+'</section>'; }
 function pintarResDatos(){ var b=RD.querySelector('#rd-datos'); if(!b)return; var t=b.querySelector('.rd-tw'), y=t?t.scrollTop:0, x=t?t.scrollLeft:0; b.innerHTML=resDatos(); t=b.querySelector('.rd-tw'); if(t){ t.scrollTop=y; t.scrollLeft=x; } }
 function pintarRes(foco){ if(RD.hidden)return; RD.querySelector('#rd-fil').innerHTML=resFiltros(); pintarResDatos(); if(foco)volverFoco(RD.querySelector('#'+foco)); }
