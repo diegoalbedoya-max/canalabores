@@ -374,5 +374,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .te-pr{display:block;color:var(--ink-2);font-size:14px;font-weight:400}#teList{margin-top:14px}
 .co-o.te-3{grid-template-columns:repeat(5,1fr)}.te-pie{position:sticky;bottom:-25px;background:#fff;padding:10px 0 24px;margin-bottom:-24px;box-shadow:0 -1px 0 var(--line)}.co-o.te-4{grid-template-columns:repeat(4,1fr)}.co-o button[data-ct="copiar"]{font-weight:700;border-color:#17324D}
 .bottomnav{grid-template-columns:repeat(5,minmax(0,1fr))}.bottomnav button{font-size:13px;padding-left:0;padding-right:0;min-width:0;letter-spacing:-.2px}
+@media (min-width:761px) and (max-width:1040px){.te-f{flex-wrap:wrap}.te-f .search{flex:1 1 100%}.te-s{flex:1 1 200px}}
 @media (max-width:760px){.te-pie{bottom:calc(-21px - var(--sab,0px));padding-bottom:calc(20px + var(--sab,0px));margin-bottom:calc(-20px - var(--sab,0px))}.te-f{flex-wrap:wrap}.te-f .search,.te-s,.te-co{flex:1 1 100%}.te-g{display:grid;grid-template-columns:1fr 1fr;width:100%}.te-g button:last-child{grid-column:1/-1}.te-g button{padding:0 6px}.te-l{display:flex;justify-content:space-between;align-items:center;gap:8px}.te-l b{font-size:19px}.te-l small{display:block;font-size:15px;color:var(--ink-2)}
   .co-o.te-3,.co-o.te-4{grid-template-columns:1fr 1fr}.co-o.te-3 button:last-child{grid-column:1/-1}}
