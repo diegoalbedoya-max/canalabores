@@ -1098,6 +1098,7 @@ body.smopen .toast{position:fixed;z-index:90;max-width:560px;margin:0 auto}
 <script src="programacion.js"></script>
 <script src="control.js"></script>
 <script src="informe.js"></script>
+<script src="nitrogeno.js"></script>
 
 <script>
 (function(){
@@ -1436,7 +1437,7 @@ function celD1(r){ if(!r.R2.length)return ''; var x=desde1ra(r); if(!x)return '<
 function txtD1(r){ var x=V.filter==='rot'&&desde1ra(r); return !x?'':'<p class="pc-d1"><b>'+x.d+(x.d===1?' día':' días')+'</b> '+(x.b?'entre la 1ra y la 2da roturación ('+fCorta(x.a)+' a '+fCorta(x.b)+')':'desde la 1ra roturación ('+fCorta(x.a)+')')+'</p>'; }
 var COL_D1=['d1','Días desde 1ra',1];
 /* Variedad (Fertilización y Malezas) y cómo va la roturación (Fertilización) (él, 27-dic-2026). Solo informan: no impiden registrar nada. */
-var COL_VA=['vari','Variedad'], COL_RO=['erot','Roturación'], COL_FE=['efer','Fertilización'];
+var COL_VA=['vari','Variedad'], COL_RO=['erot','Roturación'], COL_FE=['efer','Fertilización'], COL_NI=['enit','Nitrógeno'];
 function conVari(){ return V.filter==='fert'||V.filter==='mal'; }
 function variDe(r){ return VARL[nLote(r.lote)]||''; }
 function celVari(r){ var v=variDe(r); return v?v.split('/').map(function(p,i,a){ p=p.trim()+(i<a.length-1?'/':''); return p.length>15?esc(p):'<span class="nw">'+esc(p)+'</span>'; }).join('<wbr>'):'<span class="st na">—</span>'; }
@@ -1456,6 +1457,32 @@ function estFer(r){ var no=function(l){return l.length&&l.every(function(x){retu
 function celEst(e){ return '<span class="ro-e ro-'+e.c+'">'+(e.c==='term'?ic('check',16,3.4):'')+'<span>'+e.t+(e.s?'<small>'+e.s+'</small>':'')+'</span></span>'; }
 function celRot(r){ return celEst(estRot(r)); }
 function celFer(r){ return celEst(estFer(r)); }
+/* Óptimo de nitrógeno (él, 29-dic-2026): casilla por suerte en Fertilización; al tocarla, la curva de su variedad (nitrogeno.js). Solo informa. */
+function nitDe(r){ return NITRO.lote(variDe(r),r.tipo,r.dias); }
+function nitLista(r){ return r.F.length>0&&r.F.every(hecha); }
+function nitRan(o){ return o.de===0?'hasta el día '+o.a:'día '+o.de+' a '+o.a; }
+function celNit(r){ var l=nitDe(r), ig=l.every(function(o){return o.e===l[0].e;}), h;
+  if(nitLista(r))h='<span class="nt-p nt-paso">Ya fertilizada</span>';
+  else if(l.length===1)h='<span class="nt-p nt-'+l[0].e+'">'+l[0].t+'</span><small>'+nitRan(l[0])+(l[0].gen?' · general':'')+'</small>';
+  else if(ig)h='<span class="nt-p nt-'+l[0].e+'">'+l[0].t+'</span><small>'+l.length+' variedades</small>';
+  else h=l.map(function(o){return '<span class="nt-2"><span class="nt-p nt-'+o.e+'">'+o.t+'</span><small>'+esc(o.v)+'</small></span>';}).join('');
+  return '<button type="button" class="nt-b" data-nit="'+esc(r.k)+'" aria-haspopup="dialog" title="Ver la curva de nitrógeno">'+h+'</button>'; }
+function nitHTML(r,o){ var d=r.dias, f=function(n){return fdate(r.corte+n);}, de=o.pl?'la siembra':'el corte', fin=nitLista(r), p=o.c&&!o.pl?NITRO.pct(o.c,d):null, n1=function(x){return String(Math.round(x*10)/10).replace('.',',');};
+  var q={temp:'Todavía no: el óptimo empieza el '+f(o.de)+'.',opt:d===o.a?'Hoy es el último día del óptimo.':'Está en su óptimo; '+(o.a-d===1?'queda 1 día':'quedan '+(o.a-d)+' días')+'.',sirve:'Ya pasó el óptimo, pero aún sirve hasta el '+f(o.lim)+'.',tarde:'Aplicarlo ahora llega después de lo más fuerte de la absorción.',paso:'El óptimo terminó el '+f(o.a)+'.'}[o.e];
+  return '<section class="nt-s"><h3>'+esc(o.v||'Sin variedad en el OSA')+'</h3>'+
+    '<p class="nt-e"><span class="nt-p nt-'+(fin?'paso':o.e)+'">'+(fin?'Ya fertilizada':o.t)+'</span><b>'+(fin?'Hoy tiene '+d+(d===1?' día.':' días.'):q)+'</b></p>'+
+    (o.c?NITRO.dibujo(o,d,Math.min(700,Math.max(290,innerWidth-(MCEL.matches?34:120))))+'<p class="nt-l"><span><i class="nt-i1"></i>Óptimo para aplicar</span>'+(o.lim>o.a?'<span><i class="nt-i2"></i>Aún sirve</span>':'')+'<span><i class="nt-i3"></i>Nitrógeno que ya absorbió la caña</span></p>'
+      :'<p class="cie-v">'+(o.v?'El documento de Cenicaña no trae la curva de esta variedad.':'Este lote no tiene variedad registrada.')+' Se usa la ventana general.</p>')+
+    cieFi('Óptimo para aplicar',f(o.de)+' a '+f(o.a),'Día '+o.de+' al '+o.a)+
+    (o.lim==null?'':cieFi('Aún sirve hasta',f(o.lim),'Día '+o.lim))+
+    (o.c&&!o.pl?cieFi('Absorbido a hoy','Del total de nitrógeno que toma la caña',n1(p)+' %')+cieFi('Máxima absorción',n1(o.c.tasa)+' % del total por mes','Día '+o.c.pico)+cieFi('Llega al 10 % y al 25 %','','Días '+o.c.d10+' y '+o.c.d25):'')+
+    (o.c&&o.pl?'<p class="nt-n">La curva es de soca. En plantilla la germinación tarda más, por eso se usa la ventana general: 30 a 60 días desde la siembra.</p>':'')+
+    (o.c&&!o.pl?'<p class="nt-n">El nitrógeno se aplica unos 35 días antes de que la caña lo absorba.</p>':'')+'</section>'; }
+function abrirNit(k){ var r=filaDe(k), l; if(!r)return; l=nitDe(r); CIn++; CID={m:'nit'};
+  pintarCI('Nitrógeno · Lote '+r.lote,[pillTx(r),(r.tipo==='PLANTILLA'?'siembra ':'corte ')+fdate(r.corte),r.dias+(r.dias===1?' día':' días')].join(' · '),
+    l.map(function(o){return nitHTML(r,o);}).join('')+'<p class="nt-n">Dice cuándo aplicar, no cuánto. Fuente: Cenicaña, Sistema Experto de Fertilización, 14 oct 2026.'+(l.some(function(o){return o.gen;})?' Ventana general: Cenicaña, Serie Técnica 21.':'')+'</p>','<button class="bx gh" data-cie="cerrar">Cerrar</button>'); }
+function pillTx(r){ return r.tipo==='PLANTILLA'?'Plantilla':'Soca'; }
+document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('[data-nit]'); if(!b||!abierta)return; ev.stopImmediatePropagation(); cerrarPop(); abrirNit(b.getAttribute('data-nit')); },true);
 /* «Listas para única / 1ra» (él, 27-dic-2026): botón de Fertilización para programarla. Roturación terminada (o plantilla, que no lleva) y única o 1ra fracción por hacer; las que solo esperan la 2da salen. No mira días ni implemento. */
 function listaF1(r){ var R=r.R1.concat(r.R2); return r.F1.some(function(x){return !hecha(x);})&&(R.length?R.every(hecha):r.tipo==='PLANTILLA'); }
 /* «Listas para 2da»: 1ra fracción terminada y 2da por hacer. Solo una lista puesta a la vez: V.lst = '1', '2' o vacío */
@@ -1481,6 +1508,7 @@ function filasFiltradas(){
   var words=norm(V.q||'').split(/\s+/).filter(Boolean);
   if(words.length)l=l.filter(function(r){var t=filaTexto(r)+(conVari()?' '+norm(variDe(r)):''); return words.every(function(w){return t.indexOf(w)>=0;});});
   var c=pSortV(), d=V.pDir||-1; if(c==='d1')l.forEach(function(r){ var x=desde1ra(r); r.d1=x?x.d:null; });
+  if(c==='enit')l.forEach(function(r){ r.enit=nitLista(r)?9:Math.max.apply(null,nitDe(r).map(function(o){return NITRO.ORD[o.e];})); });
   if(c==='vari'||c==='erot'||c==='efer')l.forEach(function(r){ r[c]=(c==='vari'?variDe(r):(c==='erot'?estRot(r):estFer(r)).t)||null; });
   l.sort(function(a,b){ var x=a[c],y=b[c]; if((c==='d1'||c==='vari')&&(x==null)!==(y==null))return x==null?1:-1; if(typeof x==='string'||typeof y==='string'){ x=String(x||''); y=String(y||''); return d*x.localeCompare(y,'es',{numeric:true}); } return d*((x||0)-(y||0)) || a.ste.localeCompare(b.ste); });
   return l;
@@ -1495,8 +1523,8 @@ document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.targ
 var LEYP='<span class="pley"><span class="o-bad"><i class="dot"></i>Tardío</span><span class="o-warn"><i class="dot"></i>Normal</span><span class="o-ok"><i class="dot"></i>Ideal</span><span class="o-na"><i class="dot"></i>Sin plazo</span></span>';
 var COLS=[['lote','Lote'],['area','Área',1],['corte','Siembra o corte'],['dias','Días',1],['rtipo','Tipo rotur.'],['tipo','Soca o plantilla'],['za','Zona agro.'],[null,'1ra labor'],[null,'2da labor'],[null,'Fertilización'],[null,'Malezas'],['tec','Técnico'],['estado','Estado']];
 /* Si quedó ordenada por «Días desde 1ra» y pasa a otra labor, vuelve a «Días» */
-function pSortV(){ return (V.pSort==='d1'&&V.filter!=='rot')||(V.pSort==='vari'&&!conVari())||(V.pSort==='erot'&&V.filter!=='fert')||(V.pSort==='efer'&&V.filter!=='mal')?'dias':V.pSort||'dias'; }
-function cols(){ var vi=vista(); if(!vi)return COLS; var g=vi.g.map(function(g){return [null,g[1]];}); if(V.filter==='rot')g.splice(1,0,COL_D1); if(V.filter==='fert')g.unshift(COL_RO); if(V.filter==='mal')g.unshift(COL_FE); return COLS.slice(0,4).concat(vi.tipo?[vi.tipo]:[],[COLS[5]],conVari()?[COL_VA]:[],[COLS[6]],g,COLS.slice(11)); }
+function pSortV(){ return (V.pSort==='d1'&&V.filter!=='rot')||(V.pSort==='vari'&&!conVari())||((V.pSort==='erot'||V.pSort==='enit')&&V.filter!=='fert')||(V.pSort==='efer'&&V.filter!=='mal')?'dias':V.pSort||'dias'; }
+function cols(){ var vi=vista(); if(!vi)return COLS; var g=vi.g.map(function(g){return [null,g[1]];}); if(V.filter==='rot')g.splice(1,0,COL_D1); if(V.filter==='fert')g.unshift(COL_RO); if(V.filter==='mal')g.unshift(COL_FE); return COLS.slice(0,4).concat(vi.tipo?[vi.tipo]:[],[COLS[5]],conVari()?[COL_VA]:[],V.filter==='fert'?[COL_NI]:[],[COLS[6]],g,COLS.slice(11)); }
 /* Celda de labor: se toca para asignar contratista(s) o ver esa labor en la ventana de la suerte */
 function celG(r,g,e){ if(!r[g].length)return stc(e); var m=/^(.*) (1ra|2da)$/.exec(e.t); if(m)e=Object.assign({},e,{t:m[1],sub:m[2]+' fracción'});
   var pend=r[g].filter(function(x){return !hecha(x);}), ed=puedeEditar()&&pend.length>0, asig=pend.filter(function(x){return x.asig;});
@@ -1513,10 +1541,10 @@ var MCEL=matchMedia('(max-width:760px)');
 (MCEL.addEventListener?MCEL.addEventListener.bind(MCEL,'change'):MCEL.addListener.bind(MCEL))(function(){ if(document.getElementById('pendList')){ cerrarPop(); refreshPend(); } if(document.getElementById('teList'))refreshTe(); });
 function subLote(r){ return (/^Lote /.test(r.ste)?'':'<span class="nw">'+esc(r.ste)+'</span>')+(r.sector?(/^Lote /.test(r.ste)?'':' · ')+esc(r.sector):'')+(r.pz?'<b class="ti">'+(r.ti==='I'?'I · corte iniciado':'Corte '+r.pz)+'</b>':''); }
 function pillTipo(r){ var pl=r.tipo==='PLANTILLA'; return '<span class="pill '+(pl?'plantilla':'soca')+'">'+(pl?'Plantilla':'Soca')+'</span>'; }
-function ordenHTML(c,d){ return '<div class="pord"><label for="pOrd">Ordenar por</label><select id="pOrd">'+COLS.filter(function(k){return k[0];}).concat(V.filter==='rot'?[COL_D1]:[],conVari()?[COL_VA]:[],V.filter==='fert'?[COL_RO]:V.filter==='mal'?[COL_FE]:[]).map(function(k){ return '<option value="'+k[0]+'"'+(k[0]===c?' selected':'')+'>'+k[1]+'</option>'; }).join('')+'</select><button data-pdir="1" aria-label="'+(d>0?'De menor a mayor. Cambiar':'De mayor a menor. Cambiar')+'">'+(d>0?'▲':'▼')+'</button></div>'; }
+function ordenHTML(c,d){ return '<div class="pord"><label for="pOrd">Ordenar por</label><select id="pOrd">'+COLS.filter(function(k){return k[0];}).concat(V.filter==='rot'?[COL_D1]:[],conVari()?[COL_VA]:[],V.filter==='fert'?[COL_NI,COL_RO]:V.filter==='mal'?[COL_FE]:[]).map(function(k){ return '<option value="'+k[0]+'"'+(k[0]===c?' selected':'')+'>'+k[1]+'</option>'; }).join('')+'</select><button data-pdir="1" aria-label="'+(d>0?'De menor a mayor. Cambiar':'De mayor a menor. Cambiar')+'">'+(d>0?'▲':'▼')+'</button></div>'; }
 function tarjetasHTML(l,vi){ return '<div class="pcs">'+ordenHTML(pSortV(),V.pDir||-1)+'<div class="cs-t">'+csBtn()+'<span data-cst="1" aria-hidden="true">Seleccionar todas</span></div>'+l.map(function(r){ var tp=vi?(vi.tipo?vi.tipo[0]:''):'rtipo', t=tp&&r[tp];
   return '<article class="pc'+(CSEL[r.k]?' cs-on':'')+'" data-row="'+esc(r.k)+'"><div class="pc-h">'+csBtn(r.k,r.lote)+'<div><button class="pc-l" aria-label="Abrir el lote '+esc(r.lote)+'">'+esc(r.lote)+'</button><small>'+subLote(r)+'</small></div><div><b>'+ha(r.area)+' ha</b><small>'+r.dias+' días</small></div></div>'+
-    '<p>'+pillTipo(r)+' '+esc([r.tec,r.za].filter(Boolean).join(' · '))+'</p><p class="pc-m">'+(r.tipo==='PLANTILLA'?'Siembra ':'Corte ')+fdate(r.corte)+' · '+tx(r.estado)+(t?'<span class="pc-t">'+(tp==='rtipo'?'Roturación ':'Fertilización ')+celTipo(r,tp)+'</span>':'')+'</p>'+(conVari()?'<p class="pc-m">Variedad <b>'+celVari(r)+'</b></p>':'')+(V.filter==='fert'?'<p class="pc-m ro-p">Roturación '+celRot(r)+'</p>':V.filter==='mal'?'<p class="pc-m ro-p">Fertilización '+celFer(r)+'</p>':'')+txtD1(r)+
+    '<p>'+pillTipo(r)+' '+esc([r.tec,r.za].filter(Boolean).join(' · '))+'</p><p class="pc-m">'+(r.tipo==='PLANTILLA'?'Siembra ':'Corte ')+fdate(r.corte)+' · '+tx(r.estado)+(t?'<span class="pc-t">'+(tp==='rtipo'?'Roturación ':'Fertilización ')+celTipo(r,tp)+'</span>':'')+'</p>'+(conVari()?'<p class="pc-m">Variedad <b>'+celVari(r)+'</b></p>':'')+(V.filter==='fert'?'<p class="pc-m ro-p">Nitrógeno '+celNit(r)+'</p><p class="pc-m ro-p">Roturación '+celRot(r)+'</p>':V.filter==='mal'?'<p class="pc-m ro-p">Fertilización '+celFer(r)+'</p>':'')+txtD1(r)+
     '<div class="pc-g">'+celdas(r,vi).filter(function(c){return r[c[0]].length;}).map(function(c){ return '<div><small>'+c[1]+'</small>'+celG(r,c[0],c[2])+'</div>'; }).join('')+'</div></article>'; }).join('')+'</div>'; }
 /* Devolver el cursor a una lista desplegable solo sirve con teclado: en el iPhone la vuelve a abrir (él, 25-dic) */
 function volverFoco(e){ if(e&&!(e.tagName==='SELECT'&&navigator.maxTouchPoints>0))e.focus({preventScroll:true}); }
@@ -1620,7 +1648,7 @@ function tablaHTML(l){
     l.map(function(r){
       return '<tr data-row="'+esc(r.k)+'"'+(CSEL[r.k]?' class="cs-on"':'')+'><td class="ste"><div class="cs-l">'+csBtn(r.k,r.lote)+'<div>'+esc(r.lote)+'<small>'+subLote(r)+'</small></div></div></td>'+
         '<td class="n">'+ha(r.area)+'</td><td>'+fdate(r.corte)+'</td><td class="n"><b>'+r.dias+'</b></td>'+
-        (vi&&!vi.tipo?'':'<td>'+celTipo(r,vi?vi.tipo[0]:'rtipo')+'</td>')+'<td>'+pillTipo(r)+'</td>'+(conVari()?'<td class="cx2 ro-v">'+celVari(r)+'</td>':'')+'<td>'+esc(r.za||'')+'</td>'+(V.filter==='fert'?'<td class="cx2">'+celRot(r)+'</td>':V.filter==='mal'?'<td class="cx2">'+celFer(r)+'</td>':'')+
+        (vi&&!vi.tipo?'':'<td>'+celTipo(r,vi?vi.tipo[0]:'rtipo')+'</td>')+'<td>'+pillTipo(r)+'</td>'+(conVari()?'<td class="cx2 ro-v">'+celVari(r)+'</td>':'')+(V.filter==='fert'?'<td class="nt-c">'+celNit(r)+'</td>':'')+'<td>'+esc(r.za||'')+'</td>'+(V.filter==='fert'?'<td class="cx2">'+celRot(r)+'</td>':V.filter==='mal'?'<td class="cx2">'+celFer(r)+'</td>':'')+
         celdas(r,vi).map(function(c,i){ return (i===1&&V.filter==='rot'?'<td class="d1c">'+celD1(r)+'</td>':'')+'<td>'+celG(r,c[0],c[2])+'</td>'; }).join('')+
         '<td class="cx2">'+(r.tec?esc(r.tec):'<span class="st na">—</span>')+'</td>'+
         '<td class="cx2">'+tx(r.estado)+'</td></tr>'; }).join('')+'</tbody></table></div>';

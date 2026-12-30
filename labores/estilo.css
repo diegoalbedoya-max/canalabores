@@ -431,3 +431,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .tc-b::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:2.2px 2.2px 0 0;transform:translateY(3px) rotate(-45deg)}.tc-b.si::after{transform:translateY(-3px) rotate(135deg)}
 .tc-l .pnum{min-width:0}.tc-t{font-size:16px;color:var(--ink-2)}
 @media (max-width:760px){.te-d .tc-b{width:100%}.tc-l .pnum{flex:1 1 100%}.tc-l .tc-t{flex:1 1 0}}
+/* Óptimo de nitrógeno (29-dic-2026) */
+.nt-b{display:block;min-height:44px;padding:4px 6px;margin:0 -6px;border:0;border-radius:10px;background:none;color:var(--ink);font:400 16px/1.2 var(--f-body);text-align:left;cursor:pointer}.nt-b:hover{background:#E3EAF2}.nt-b:focus-visible{outline:3px solid #17324D;outline-offset:1px}
+.nt-b small{display:block;margin-top:3px;font-size:14px;color:var(--ink-2);white-space:nowrap}.nt-2{display:block}.nt-2+.nt-2{margin-top:6px}
+.nt-p{display:inline-block;padding:3px 9px;border-radius:8px;font-weight:700;white-space:nowrap}.nt-temp{background:#E3EAF2;color:#17324D}.nt-opt{background:#2F7A45;color:#fff}.nt-sirve{background:#F5C518;color:#15201A}.nt-tarde{background:#A93226;color:#fff}.nt-paso{background:#E3E7E1;color:#3A453D}
+.pc .nt-b{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0}.pc .nt-b small{margin:0}.pc .nt-2{display:inline-flex;align-items:center;gap:6px}.pc .nt-2+.nt-2{margin:0}
+.cim .nt-s{border:0;margin:0;padding:0}.cim .nt-s+.nt-s{margin-top:26px;padding-top:22px;border-top:3px solid #17324D}.cim .cx-b p.nt-e{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 12px;font-size:18px}
+.nt-g{display:block;width:100%;height:auto}.cim .cx-b p.nt-l{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 14px;font-size:16px}.nt-l span{display:inline-flex;align-items:center;gap:7px}.nt-l i{width:20px;height:14px;border-radius:3px}.nt-i1{background:#A9CC8E}.nt-i2{background:#FBE48A}.nt-l i.nt-i3{height:4px;background:#17324D}
+.cim .cx-b p.nt-n{margin:12px 0 0;font-size:15px;color:var(--ink-2)}
