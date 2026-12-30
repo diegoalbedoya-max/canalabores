@@ -1064,10 +1064,6 @@ body{padding:0}
 .sgrp{background:var(--brand-soft);color:var(--ink-2);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .sgrp .lnk{margin-left:auto}
 .ptab .cg{display:flex;align-items:center;gap:6px}
-.ptab .cg-b{display:inline-flex;flex-direction:column;gap:3px}
-.ptab .cgb{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--brand);font:600 11px var(--f-body);border-radius:7px;padding:2px 7px;cursor:pointer;white-space:nowrap;min-height:24px;line-height:1.1}
-.ptab .cgb svg{width:12px;height:12px}
-.ptab .cgb.mor{color:#6B4FD8}.ptab .cgb:hover{background:var(--surface-2)}
 .cpop{position:fixed;z-index:70;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.2);min-width:220px;max-width:280px;max-height:min(420px,70vh);overflow:auto;padding:6px}
 .cpop[hidden]{display:none}
 .cpop-t{font:700 14px var(--f-head);color:var(--ink);padding:8px 10px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
@@ -1505,8 +1501,7 @@ function cols(){ var vi=vista(); if(!vi)return COLS; var g=vi.g.map(function(g){
 function celG(r,g,e){ if(!r[g].length)return stc(e); var m=/^(.*) (1ra|2da)$/.exec(e.t); if(m)e=Object.assign({},e,{t:m[1],sub:m[2]+' fracción'});
   var pend=r[g].filter(function(x){return !hecha(x);}), ed=puedeEditar()&&pend.length>0, asig=pend.filter(function(x){return x.asig;});
   var emps=asig.map(function(x){return empL(quien(x.asig));}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', ');
-  return '<div class="cg"><button class="stb s-'+e.c+' o-'+(e.o||'na')+'" data-grp="'+g+'" data-k="'+esc(r.k)+'" title="'+(ed?'Elegir contratista':'Ver la labor')+'"'+(ed?' aria-haspopup="listbox"':'')+'>'+(e.c==='term'?ic('check',16,3.4):e.o?'<i class="dot"></i>':'')+'<span class="stx">'+stc(Object.assign({},e,{dot:''}))+(e.sub?'<small class="lbl-s">'+esc(e.sub)+'</small>':'')+(emps?'<small class="stb-e">'+esc(emps)+'</small>':'')+'</span></button>'+
-    (ed&&asig.length?'<span class="cg-b"><button class="cgb" data-ca="reasig" data-grp="'+g+'" data-k="'+esc(r.k)+'" title="Reasignar contratista">⇄ Reasignar</button><button class="cgb mor" data-ca="rep" data-grp="'+g+'" data-k="'+esc(r.k)+'" title="Repartir el área entre contratistas">'+ic('dividir',14)+' Repartir</button></span>':'')+'</div>'; }
+  return '<div class="cg"><button class="stb s-'+e.c+' o-'+(e.o||'na')+'" data-grp="'+g+'" data-k="'+esc(r.k)+'" title="'+(ed?'Elegir contratista':'Ver la labor')+'"'+(ed?' aria-haspopup="listbox"':'')+'>'+(e.c==='term'?ic('check',16,3.4):e.o?'<i class="dot"></i>':'')+'<span class="stx">'+stc(Object.assign({},e,{dot:''}))+(e.sub?'<small class="lbl-s">'+esc(e.sub)+'</small>':'')+(emps?'<small class="stb-e">'+esc(emps)+'</small>':'')+'</span></button>'+'</div>'; }
 /* Tipo de roturación o de fertilización: se toca en la tabla y se cambia ahí mismo (él, 22-dic-2026) */
 function celTipo(r,c){ var q=c==='rtipo'?'rot':'fert', t=r[c], hay=q==='rot'?r.R1.length+r.R2.length:r.F.length;
   if(!t||!hay||!puedeEditar())return t?tx(t):'—';
@@ -1558,11 +1553,12 @@ function ubicarPop(){ var b=CPs.btn.getBoundingClientRect(), w=CP.offsetWidth, h
 /* Hectáreas por hacer de cada contratista asignado en esa labor */
 function haPorEmp(r,g){ var m={}; r[g].forEach(function(x){ if(!hecha(x)&&x.asig)m[quien(x.asig)]=(m[quien(x.asig)]||0)+x.pend; }); return m; }
 function pintarPop(){ var r=filaDe(CPs.k); if(!r){ cerrarPop(); return; } var g=CPs.g, pend=r[g].filter(function(x){return !hecha(x);}), m=haPorEmp(r,g), n=Object.keys(m).length, src=CPs.src;
-  CP.innerHTML='<div class="cpop-t">'+esc(r.ste)+' · '+GRP_N[g]+'<small>'+ha(pend.reduce(function(s,x){return s+x.pend;},0))+' ha por hacer'+(pend.length>1?' en '+pend.length+' partes':'')+'</small>'+
-      (src?'<em class="cpop-h on">Toque o suelte en el nuevo contratista para <b>'+esc(empL(src))+'</b> ('+ha(m[src]||0)+' ha)</em>':(n?'<em class="cpop-h">Arrastre un contratista con ✓ hasta otro para cambiarlo, o tóquelo y luego toque el nuevo.</em>':''))+'</div>'+
+  CP.innerHTML='<div class="cpop-t'+(n&&!src?' cp-ci':'')+'">'+(n&&!src?'<button type="button" class="cp-i" data-cp-inf="1" aria-expanded="'+!!CPs.inf+'" aria-label="Cómo cambiar el contratista">i</button>':'')+esc(r.ste)+' · '+GRP_N[g]+'<small>'+ha(pend.reduce(function(s,x){return s+x.pend;},0))+' ha por hacer'+(pend.length>1?' en '+pend.length+' partes':'')+'</small>'+
+      (src?'<em class="cpop-h on">Toque o suelte en el nuevo contratista para <b>'+esc(empL(src))+'</b> ('+ha(m[src]||0)+' ha)</em>':(n?(CPs.inf?'<em class="cpop-h cp-tx" id="cpInf">'+(n>1&&CPs.inf==='re'?'Toque primero el contratista que quiere cambiar.':'Arrastre un contratista con ✓ hasta otro para cambiarlo, o tóquelo y luego toque el nuevo.')+'</em>':'')+'<span class="cp-bs"><button type="button" data-cp-re="1">⇄ Reasignar</button><button type="button" data-cp-rep="1">'+ic('dividir',17)+' Repartir</button></span>':''))+'</div>'+
     quienes(Object.keys(m)).map(function(c){ var a=m[c]!=null;
       return '<button role="option" data-cp="'+esc(c)+'" aria-selected="'+a+'"'+(a?' data-asig="1" class="arr'+(src===c?' src':'')+'"':'')+'>'+(a?'<i class="grip" aria-hidden="true">⠿</i>':'')+'<span class="nm">'+esc(empL(c))+'</span>'+(a?'<span class="hx">'+ha(m[c])+' ha ✓</span>':'')+'</button>'; }).join('')+
     (src?'<button class="cpop-v" data-cp-cancel="1">Cancelar el cambio</button>':'<button class="cpop-v" data-cp-ver="1">Ver la labor completa…</button>'); }
+function abrirRepartir(k,g){ var r=filaDe(k), p=r?r[g].filter(function(x){return !hecha(x);}).sort(function(a,b){return b.pend-a.pend;})[0]:null; abrirSuerte(k,g); if(p){ V.sm.form={id:p.id,modo:'rep'}; pintarSuerte(); var i=SM.querySelector('#sm-a'); if(i)i.focus(); } }
 /* Pasa a otro contratista todas las partes por hacer de un contratista (arrastrar o tocar) */
 function moverEmp(k,g,de,a){ var r=filaDe(k); if(!r||de===a)return; var n=0;
   r[g].forEach(function(x){ if(!hecha(x)&&x.asig&&quien(x.asig)===de){ x.asig=asigN(a,x.asig.impl||x.det); n++; } });
@@ -1570,6 +1566,10 @@ function moverEmp(k,g,de,a){ var r=filaDe(k); if(!r||de===a)return; var n=0;
 CP.addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b||!CPs)return;
   if(CPd&&CPd.suelto){ CPd=null; return; }
   if(b.hasAttribute('data-tp')){ var st=CPs; cerrarPop(); if(puedeEditar())elegirTipo(st.k,st.tq,b.getAttribute('data-tp')); return; }
+  /* Burbuja de información, Reasignar y Repartir van dentro de la ventana (él, 29-dic-2026) */
+  if(b.hasAttribute('data-cp-inf')){ CPs.inf=!CPs.inf; pintarPop(); ubicarPop(); var bi=CP.querySelector('[data-cp-inf]'); if(bi)bi.focus({preventScroll:true}); return; }
+  if(b.hasAttribute('data-cp-re')){ var r1=filaDe(CPs.k), ke=r1?Object.keys(haPorEmp(r1,CPs.g)):[]; if(ke.length===1)CPs.src=ke[0]; else CPs.inf='re'; pintarPop(); ubicarPop(); return; }
+  if(b.hasAttribute('data-cp-rep')){ var s3=CPs; cerrarPop(); abrirRepartir(s3.k,s3.g); return; }
   if(b.hasAttribute('data-cp-cancel')){ CPs.src=null; pintarPop(); return; }
   if(b.hasAttribute('data-cp-ver')){ var s1=CPs; cerrarPop(); abrirSuerte(s1.k,s1.g); return; }
   var c=b.getAttribute('data-cp'); if(!c)return;
@@ -1596,7 +1596,7 @@ function finDrag(ev){ if(!CPd||ev.pointerId!==CPd.id)return; var d=CPd;
 document.addEventListener('pointerup',finDrag); document.addEventListener('pointercancel',finDrag);
 CP.addEventListener('keydown',function(ev){ var l=[].slice.call(CP.querySelectorAll('button')), i=l.indexOf(document.activeElement);
   if(ev.key==='ArrowDown'){ ev.preventDefault(); (l[i+1]||l[0]).focus(); } else if(ev.key==='ArrowUp'){ ev.preventDefault(); (l[i-1]||l[l.length-1]).focus(); } else if(ev.key==='Escape')cerrarPop(); });
-document.addEventListener('mousedown',function(ev){ if(!CP.hidden&&!CP.contains(ev.target)&&!ev.target.closest('.stb,.cgb'))cerrarPop(); });
+document.addEventListener('mousedown',function(ev){ if(!CP.hidden&&!CP.contains(ev.target)&&!ev.target.closest('.stb'))cerrarPop(); });
 window.addEventListener('scroll',function(ev){ if(ev.target&&ev.target.nodeType===1&&CP.contains(ev.target))return; if(Date.now()-(render._t||0)<200)return; /* deslizamiento propio del redibujo, no del usuario */ cerrarPop(); },true); var CPw=innerWidth; window.addEventListener('resize',function(){ if(innerWidth!==CPw){ CPw=innerWidth; cerrarPop(); } });
 function stc(e){ return '<span class="st '+e.c+'"'+(e.tip?' title="'+esc(e.tip)+'"':'')+'>'+(e.dot?'<i class="dot '+e.dot+'"></i>':'')+esc(tx(e.t))+'</span>'; }
 function tx(t){ return cap(String(t).toLowerCase()); }
@@ -3108,9 +3108,6 @@ document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-c
 /* Tabla de pendientes: ordenar por columna y tocar una suerte para abrir su ventana */
 document.addEventListener('click',function(ev){ if(!abierta)return; var th=ev.target.closest('.ptab th[data-sort]');
   if(th){ var c=th.getAttribute('data-sort'); if(pSortV()===c)V.pDir=-(V.pDir||-1); else { V.pSort=c; V.pDir=(c==='dias'||c==='area'||c==='d1')?-1:1; } refreshPend(); return; }
-  var ca=ev.target.closest('.ptab .cgb[data-ca],.pcs .cgb[data-ca]'); if(ca){ var k0=ca.getAttribute('data-k'), g0=ca.getAttribute('data-grp');
-    if(ca.getAttribute('data-ca')==='reasig'){ abrirPop(ca,k0,g0); return; }
-    var r0=filaDe(k0), p0=r0?r0[g0].filter(function(x){return !hecha(x);}).sort(function(a,b){return b.pend-a.pend;})[0]:null; abrirSuerte(k0,g0); if(p0){ V.sm.form={id:p0.id,modo:'rep'}; pintarSuerte(); var ia=SM.querySelector('#sm-a'); if(ia)ia.focus(); } return; }
   var tb=ev.target.closest('.ptab .tpb,.pcs .tpb'); if(tb){ var kt=tb.getAttribute('data-k'), qt=tb.getAttribute('data-tpq'); if(!CP.hidden&&CPs&&CPs.k===kt&&CPs.tq===qt){ cerrarPop(); return; } if(puedeEditar())abrirTipo(tb,kt,qt); return; }
   var gb=ev.target.closest('.ptab .stb[data-grp],.pcs .stb[data-grp]'); if(gb){ var k1=gb.getAttribute('data-k'), g1=gb.getAttribute('data-grp');
     if(!CP.hidden&&CPs&&CPs.k===k1&&CPs.g===g1){ cerrarPop(); return; }
