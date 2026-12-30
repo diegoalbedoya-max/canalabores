@@ -416,3 +416,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .cpop .cp-bs button{justify-content:center;gap:6px;width:auto;padding:0 6px;border:1.5px solid #17324D;border-radius:10px;background:#fff;color:#17324D;font-size:15px;white-space:nowrap}.cpop .cp-bs button:hover{background:#E3EAF2}
 .cpop .cp-bs button:focus-visible,.cpop button.cp-i:focus-visible{outline:3px solid #17324D;outline-offset:1px}
 .cpop:has(.cp-ci){width:280px}
+/* Corregir o anular un registro (29-dic-2026) */
+.re-l{margin-top:10px;display:grid;gap:8px}.re-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 8px 8px 14px;border-radius:12px;background:#EEF2F6;font-size:16px;line-height:1.35;color:#15201A}
+.re-r>span:first-child{flex:1 1 240px}.re-b{display:flex;gap:8px;flex-wrap:wrap}
+.re-b button{min-height:44px;padding:0 16px;border:1.5px solid #17324D;border-radius:10px;background:#fff;color:#17324D;font:700 16px var(--f-body);cursor:pointer}.re-b button:hover{background:#E3EAF2}
+.re-b .re-x{border-color:#A93226;color:#A93226}.re-b .re-x:hover{background:#FBEDEB}.re-an .re-x{background:#A93226;color:#fff}.re-an .re-x:hover{background:#8E281E}.re-b .re-ok{background:var(--sol);border-color:var(--sol);color:#15201A}.re-b .re-ok:hover{background:var(--sol-2)}
+.re-an{padding:14px;border:1.5px solid #A93226;background:#fff}.re-an p{margin:0;flex:1 1 100%}
+.re-f{display:grid;grid-template-columns:1fr 1fr;align-items:end;padding:14px;border:1.5px solid #17324D;background:#F7F9F5}.re-f .re-t,.re-f .re-b{grid-column:1/-1}.re-t{font:700 20px var(--f-head)}
+.re-f label{display:grid;gap:4px;font-size:15px;min-width:0}.re-f .in{width:100%;height:50px;font-size:16px;box-sizing:border-box}.re-f .re-sf{display:flex;align-items:center;gap:10px;min-height:50px;font-size:16px}.re-sf input{width:24px;height:24px}
+@media (max-width:560px){.re-f{grid-template-columns:minmax(0,1fr)}.re-b{flex:1 1 100%}.re-b button{flex:1 1 auto;padding:0 10px}}
