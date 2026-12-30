@@ -2995,7 +2995,7 @@ function ruBulHTML(x){ var b=bultosDe(x); return '<span class="ru-b'+(b.falta?' 
 function ruBulPintar(){ if(RU.hidden||RUs.g!=='fert')return; [].forEach.call(RU.querySelectorAll('[data-bul]'),function(e){ var x=getItem(e.getAttribute('data-bul')); if(x)e.outerHTML=ruBulHTML(x); }); pintarRuPie(); }
 /* Suma de la ruta, por producto */
 function ruBulTotal(L){ var m={}, o=[], sin=[]; L.forEach(function(f){ var b=bultosDe(f.x); if(b.falta){ if(!/^aplicación líquida/.test(b.falta))sin.push(f.r.lote); return; } b.p.forEach(function(p){ if(m[p.n]==null){ m[p.n]=0; o.push(p.n); } m[p.n]+=p.t; }); }); return {l:o.map(function(n){return {n:n,t:Math.round(m[n]*10)/10};}),sin:sin}; }
-var RUs={g:'rot',q:null,im:''}, RU_G=[['rot','Roturación',['R1','R2']],['fert','Fertilización',['F1','F2']],['mal','Malezas',['M']]];
+var RUs={g:'rot',q:null,im:'',sel:{},eq:''}, RU_G=[['rot','Roturación',['R1','R2']],['fert','Fertilización',['F1','F2']],['mal','Malezas',['M']]];
 function ruImpl(x){ var i=(x.asig&&x.asig.impl)||x.det||''; return i==='POR DEFINIR'?'':i; }
 function ruLab(x){ return x.labor==='rot'?(x.num===2?'2da':'1ra'):x.labor==='fert'?(x.num===2?'2da fracción':x.nv==='FRACCIONADA'?'1ra fracción':'Única'):malNom(x); }
 function ruTodas(g){ var G=RU_G.filter(function(z){return z[0]===g;})[0][2], o=[]; filas().forEach(function(r){ G.forEach(function(k){ r[k].forEach(function(x){ if(!hecha(x))o.push({r:r,x:x,q:quien(x.asig),antes:x.labor==='fert'&&r.R1.concat(r.R2).some(function(y){return !hecha(y);})?'la roturación':x.labor!=='mal'&&x.num===2&&r[G[0]].some(function(y){return !hecha(y);})?(g==='rot'?'la 1ra roturación':'la 1ra fracción'):''}); }); }); }); return o; }
@@ -3028,7 +3028,7 @@ function ruHa(l){ return l.reduce(function(s,f){return s+f.x.pend;},0); }
 function ruNomQ(q){ return !q?'Sin asignar':q==='PROPIO'?'Propio (Cavi), sin equipo':q.indexOf('PROPIO|')===0?'Equipo '+q.slice(7):empL(q); }
 function ruFalta(L){ var sb=RUs.g==='fert'&&FO.l?ruBulTotal(L).sin.length:0, a=L.filter(function(f){return !(f.x.asig&&f.x.asig.ord);}).length, b=L.filter(function(f){return !ruImpl(f.x);}).length, t=[]; if(a)t.push(a+' sin orden'); if(b)t.push(b+(RUs.g==='rot'?' sin implemento':RUs.g==='fert'?' sin modalidad':' sin tipo de aplicación')); if(sb)t.push(sb+' sin bultos'); return t.length>2?t.slice(0,-1).join(', ')+' y '+t[t.length-1]:t.join(' y '); }
 function scrRutas(){ return shell('Rutas',avisoSolo()+'<div id="ruHost"></div>'); }
-function montarRutas(){ RUs.o=null; RUs.im=''; RUs.viejo=false; RU.innerHTML='<div class="ru-f" id="ruF"></div><div class="ru-v" id="ruV"></div><div class="inf-b" id="ruB"></div>'; document.getElementById('ruHost').appendChild(RU); RU.hidden=false; cargarFormulas(); pintarRutas(); }
+function montarRutas(){ raLimpia(); RUs.o=null; RUs.im=''; RUs.viejo=false; RU.innerHTML='<div class="ru-f" id="ruF"></div><div class="ru-v" id="ruV"></div><div class="inf-b" id="ruB"></div>'; document.getElementById('ruHost').appendChild(RU); RU.hidden=false; cargarFormulas(); pintarRutas(); }
 function ruArriba(){ var c=document.querySelector('.content'); if(c)c.scrollTop=0; window.scrollTo(0,0); }
 /* La persona está escribiendo o con una lista abierta */
 function ruOcupada(){ var e=document.activeElement; return !!(e&&RU.contains(e)&&/INPUT|SELECT/.test(e.tagName)); }
@@ -3039,6 +3039,15 @@ RU.addEventListener('focusout',function(){ setTimeout(function(){ if(RUs.viejo&&
 /* Salir de Rutas con un orden a medias: pregunta antes de perderlo */
 function ruSuelta(){ var O=RUs.o; if(!O)return; RUs.o=null; if(O.mov&&confirm('¿Guardar el orden que lleva? Si toca Cancelar, queda como estaba.'))ruOrdGuarda(O); }
 function cerrarRutas(){ if(RU.hidden)return; RU.hidden=true; ruSuelta(); RU.remove(); RU.innerHTML=''; }
+/* Asignar por grupo (él, 29-dic-2026): en «Sin asignar» se marcan las labores, se escoge arriba el equipo o contratista y «Asignar» las pasa todas. RUs.sel = marcadas, RUs.eq = escogido. Solo cuentan las que están a la vista. */
+function raMarc(){ return RUs.q?[]:ruLista().filter(function(f){return RUs.sel[f.x.id];}); }
+function raLimpia(){ RUs.sel={}; RUs.eq=''; }
+function raBarra(){ return '<div class="ra-b"><button type="button" class="cs-c" role="checkbox" data-rat="1" aria-label="Seleccionar todas las labores de la lista"><i>'+ic('check',16,3.6)+'</i></button><p role="status" id="raN"></p><select class="in" id="raQ" aria-label="Equipo o contratista">'+opcs(quienes(),RUs.eq,'Equipo o contratista…').replace(/Propio \(Cavi\) · /g,'Equipo ')+'</select><button type="button" class="bx pri" data-raa="1">Asignar</button></div>'; }
+function raPinta(){ var n=document.getElementById('raN'); if(!n)return; var M=raMarc(), t=ruLista().length;
+  n.innerHTML=M.length?'<b>'+M.length+'</b> '+(M.length===1?'seleccionada':'seleccionadas')+' · <b>'+ha(ruHa(M))+'</b> ha':'Seleccionar todas';
+  RU.querySelector('[data-rat]').setAttribute('aria-checked',!M.length?'false':M.length===t?'true':'mixed'); RU.querySelector('[data-raa]').disabled=!M.length||!RUs.eq;
+  [].forEach.call(RU.querySelectorAll('[data-ras]'),function(e){ var on=!!RUs.sel[e.getAttribute('data-ras')]; e.setAttribute('aria-checked',on); e.closest('.ru-i').classList.toggle('ra-on',on); }); }
+function raAsigna(){ var q=RUs.eq, n=0, h=0; if(!q||!puedeEditar())return; raMarc().forEach(function(f){ var x=getItem(f.x.id); if(!x||x.asig||hecha(x))return; x.asig=asigN(q,x.det); n++; h+=x.pend; }); raLimpia(); if(n)save(['items']); pintarRutas(); if(n)toast(n+(n===1?' labor asignada':' labores asignadas')+' a '+ruNomQ(q)+' ('+ha(h)+' ha).'); }
 function pintarRutas(){ var T=ruTodas(RUs.g), m={}, ed=puedeEditar(); T.forEach(function(f){(m[f.q]=m[f.q]||[]).push(f);});
   var Q=Object.keys(m).filter(Boolean).sort(function(a,b){ var p=function(q){return q.indexOf('PROPIO|')===0?0:q==='PROPIO'?1:2;}; return p(a)-p(b)||a.localeCompare(b,'es',{numeric:true}); }); if(m[''])Q.push('');
   if(RUs.q===null||(!m[RUs.q]))RUs.q=Q.length?Q[0]:'';
@@ -3051,24 +3060,27 @@ function pintarRutas(){ var T=ruTodas(RUs.g), m={}, ed=puedeEditar(); T.forEach(
   if(!T.length)h='<p class="small">No hay labores por hacer.</p>';
   else { h='<div class="ru-h"><p><b>'+esc(ruNomQ(RUs.q))+'</b>: '+L.length+(L.length===1?' labor':' labores')+', '+ha(ruHa(L))+' ha</p>'+(ims.length>1?'<label>'+(RUs.g==='rot'?'Implemento':'Tipo')+' <select class="in" id="ru-im"><option value="">Todos</option>'+ims.map(function(i){return '<option value="'+esc(i)+'"'+(i===RUs.im?' selected':'')+'>'+esc(i==='—'?'Por definir':nomImpl(i))+'</option>';}).join('')+'</select></label>':'')+
       (con&&ed&&L.length?'<button class="bx pri" data-ru="ordenar">Ordenar</button>':'')+'</div>'+
-      (!con?'<p class="small">'+(ed?'Escoja el equipo o contratista de cada lote para que entre en su ruta.':'Estas labores todavía no tienen equipo ni contratista.')+'</p>':ed?'<p class="small">Toque «Ordenar» para armar la ruta. Para mover una sola suerte, toque su número y escoja el puesto.</p>':'')+
-      '<div class="ru-l" id="ruL">'+L.map(function(f,i){ var x=f.x, im=ruImpl(x), id=esc(x.id), nm='lote '+esc(f.r.lote);
-        return '<div class="ru-i'+(con?'':' sa')+'" data-id="'+id+'">'+(con?(ed?'<select class="in ru-o" data-ruo="'+id+'" aria-label="Puesto del '+nm+'">'+ruPuestoOpc(f,L)+'</select>':'<span class="ru-o ro">'+esc(x.asig.ord||'–')+'</span>'):'')+
+      (!con?'<p class="small">'+(ed?'Marque las labores, escoja el equipo o contratista y toque «Asignar».':'Estas labores todavía no tienen equipo ni contratista.')+'</p>':ed?'<p class="small">Toque «Ordenar» para armar la ruta. Para mover una sola suerte, toque su número y escoja el puesto.</p>':'')+
+      (!con&&ed?raBarra():'')+'<div class="ru-l" id="ruL">'+L.map(function(f,i){ var x=f.x, im=ruImpl(x), id=esc(x.id), nm='lote '+esc(f.r.lote);
+        return '<div class="ru-i'+(con?'':ed?' sa ra':' sa')+'" data-id="'+id+'">'+(!con&&ed?'<button type="button" class="cs-c" role="checkbox" data-ras="'+id+'" aria-label="Seleccionar el '+nm+', '+ruLab(x)+'"><i>'+ic('check',16,3.6)+'</i></button>':'')+(con?(ed?'<select class="in ru-o" data-ruo="'+id+'" aria-label="Puesto del '+nm+'">'+ruPuestoOpc(f,L)+'</select>':'<span class="ru-o ro">'+esc(x.asig.ord||'–')+'</span>'):'')+
           '<div class="ru-t"><b>'+esc(f.r.lote)+'</b><span>'+ruLab(x)+' · '+ha(x.pend)+' ha · '+f.r.dias+' días</span><small>'+(/^Lote /.test(f.r.ste)?'':esc(f.r.ste)+' · ')+esc(f.r.sector||fincaDe(f.r.lote))+(f.antes?' · <em>'+f.antes+' está sin hacer</em>':'')+'</small>'+(RUs.g==='fert'?ruBulHTML(x):'')+'</div>'+
-          (ed?'<select class="in ru-s" data-ruim="'+id+'" aria-label="Implemento o tipo del '+nm+'">'+opcs(implDe(x.labor).concat(im&&implDe(x.labor).indexOf(im)<0?[im]:[]),im,'Por definir…')+'</select><select class="in ru-s" data-rue="'+id+'" aria-label="Equipo o contratista del '+nm+'">'+opcs(quienes(f.q),f.q,'Equipo o contratista…').replace(/Propio \(Cavi\) · /g,'Equipo ')+'</select>':'<span class="ru-s">'+esc(im?nomImpl(im):'Por definir')+'</span>')+
+          (ed?'<select class="in ru-s" data-ruim="'+id+'" aria-label="Implemento o tipo del '+nm+'">'+opcs(implDe(x.labor).concat(im&&implDe(x.labor).indexOf(im)<0?[im]:[]),im,'Por definir…')+'</select>'+(!con?'':'<select class="in ru-s" data-rue="'+id+'" aria-label="Equipo o contratista del '+nm+'">'+opcs(quienes(f.q),f.q,'Equipo o contratista…').replace(/Propio \(Cavi\) · /g,'Equipo ')+'</select>'):'<span class="ru-s">'+esc(im?nomImpl(im):'Por definir')+'</span>')+
           (ed?'<input class="in ru-c" data-ruc="'+id+'" maxlength="160" autocomplete="off" aria-label="Comentario del '+nm+'" placeholder="Comentario, ej. 45 cm de profundidad" value="'+esc(x.com||'')+'">':x.com?'<span class="ru-c">'+esc(x.com)+'</span>':'')+'</div>'; }).join('')+'</div>'; }
-  document.getElementById('ruV').innerHTML=h; pintarRuPie(); }
+  document.getElementById('ruV').innerHTML=h; raPinta(); pintarRuPie(); }
 function pintarRuPie(){ if(RUs.o)return; var L=ruLista(), b=document.getElementById('ruB'), t=RUs.q&&L.length?ruFalta(L):''; b.hidden=!RUs.q||!L.length; b.innerHTML=b.hidden?'':'<p role="status">'+(t?'Falta: '+t+'.':'')+'</p><button class="bx pri" data-ru="ver">Ver y enviar la ruta</button>'; }
 /* Reacomoda sin redibujar: así no se pierde la casilla donde está el cursor */
 function ruAcomodar(){ if(RU.hidden)return; var L=ruLista(); L.forEach(function(f,i){ var e=RU.querySelector('.ru-i[data-id="'+CSS.escape(f.x.id)+'"]'); if(!e)return; e.style.order=i; var o=e.querySelector('[data-ruo]'); if(o)o.innerHTML=ruPuestoOpc(f,L); }); pintarRuPie(); }
-RU.addEventListener('change',function(ev){ var e=ev.target, v=String(e.value).trim(), x; if(e.id==='ru-im'){ RUs.im=v; pintarRutas(); return; } if(!puedeEditar())return;
+RU.addEventListener('change',function(ev){ var e=ev.target, v=String(e.value).trim(), x; if(e.id==='raQ'){ RUs.eq=v; raPinta(); return; } if(e.id==='ru-im'){ RUs.im=v; pintarRutas(); return; } if(!puedeEditar())return;
   if(e.hasAttribute('data-ruo')){ x=e.getAttribute('data-ruo'); ruMover(x,v); setTimeout(function(){ ruAcomodar(); var d=RU.querySelector('.ru-i[data-id="'+CSS.escape(x)+'"]'); if(!d)return; d.scrollIntoView({block:'nearest'}); d.classList.add('mov'); setTimeout(function(){ d.classList.remove('mov'); },1600); },60); return; }
   if(e.hasAttribute('data-ruc')){ x=getItem(e.getAttribute('data-ruc')); if(!x)return; x.com=v; save(['items']); return; }
   if(e.hasAttribute('data-ruim')){ x=getItem(e.getAttribute('data-ruim')); if(!x)return; x.det=v||'POR DEFINIR'; if(x.asig)x.asig=Object.assign({},x.asig,{impl:x.det}); save(['items']); pintarRutas(); return; }
   if(e.hasAttribute('data-rue')){ x=getItem(e.getAttribute('data-rue')); if(!x||v===quien(x.asig))return; x.asig=v?asigN(v,(x.asig&&x.asig.impl)||x.det):null; save(['items']); pintarRutas(); toast(v?'Pasó a la ruta: '+empL(v)+'.':'Quedó sin asignar.'); } });
-RU.addEventListener('click',function(ev){ var b=ev.target.closest('button'), a, L, i, j; if(!b)return;
-  if(b.hasAttribute('data-rug')){ RUs.g=b.getAttribute('data-rug'); RUs.q=null; RUs.im=''; cargarFormulas(); pintarRutas(); return; }
-  if(b.hasAttribute('data-ruq')){ RUs.q=b.getAttribute('data-ruq'); RUs.im=''; pintarRutas(); return; }
+RU.addEventListener('click',function(ev){ var b=ev.target.closest('button'), a, L, i, j; if(!b){ a=ev.target.closest('.ru-i.ra .ru-t'); if(!a)return; b=a.parentNode.querySelector('[data-ras]'); }
+  if(b.hasAttribute('data-ras')){ a=b.getAttribute('data-ras'); if(RUs.sel[a])delete RUs.sel[a]; else RUs.sel[a]=1; raPinta(); return; }
+  if(b.hasAttribute('data-rat')){ L=ruLista(); i=raMarc().length<L.length; L.forEach(function(f){ if(i)RUs.sel[f.x.id]=1; else delete RUs.sel[f.x.id]; }); raPinta(); return; }
+  if(b.hasAttribute('data-raa')){ raAsigna(); return; }
+  if(b.hasAttribute('data-rug')){ RUs.g=b.getAttribute('data-rug'); RUs.q=null; RUs.im=''; raLimpia(); cargarFormulas(); pintarRutas(); return; }
+  if(b.hasAttribute('data-ruq')){ RUs.q=b.getAttribute('data-ruq'); RUs.im=''; raLimpia(); pintarRutas(); return; }
   a=b.getAttribute('data-ru'); if(a==='cerrar'){ if(RUs.o)ruOrdSalir(); return; } L=ruLista();
   if(a==='ver'){ INF.r={g:RUs.g,q:RUs.q,im:RUs.im,l:L}; abrirInforme(''); return; }
   if(!puedeEditar())return;
