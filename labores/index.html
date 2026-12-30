@@ -1519,8 +1519,8 @@ var MCEL=matchMedia('(max-width:760px)');
 function subLote(r){ return (/^Lote /.test(r.ste)?'':'<span class="nw">'+esc(r.ste)+'</span>')+(r.sector?(/^Lote /.test(r.ste)?'':' · ')+esc(r.sector):'')+(r.pz?'<b class="ti">'+(r.ti==='I'?'I · corte iniciado':'Corte '+r.pz)+'</b>':''); }
 function pillTipo(r){ var pl=r.tipo==='PLANTILLA'; return '<span class="pill '+(pl?'plantilla':'soca')+'">'+(pl?'Plantilla':'Soca')+'</span>'; }
 function ordenHTML(c,d){ return '<div class="pord"><label for="pOrd">Ordenar por</label><select id="pOrd">'+COLS.filter(function(k){return k[0];}).concat(V.filter==='rot'?[COL_D1]:[],conVari()?[COL_VA]:[],V.filter==='fert'?[COL_RO]:V.filter==='mal'?[COL_FE]:[]).map(function(k){ return '<option value="'+k[0]+'"'+(k[0]===c?' selected':'')+'>'+k[1]+'</option>'; }).join('')+'</select><button data-pdir="1" aria-label="'+(d>0?'De menor a mayor. Cambiar':'De mayor a menor. Cambiar')+'">'+(d>0?'▲':'▼')+'</button></div>'; }
-function tarjetasHTML(l,vi){ return '<div class="pcs">'+ordenHTML(pSortV(),V.pDir||-1)+l.map(function(r){ var tp=vi?(vi.tipo?vi.tipo[0]:''):'rtipo', t=tp&&r[tp];
-  return '<article class="pc" data-row="'+esc(r.k)+'"><div class="pc-h"><div><button class="pc-l" aria-label="Abrir el lote '+esc(r.lote)+'">'+esc(r.lote)+'</button><small>'+subLote(r)+'</small></div><div><b>'+ha(r.area)+' ha</b><small>'+r.dias+' días</small></div></div>'+
+function tarjetasHTML(l,vi){ return '<div class="pcs">'+ordenHTML(pSortV(),V.pDir||-1)+'<div class="cs-t">'+csBtn()+'<span data-cst="1" aria-hidden="true">Seleccionar todas</span></div>'+l.map(function(r){ var tp=vi?(vi.tipo?vi.tipo[0]:''):'rtipo', t=tp&&r[tp];
+  return '<article class="pc'+(CSEL[r.k]?' cs-on':'')+'" data-row="'+esc(r.k)+'"><div class="pc-h">'+csBtn(r.k,r.lote)+'<div><button class="pc-l" aria-label="Abrir el lote '+esc(r.lote)+'">'+esc(r.lote)+'</button><small>'+subLote(r)+'</small></div><div><b>'+ha(r.area)+' ha</b><small>'+r.dias+' días</small></div></div>'+
     '<p>'+pillTipo(r)+' '+esc([r.tec,r.za].filter(Boolean).join(' · '))+'</p><p class="pc-m">'+(r.tipo==='PLANTILLA'?'Siembra ':'Corte ')+fdate(r.corte)+' · '+tx(r.estado)+(t?'<span class="pc-t">'+(tp==='rtipo'?'Roturación ':'Fertilización ')+celTipo(r,tp)+'</span>':'')+'</p>'+(conVari()?'<p class="pc-m">Variedad <b>'+celVari(r)+'</b></p>':'')+(V.filter==='fert'?'<p class="pc-m ro-p">Roturación '+celRot(r)+'</p>':V.filter==='mal'?'<p class="pc-m ro-p">Fertilización '+celFer(r)+'</p>':'')+txtD1(r)+
     '<div class="pc-g">'+celdas(r,vi).filter(function(c){return r[c[0]].length;}).map(function(c){ return '<div><small>'+c[1]+'</small>'+celG(r,c[0],c[2])+'</div>'; }).join('')+'</div></article>'; }).join('')+'</div>'; }
 /* Devolver el cursor a una lista desplegable solo sirve con teclado: en el iPhone la vuelve a abrir (él, 25-dic) */
@@ -1600,12 +1600,25 @@ document.addEventListener('mousedown',function(ev){ if(!CP.hidden&&!CP.contains(
 window.addEventListener('scroll',function(ev){ if(ev.target&&ev.target.nodeType===1&&CP.contains(ev.target))return; if(Date.now()-(render._t||0)<200)return; /* deslizamiento propio del redibujo, no del usuario */ cerrarPop(); },true); var CPw=innerWidth; window.addEventListener('resize',function(){ if(innerWidth!==CPw){ CPw=innerWidth; cerrarPop(); } });
 function stc(e){ return '<span class="st '+e.c+'"'+(e.tip?' title="'+esc(e.tip)+'"':'')+'>'+(e.dot?'<i class="dot '+e.dot+'"></i>':'')+esc(tx(e.t))+'</span>'; }
 function tx(t){ return cap(String(t).toLowerCase()); }
+/* Casillas para sumar el área de las suertes marcadas (él, 29-dic-2026). Solo suma: no cambia ni guarda nada. Lo marcado sigue al buscar, ordenar o cambiar de filtro. */
+var CSEL={};
+function csBtn(k,lote){ var on=k?!!CSEL[k]:false; return '<button type="button" class="cs-c" role="checkbox" '+(k?'data-cs="'+esc(k)+'" aria-checked="'+on+'" aria-label="Seleccionar el lote '+esc(lote)+'"':'data-cst="1" aria-checked="'+csTodas()+'" aria-label="Seleccionar todas las suertes de la lista"')+'><i>'+ic('check',16,3.6)+'</i></button>'; }
+function csTodas(){ var l=filasFiltradas(), n=l.filter(function(r){return CSEL[r.k];}).length; return !n?'false':n===l.length?'true':'mixed'; }
+function csBarra(){ var l=filas().filter(function(r){return CSEL[r.k];}), v={}, n=l.length, o; if(!n)return ''; filasFiltradas().forEach(function(r){v[r.k]=1;}); o=l.filter(function(r){return !v[r.k];}).length;
+  return '<div class="cs-b"><span><b>'+n+'</b> '+(n===1?'suerte seleccionada':'suertes seleccionadas')+(o?'<small>'+(o===n?(n===1?'No está':'Ninguna está'):o+(o===1?' no está':' no están'))+' en esta lista</small>':'')+'</span><span class="cs-h"><b>'+ha(l.reduce(function(s,r){return s+r.area;},0))+'</b> ha</span><button type="button" data-csx="1">Quitar selección</button></div>'; }
+function csPinta(){ var b=document.getElementById('csBar'), t=csTodas(); if(b)b.innerHTML=csBarra();
+  document.querySelectorAll('[data-cs]').forEach(function(e){ var on=!!CSEL[e.getAttribute('data-cs')]; e.setAttribute('aria-checked',on); e.closest('[data-row]').classList.toggle('cs-on',on); });
+  document.querySelectorAll('[data-cst]').forEach(function(e){ e.setAttribute('aria-checked',t); }); }
+document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('[data-cs],[data-cst],[data-csx]'); if(!b)return; ev.stopImmediatePropagation(); cerrarPop();
+  if(b.hasAttribute('data-csx'))CSEL={}; else if(b.hasAttribute('data-cst')){ var on=csTodas()!=='true'; filasFiltradas().forEach(function(r){ if(on)CSEL[r.k]=1; else delete CSEL[r.k]; }); }
+  else { var k=b.getAttribute('data-cs'); if(CSEL[k])delete CSEL[k]; else CSEL[k]=1; }
+  csPinta(); },true);
 function tablaHTML(l){
   if(!l.length)return '<div class="empty">'+ic('buscar',48)+'<p>No hay suertes con esa búsqueda o filtro.</p><button class="chip" data-act="limpiar" style="margin:0 auto">Quitar filtros</button></div>';
   var c=pSortV(), d=V.pDir||-1, vi=vista(); if(MCEL.matches)return tarjetasHTML(l,vi);
-  return '<div class="ptw"><table class="ptab'+(conVari()?' ro-t':'')+'"><thead><tr>'+cols().map(function(k){ return '<th'+(k[2]?' class="'+(k[0]==='d1'?'d1c':'n')+'"':'')+(k[0]?' data-sort="'+k[0]+'"'+(c===k[0]?' aria-sort="'+(d>0?'ascending':'descending')+'"':''):'')+'>'+k[1]+'</th>'; }).join('')+'</tr></thead><tbody>'+
+  return '<div class="ptw"><table class="ptab'+(conVari()?' ro-t':'')+'"><thead><tr>'+cols().map(function(k){ return '<th'+(k[2]?' class="'+(k[0]==='d1'?'d1c':'n')+'"':'')+(k[0]?' data-sort="'+k[0]+'"'+(c===k[0]?' aria-sort="'+(d>0?'ascending':'descending')+'"':''):'')+'>'+(k[0]==='lote'?csBtn():'')+k[1]+'</th>'; }).join('')+'</tr></thead><tbody>'+
     l.map(function(r){
-      return '<tr data-row="'+esc(r.k)+'"><td class="ste">'+esc(r.lote)+'<small>'+subLote(r)+'</small></td>'+
+      return '<tr data-row="'+esc(r.k)+'"'+(CSEL[r.k]?' class="cs-on"':'')+'><td class="ste"><div class="cs-l">'+csBtn(r.k,r.lote)+'<div>'+esc(r.lote)+'<small>'+subLote(r)+'</small></div></div></td>'+
         '<td class="n">'+ha(r.area)+'</td><td>'+fdate(r.corte)+'</td><td class="n"><b>'+r.dias+'</b></td>'+
         (vi&&!vi.tipo?'':'<td>'+celTipo(r,vi?vi.tipo[0]:'rtipo')+'</td>')+'<td>'+pillTipo(r)+'</td>'+(conVari()?'<td class="cx2 ro-v">'+celVari(r)+'</td>':'')+'<td>'+esc(r.za||'')+'</td>'+(V.filter==='fert'?'<td class="cx2">'+celRot(r)+'</td>':V.filter==='mal'?'<td class="cx2">'+celFer(r)+'</td>':'')+
         celdas(r,vi).map(function(c,i){ return (i===1&&V.filter==='rot'?'<td class="d1c">'+celD1(r)+'</td>':'')+'<td>'+celG(r,c[0],c[2])+'</td>'; }).join('')+
@@ -1627,7 +1640,7 @@ function fijarEncabezado(){ if(PTo){ PTo.disconnect(); PTo=null; }
 function marcarFijo(){ var f=document.querySelector('.pthf'), w=document.querySelector('.ptw'); if(f&&w)f.classList.toggle('fijo',f.getBoundingClientRect().top>w.getBoundingClientRect().top+1); }
 document.addEventListener('scroll',marcarFijo,{passive:true,capture:true});
 function refreshPend(){ var m=document.getElementById('pendMeta'), b=document.getElementById('pendList'), c=document.getElementById('qClear');
-  { var t=filasFiltradas(), pw=document.querySelector('.ptw'), sl=pw?pw.scrollLeft:0; if(m)m.innerHTML=tablaMeta(t); if(b)b.innerHTML=tablaHTML(t); pw=document.querySelector('.ptw'); if(pw&&sl)pw.scrollLeft=sl; fijarEncabezado(); }
+  { var t=filasFiltradas(), pw=document.querySelector('.ptw'), sl=pw?pw.scrollLeft:0; if(m)m.innerHTML=tablaMeta(t); if(b)b.innerHTML=tablaHTML(t); pw=document.querySelector('.ptw'); if(pw&&sl)pw.scrollLeft=sl; fijarEncabezado(); csPinta(); }
   if(c)c.hidden=!V.q; }
 /* Aviso de áreas distintas a la vigente (solo el Jefe de zona Norte) */
 function bandaAreas(){ var l=areasPorRevisar(), n=l.reduce(function(s,g){return s+g.sin.length+g.med.length+g.rep.length;},0); return n?'<button class="rd-btn" data-areas="1"><span class="rd-ic">'+ic('lista',26)+'</span><span><b>'+n+(n===1?' labor pendiente':' labores pendientes')+' con área por actualizar</b><small>Lote '+esc(l.slice(0,6).map(function(g){return g.lote;}).join(', '))+(l.length>6?' y '+(l.length-6)+' más':'')+' · toque para revisar</small></span></button>':''; }
@@ -1653,7 +1666,7 @@ function scrPendientes(){
   var inner=avisoSolo()+(puedeEditar()?'':avisoTabla())+'<div class="pbar"><div class="search">'+ic('buscar',24,2.2)+'<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar lote, suerte, técnico, estado…" value="'+esc(V.q||'')+'" aria-label="Buscar en pendientes"><button class="iconbtn" id="qClear" data-act="qclear" aria-label="Borrar búsqueda" '+(V.q?'':'hidden')+'>'+ic('borrar',22)+'</button></div>'+
     '<div id="pfil">'+pfHTML()+'</div>'+
     '<div class="rd-col"><button class="rd-btn" data-res="1"><span class="rd-ic">'+ic('tablero',26)+'</span><span><b>Resumen de labores</b><small>Días y hectáreas por labor, con filtros y detalle</small></span></button>'+(puedeEditar()?'<button class="cx-btn" data-cargar="1">'+ic('subir',20)+'Cargar Excel</button><button class="cx-btn" data-descargar="1">'+ic('bajar',20)+'Descargar Excel</button>':'')+'</div></div>'+
-    '<div id="bandaAreas">'+bandaAreas()+'</div><div class="psum" id="pendMeta">'+tablaMeta(list)+'</div><div id="pendList" class="ptbox">'+tablaHTML(list)+'</div>';
+    '<div id="bandaAreas">'+bandaAreas()+'</div><div class="psum" id="pendMeta">'+tablaMeta(list)+'</div><div id="pendList" class="ptbox">'+tablaHTML(list)+'</div><div id="csBar" role="status">'+csBarra()+'</div>';
   return shell('Pendientes', inner);
 }
 
