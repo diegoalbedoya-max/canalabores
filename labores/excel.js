@@ -115,7 +115,8 @@ function comparar(T,ctx){
       if(viv.length!==G.length||(G.length>1&&hA>0.1)){ avi(v.l,ctx.nom(v)+': el Excel dice '+ctx.ha(v.h)+' ha hechas y la app '+ctx.ha(hA)+', repartidas o cerradas; revísela en su ventana','rev'); return; }
       var nt=[v.via||'']; var as=G.map(function(x){return x.asig&&x.asig.emp;}).filter(Boolean); if(v.e&&as.length&&as.some(function(e){return nor(e)!==nor(v.e);}))nt.push('En la app estaba asignada a '+as.map(ctx.emp).join(' y '));
       if(v.lab!=='mal'&&!(v.p>MIN)&&dif(pA+hA,v.h))nt.push('La app tenía '+ctx.ha(r2(pA+hA))+' ha; queda terminada con '+ctx.ha(v.h));
-      cam(v.lab==='mal'?'mal':'hec',v,'',[function(J){ var g=J.filter(function(x){return ids.indexOf(x.id)>=0;}), x=g.filter(function(y){return !y.parte;})[0]||g[0]; if(!x)return; g.forEach(function(y){ if(y!==x)J.splice(J.indexOf(y),1); }); hecho(x,v); }],nt.filter(Boolean).join('. '),r2(v.h-hA),null,ids);
+      var to=ctx.tocada?ctx.tocada(ids):'', n0=C.length; if(to)nt.unshift(to);
+      cam(v.lab==='mal'?'mal':'hec',v,'',[function(J){ var g=J.filter(function(x){return ids.indexOf(x.id)>=0;}), x=g.filter(function(y){return !y.parte;})[0]||g[0]; if(!x)return; g.forEach(function(y){ if(y!==x)J.splice(J.indexOf(y),1); }); hecho(x,v); }],nt.filter(Boolean).join('. '),r2(v.h-hA),null,ids); if(to&&C.length>n0)C[n0].an=1; /* no sale marcada */
       return; }
     if(hA>v.h+MIN){ avi(v.l,ctx.nom(v)+': la app tiene '+ctx.ha(hA)+' ha hechas y el Excel '+ctx.ha(v.h)+'; se conserva lo de la app','app'); return; }
     if(v.h>MIN){ var x0=G[0], b0=G.length===1&&!ctx.eventos.some(function(e){return e.item===x0.id&&e.area>0;})&&ctx.libro(x0); if(b0){ var ds=[];
