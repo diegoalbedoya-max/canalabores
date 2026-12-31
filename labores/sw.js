@@ -13,3 +13,4 @@ self.addEventListener('fetch',function(e){
       .catch(function(){ clearTimeout(t); copia().then(function(r){ if(!listo){ listo=true; ok(r||Response.error()); } }); });
   }));
 });
+/* v74: segunda subida, GitHub no armó la primera */
