@@ -75,8 +75,12 @@ function bajar(){
     opcional(todas('/rest/v1/formulaciones_registros?select=id,tipo,datos,borrado,por,actualizado')),
     opcional(api('GET','/rest/v1/formulaciones_config?select=datos,por,actualizado&id=eq.1')),
     api('GET','/rest/v1/riegos_general?select=clave,tec:datos->tecnicos,app:datos->tecApp,cols:datos->base->cols,filas:datos->base->rows').catch(function(){ return null; }),
-    rpc('tecnicos_lotes_mapa').catch(function(){ return null; })
+    rpc('tecnicos_lotes_mapa').catch(function(){ return null; }),
+    rpc('tecnicos_lotes_listar').catch(function(){ return null; })
   ]).then(function(x){
+    /* Cambios de técnico por lote (31-dic-2026): solo los baja el Jefe de zona Norte. Se suman a los ya guardados, porque la base entrega los 200 últimos */
+    var ya={}; R.tecAntes=(E&&E.tecAntes||[]).concat((x[6]&&x[6].log||[]).filter(function(l){ return l&&l.antes&&l.antes!==l.despues; }).map(function(l){ return {hda:l.hda,lote:l.lote,antes:l.antes,t:l.t}; }))
+      .filter(function(l){ var k=[l.hda,l.lote,l.antes,l.t].join('|'); if(ya[k])return false; return ya[k]=true; });
     /* Lista «Técnicos por lote» del Inventario (2026-12-16): manda sobre Riegos y lo puesto a mano. Sin respuesta: se queda lo último bajado */
     R.tecLista=Array.isArray(x[5])?x[5]:(E&&E.tecLista||null);
     var c=x[0]&&x[0][0];

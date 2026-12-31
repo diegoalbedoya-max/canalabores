@@ -103,12 +103,26 @@ function menu(ancla,html,fn){ var m=document.createElement('div'); m.className='
   m.addEventListener('click',function(ev){ var b=ev.target.closest('[data-m]'); if(!b)return; m.remove(); document.removeEventListener('click',fuera,true); fn(b.getAttribute('data-m')); }); }
 
 /* ---------------- Estado ---------------- */
-var E=null, CFG=M.config(null), SU=[], SUK={}, TR={}, CEN={}, ABIERTO=false, SEL=null;
+var E=null, CFG=M.config(null), SU=[], SUK={}, TR={}, CEN={}, RET={}, ANT={}, ABIERTO=false, SEL=null;
 var U=Object.assign({tab:'todas',q:'',orden:'recientes',tec:''},leer(KU,{}));
 function guardarU(){ escribir(KU,{tab:U.tab,q:U.q,orden:U.orden,tec:U.tec}); }
-function recalcular(){ E=NB.estado(); CFG=M.config(E&&E.config); SU=M.suertes(E); TR=M.mapaRiegos(E&&E.tecRiegos&&E.tecRiegos.base,E&&E.tecRiegos&&E.tecRiegos.app,E&&E.tecRiegos&&E.tecRiegos.hdas); CEN={}; (E&&E.tecLista||[]).forEach(function(x){ if(x&&x.tecnico)CEN[M.claveTec(x.hda,x.lote)]=String(x.tecnico).trim(); }); Object.keys(CEN).forEach(function(k){ TR[k]=CEN[k]; }); SUK={}; SU.forEach(function(s){ SUK[s.k]=s; }); SECT=tecPorSector(); }
+function recalcular(){ E=NB.estado(); CFG=M.config(E&&E.config); SU=M.suertes(E); TR=M.mapaRiegos(E&&E.tecRiegos&&E.tecRiegos.base,E&&E.tecRiegos&&E.tecRiegos.app,E&&E.tecRiegos&&E.tecRiegos.hdas); CEN={}; (E&&E.tecLista||[]).forEach(function(x){ if(x&&x.tecnico)CEN[M.claveTec(x.hda,x.lote)]=String(x.tecnico).trim(); }); retirados(); Object.keys(CEN).forEach(function(k){ TR[k]=CEN[k]; }); SUK={}; SU.forEach(function(s){ SUK[s.k]=s; }); SECT=tecPorSector(); }
 /* Lotes que no están en Riegos (p. ej. siembras nuevas como La Floresta 284B o 286): se toma el técnico del mismo sector del OSA, si en Riegos ese sector tiene un solo técnico (14-dic-2026) */
 var SECT={};
+/* Técnicos que ya no están en la lista (él, 31-dic-2026): sirven para buscar lo antiguo y nunca son opción para lo nuevo.
+   RET = nombres; ANT = lote → cambios de técnico, del más viejo al más nuevo */
+function retirados(){ RET={}; ANT={}; if(!Object.keys(CEN).length)return; var hoy={}; Object.keys(CEN).forEach(function(k){ hoy[CEN[k]]=1; });
+  (E&&E.tecAntes||[]).forEach(function(x){ var k=M.claveTec(x.hda,x.lote), n=String(x.antes).trim(), d=new Date(x.t); if(!n||isNaN(d))return; (ANT[k]=ANT[k]||[]).push({n:n,t:d.toISOString(),f:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}); if(!hoy[n])RET[n]=1; });
+  Object.keys(ANT).forEach(function(k){ ANT[k].sort(function(a,b){ return a.t<b.t?-1:1; }); });
+  var b=E&&E.tecRiegos&&E.tecRiegos.base||{}; Object.keys(b).forEach(function(k){ var n=String(b[k]||'').trim(); if(n&&!hoy[n])RET[n]=1; });
+  [TR,CFG.tecnicos=Object.assign({},CFG.tecnicos)].forEach(function(o){ Object.keys(o).forEach(function(k){ if(RET[o[k]])delete o[k]; }); }); }
+/* Quién tenía el lote cuando se hizo la fórmula; solo se usa al buscar por un técnico retirado */
+function tecAntes(s,d){ var l=ANT[claveS(s)]||[], f=d.fecha||String(d.t||'').slice(0,10); if(!f)return ''; for(var i=0;i<l.length;i++)if(f<l[i].f||(f===l[i].f&&!(d.t>l[i].t)))return l[i].n; return ''; }
+/* Año de la fórmula, por la fecha en que se formuló (él, 31-dic-2026). No se recuerda al salir, para no esconder fórmulas sin querer */
+function anioDe(r){ return String(r.d.fecha||'').slice(0,4)||'Sin fecha'; }
+function selAnioHTML(){ var o={}; registros().forEach(function(r){ o[anioDe(r)]=1; }); if(U.anio)o[U.anio]=1;
+  return '<select class="sel" id="f-anio" aria-label="Año"><option value="">Todos los años</option>'+Object.keys(o).sort(function(a,b){ return a==='Sin fecha'?1:b==='Sin fecha'?-1:b.localeCompare(a); }).map(function(a){ return '<option'+(U.anio===a?' selected':'')+'>'+esc(a)+'</option>'; }).join('')+'</select>'; }
+function esDe(r,tec){ return RET[tec]?suertesDe(r.tipo,r.d).some(function(s){ return tecAntes(s,r.d)===tec; }):tecsDe(r).indexOf(tec)>=0; }
 function tecPorSector(){ var o={}, r={}; SU.forEach(function(s){ var t=TR[M.claveTecK(s.k)]; if(!t||!s.sector)return; var c=M.norm(s.hdaCorta+'|'+s.sector); (o[c]=o[c]||{})[t]=1; });
   Object.keys(o).forEach(function(c){ var l=Object.keys(o[c]); if(l.length===1)r[c]=l[0]; }); return r; }
 function secDe(s){ var o=s&&s.k&&SUK[s.k]; return o&&o.sector?M.norm(o.hdaCorta+'|'+o.sector):''; }
@@ -251,20 +265,21 @@ var SINTEC='Sin técnico';
 function claveS(s){ return s.k&&String(s.k).indexOf('|')>=0?M.claveTecK(s.k):M.claveTec(s.hda||s.hdaCorta,s.lote); }
 function tecS(s){ var k=claveS(s); if(CEN[k])return {t:CEN[k],src:'lista',k:k}; var m=CFG.tecnicos[k]; if(m)return {t:m,src:'manual',k:k}; if(TR[k])return {t:TR[k],src:'riegos',k:k}; var sc=secDe(s); return sc&&SECT[sc]?{t:SECT[sc],src:'sector',k:k,sec:SUK[s.k].sector}:{t:'',src:'',k:k}; }
 function tecsDe(r){ var o=[]; suertesDe(r.tipo,r.d).forEach(function(s){ var t=tecS(s).t||SINTEC; if(o.indexOf(t)<0)o.push(t); }); return o.sort(function(a,b){ return a===SINTEC?1:b===SINTEC?-1:a.localeCompare(b,'es'); }); }
-function listaTecnicos(){ var o={}; Object.keys(TR).forEach(function(k){ o[TR[k]]=1; }); Object.keys(CFG.tecnicos).forEach(function(k){ o[CFG.tecnicos[k]]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,'es'); }); }
+function listaTecnicos(){ var o={}; Object.keys(TR).forEach(function(k){ o[TR[k]]=1; }); Object.keys(CFG.tecnicos).forEach(function(k){ if(!CEN[k])o[CFG.tecnicos[k]]=1; }); return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,'es'); }); }
 /* La fórmula solo con las suertes de un técnico; los totales se recalculan con su área */
-function partir(r,tec){ var d=clon(r.d), ok=function(s){ return (tecS(s).t||SINTEC)===tec; }, n0=suertesDe(r.tipo,r.d).length;
+function partir(r,tec){ var d=clon(r.d), ok=function(s){ return (RET[tec]?tecAntes(s,r.d):tecS(s).t||SINTEC)===tec; }, n0=suertesDe(r.tipo,r.d).length;
   if(r.tipo==='siembra')d.filas=(d.filas||[]).filter(function(f){ return ok({k:f.k,hdaCorta:fincaDe(f),lote:f.suerte}); });
   else d.suertes=(d.suertes||[]).filter(ok);
   var n=suertesDe(r.tipo,d).length; if(n<n0){ d.nombreOrig=nombreBase(r); d.nombre=(r.tipo==='siembra'?'Siembra ':'Fórmula ')+y_(lotesTxt(r.tipo,d).map(String)); }
   return {id:r.id,tipo:r.tipo,d:d,pend:r.pend,por:r.por,act:r.act,tec:tec,parcial:n<n0?{n:n,de:n0}:null}; }
-function tecHTML(r){ var l=tecsDe(r); return l.map(function(t){ return t===SINTEC?'<span class="sin-tec">'+SINTEC+'</span>':esc(t); }).join(', '); }
+function tecHTML(r){ var l=r.tec&&RET[r.tec]?[r.tec]:tecsDe(r); return l.map(function(t){ return t===SINTEC?'<span class="sin-tec">'+SINTEC+'</span>':esc(t); }).join(', '); }
 
 function filtrados(){
   var q=M.norm(U.q), l=registros();
   if(U.tab!=='todas')l=l.filter(function(r){ return r.tipo===U.tab; });
   if(U.etapa&&(U.tab==='todas'||U.tab==='herbicida'))l=l.filter(function(r){ return r.tipo==='herbicida'&&(U.etapa==='sin'?!etapaDe(r):etapaDe(r)===U.etapa); });
-  if(U.tec)l=l.filter(function(r){ return tecsDe(r).indexOf(U.tec)>=0; }).map(function(r){ return partir(r,U.tec); });
+  if(U.anio)l=l.filter(function(r){ return anioDe(r)===U.anio; });
+  if(U.tec)l=l.filter(function(r){ return esDe(r,U.tec); }).map(function(r){ return partir(r,U.tec); });
   if(q)l=l.filter(function(r){ var d=r.d, t=[nombreDe(r),d.nota,d.formulo].concat(lotesTxt(r.tipo,d)).concat(suertesDe(r.tipo,d).map(function(s){ return [s.hdaCorta,s.suerte,s.variedad].join(' '); }))
     .concat((d.productos||[]).map(function(p){ return p.n; })).concat(d.trat?[d.trat.n]:[]).join(' '); return M.norm(t).indexOf(q)>=0; });
   l.sort(function(a,b){ if(U.orden==='nombre')return nombreDe(a).localeCompare(nombreDe(b),'es',{numeric:true});
@@ -283,7 +298,7 @@ function parche(a,b,keep){ var ac=[].slice.call(a.childNodes), bc=[].slice.call(
   if(ancla!==keep)parche(ancla,bc[ib],keep); }
 function render(){
   if(!ABIERTO)return;
-  var ed=puede(), who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', todos=registros().filter(function(r){ return !U.tec||tecsDe(r).indexOf(U.tec)>=0; }), l=filtrados(), cuentas={todas:todos.length,herbicida:0,bioestimulacion:0,insecticida:0,abono:0,refuerzo:0,siembra:0};
+  var ed=puede(), who=window.CLAPP&&window.CLAPP.etiqueta?window.CLAPP.etiqueta():'', todos=registros().filter(function(r){ return (!U.anio||anioDe(r)===U.anio)&&(!U.tec||esDe(r,U.tec)); }), l=filtrados(), cuentas={todas:todos.length,herbicida:0,bioestimulacion:0,insecticida:0,abono:0,refuerzo:0,siembra:0};
   todos.forEach(function(r){ cuentas[r.tipo]++; });
   var h='<header class="top"><span class="logo">'+I('frasco')+'</span><h1>Formulaciones<small>Zona Norte<span class="solo-c">'+(E&&E.osa&&E.osa.fecha?' · OSA '+esc(fdc(M.isoDe(E.osa.fecha))):'')+(who?' · '+esc(who):'')+'</span></small></h1>'+DB('pl')+
     '<button class="red" data-a="red" id="red"></button>'+
@@ -301,11 +316,11 @@ function render(){
   h+='<div class="barra"><div class="fila-b acc-l">'+(ed?'<button class="btn pri" data-a="nueva">'+I('mas2')+' Nueva formulación</button>':'')+'<button class="btn" data-a="portec" title="Imagen o PDF con las fórmulas de un técnico">'+I('persona')+' Por técnico</button><button class="btn" data-a="descargar" title="Elegir fórmulas para la imagen o el PDF">'+I('bajar')+' Descargar</button></div>'+
     (E&&l.length?'<p class="cuenta">'+l.length+' '+nT+(rec?' · la más reciente formulada el '+fdc(rec):'')+'</p>':'');
   h+='<div class="busca"><label class="campo-q">'+I('lupa')+'<input id="f-q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="'+(window.innerWidth<1000?'Buscar suerte, fórmula o producto':'Buscar por suerte, hacienda, fórmula o producto')+'" value="'+esc(U.q)+'" aria-label="Buscar">'+(U.q?'<button data-a="qno" aria-label="Borrar búsqueda">'+I('cerrar','s')+'</button>':'')+'</label>'+
-    '<select class="sel" id="f-orden" aria-label="Ordenar"><option value="recientes"'+(U.orden==='recientes'?' selected':'')+'>Más recientes</option><option value="antiguas"'+(U.orden==='antiguas'?' selected':'')+'>Más antiguas</option><option value="nombre"'+(U.orden==='nombre'?' selected':'')+'>Por nombre</option></select>'+selTecHTML()+(U.tab==='todas'||U.tab==='herbicida'?'<select class="sel" id="f-etapa" aria-label="Pre o posemergencia"><option value="">Pre y posemergencia</option><option value="pre"'+(U.etapa==='pre'?' selected':'')+'>Solo preemergencia</option><option value="pos"'+(U.etapa==='pos'?' selected':'')+'>Solo posemergencia</option><option value="sin"'+(U.etapa==='sin'?' selected':'')+'>Herbicida sin indicar</option></select>':'')+'</div></div>';
-  if(U.tec)h+='<div class="banda" style="margin:0 0 12px">'+I('persona')+'<span style="flex:1">Viendo solo las suertes de <b>'+esc(U.tec)+'</b>: las fórmulas con suertes de otros técnicos se muestran partidas, con los totales de su área.</span><button class="btn sec" data-a="portec">Reporte de '+esc(U.tec)+'</button><button class="lnk" data-a="tecno">Ver todos</button></div>';
+    '<select class="sel" id="f-orden" aria-label="Ordenar"><option value="recientes"'+(U.orden==='recientes'?' selected':'')+'>Más recientes</option><option value="antiguas"'+(U.orden==='antiguas'?' selected':'')+'>Más antiguas</option><option value="nombre"'+(U.orden==='nombre'?' selected':'')+'>Por nombre</option></select>'+selAnioHTML()+selTecHTML()+(U.tab==='todas'||U.tab==='herbicida'?'<select class="sel" id="f-etapa" aria-label="Pre o posemergencia"><option value="">Pre y posemergencia</option><option value="pre"'+(U.etapa==='pre'?' selected':'')+'>Solo preemergencia</option><option value="pos"'+(U.etapa==='pos'?' selected':'')+'>Solo posemergencia</option><option value="sin"'+(U.etapa==='sin'?' selected':'')+'>Herbicida sin indicar</option></select>':'')+'</div></div>';
+  if(U.tec)h+='<div class="banda" style="margin:0 0 12px">'+I('persona')+'<span style="flex:1">'+(RET[U.tec]?'Fórmulas anteriores de <b>'+esc(U.tec)+'</b>, que ya no está en la lista de técnicos':'Viendo solo las suertes de <b>'+esc(U.tec)+'</b>')+': las fórmulas con suertes de otros técnicos se muestran partidas, con los totales de su área.</span>'+(RET[U.tec]?'':'<button class="btn sec" data-a="portec">Reporte de '+esc(U.tec)+'</button>')+'<button class="lnk" data-a="tecno">Ver todos</button></div>';
   if(!E){ h+='<div class="vacio card"><b>Cargando formulaciones…</b><span>Si no hay señal, conéctese una vez a internet para bajar el OSA.</span></div>'; }
-  else if(!todos.length){ h+='<div class="vacio card">'+I('herbicida')+'<b>Todavía no hay fórmulas</b><span>'+(ed?'Cree la primera con el botón Nueva, o cargue el historial del Excel en ☰ Más.':'El jefe de zona aún no ha guardado fórmulas.')+'</span>'+(ed?'<button class="btn pri" data-a="nueva">'+I('mas2')+' Nueva formulación</button>':'')+'</div>'; }
-  else if(!l.length){ h+='<div class="vacio card"><b>Ninguna fórmula'+(U.q?' tiene «'+esc(U.q)+'»':' de este tipo')+'</b>'+(U.q?'<button class="lnk" data-a="qno">Borrar búsqueda</button>':'')+'</div>'; }
+  else if(!todos.length&&!U.anio&&!U.tec){ h+='<div class="vacio card">'+I('herbicida')+'<b>Todavía no hay fórmulas</b><span>'+(ed?'Cree la primera con el botón Nueva, o cargue el historial del Excel en ☰ Más.':'El jefe de zona aún no ha guardado fórmulas.')+'</span>'+(ed?'<button class="btn pri" data-a="nueva">'+I('mas2')+' Nueva formulación</button>':'')+'</div>'; }
+  else if(!l.length){ h+='<div class="vacio card"><b>Ninguna fórmula'+(U.q?' tiene «'+esc(U.q)+'»':U.anio?' '+(U.anio==='Sin fecha'?'sin fecha':'de '+esc(U.anio))+' con estos filtros':' de este tipo')+'</b>'+(U.q?'<button class="lnk" data-a="qno">Borrar búsqueda</button>':'')+'</div>'; }
   else {
     var mes=null, abierto=false;
     l.forEach(function(r){ var k=U.orden==='nombre'?'':(r.d.fecha?r.d.fecha.slice(0,7):'sin');
@@ -995,9 +1010,9 @@ function previa(ids,fmt,opt){ opt=opt||{}; var rs=aRegistros(ids); if(!rs.length
     var i=0; (function sig(){ if(i>=imgs.length){ toast(imgs.length>1?imgs.length+' imágenes descargadas':'Imagen descargada'); if(opt.auto)v.remove(); return; } var x=imgs[i++]; x.cv.toBlob(function(bl){ bajar(bl,nombreImg(x.r,x.k,x.n)); setTimeout(sig,400); },'image/png'); })(); }); }
 
 /* ---------------- Técnicos: filtro, poner a mano y reporte por técnico ---------------- */
-function selTecHTML(){ var l=listaTecnicos(), hay=registros().some(function(r){ return tecsDe(r).indexOf(SINTEC)>=0; });
+function selTecHTML(){ var l=listaTecnicos(), ret=Object.keys(RET).filter(function(t){ return registros().some(function(r){ return esDe(r,t); }); }).sort(), hay=registros().some(function(r){ return tecsDe(r).indexOf(SINTEC)>=0; });
   return '<select class="sel" id="f-tec" aria-label="Técnico"><option value="">Todos los técnicos</option>'+l.map(function(t){ return '<option'+(U.tec===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+
-    (hay?'<option value="'+SINTEC+'"'+(U.tec===SINTEC?' selected':'')+'>'+SINTEC+'</option>':'')+'</select>'; }
+    (hay?'<option value="'+SINTEC+'"'+(U.tec===SINTEC?' selected':'')+'>'+SINTEC+'</option>':'')+(ret.length?'<optgroup label="Solo fórmulas anteriores">'+ret.map(function(t){ return '<option'+(U.tec===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</optgroup>':'')+'</select>'; }
 function asignarTec(id){ var r=regDe(id); if(!r)return; var ed=puede(), l=listaTecnicos(), ss=suertesDe(r.tipo,r.d), vistos={}, filas=[];
   ss.forEach(function(s){ var t=tecS(s); if(vistos[t.k])return; vistos[t.k]=1; filas.push({s:s,t:t}); });
   var v=velo(cab('Técnico de cada suerte',esc(nombreDe(r))+' · el técnico sale de la lista de técnicos del Inventario (o de Riegos); si no aparece, póngalo aquí')+
@@ -1012,7 +1027,7 @@ function asignarTec(id){ var r=regDe(id); if(!r)return; var ed=puede(), l=listaT
       if(!val||val===TR[k])delete cfg.tecnicos[k]; else cfg.tecnicos[k]=val; });
     NB.guardarConfig(cfg); recalcular(); v.remove(); render(); toast('Técnicos guardados'); }); }
 /* Fórmulas (partidas) de un técnico */
-function deTecnico(tec){ return registros().filter(function(r){ return tecsDe(r).indexOf(tec)>=0; }).map(function(r){ return partir(r,tec); })
+function deTecnico(tec){ return registros().filter(function(r){ return esDe(r,tec); }).map(function(r){ return partir(r,tec); })
   .sort(function(a,b){ var fa=a.d.fecha||'', fb=b.d.fecha||''; return fa<fb?1:fa>fb?-1:0; }); }
 function haceDias(n){ var d=new Date(); d.setDate(d.getDate()-n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function reportePorTec(){ var l=listaTecnicos(); if(registros().some(function(r){ return tecsDe(r).indexOf(SINTEC)>=0; }))l.push(SINTEC);
@@ -1053,7 +1068,7 @@ function menuMas(b){ var ed=puede(); menu(b,
     if(m==='clave')window.CLAPP.cambiarClave(); if(m==='salir')window.CLAPP.salir(); }); }
 var tq2=null;
 app.addEventListener('input',function(ev){ if(ev.target.id==='f-q'){ U.q=ev.target.value; clearTimeout(tq2); tq2=setTimeout(function(){ guardarU(); render(); },250); } });
-app.addEventListener('change',function(ev){ if(ev.target.id==='f-orden'){ U.orden=ev.target.value; guardarU(); render(); } if(ev.target.id==='f-tec'){ U.tec=ev.target.value; SEL=SEL&&[]; guardarU(); render(); } if(ev.target.id==='f-etapa'){ U.etapa=ev.target.value; SEL=SEL&&[]; guardarU(); render(); } });
+app.addEventListener('change',function(ev){ if(ev.target.id==='f-orden'){ U.orden=ev.target.value; guardarU(); render(); } if(ev.target.id==='f-tec'){ U.tec=ev.target.value; SEL=SEL&&[]; guardarU(); render(); } if(ev.target.id==='f-anio'){ U.anio=ev.target.value; SEL=SEL&&[]; render(); } if(ev.target.id==='f-etapa'){ U.etapa=ev.target.value; SEL=SEL&&[]; guardarU(); render(); } });
 app.addEventListener('click',function(ev){
   var t=ev.target.closest('button,[data-ver]'); if(!t||t.disabled)return; var a=t.getAttribute('data-a');
   if(t.hasAttribute('data-tab')){ U.tab=t.getAttribute('data-tab'); guardarU(); render(); return; }
