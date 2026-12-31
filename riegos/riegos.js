@@ -75,7 +75,7 @@ function enAlcance(r){ try{ return !(window.CLAPP&&window.CLAPP.alcance)||!!wind
 function logAdd(k,campo,antes,despues){ST.log.unshift({k:k,campo:campo,antes:antes,despues:despues,u:usuario(),t:new Date().toISOString()}); if(ST.log.length>800)ST.log.length=800;}
 
 /* ================= Filas calculadas ================= */
-var ROWS=[], TECH_HDA={}, CEN={}, SEC={};
+var ROWS=[], TECH_HDA={}, CEN={}, SEC={}, TACT=[], TVIEJO=[];
 /* Lista «Técnicos por lote» del Inventario (2026-12-16, él: «conéctalas»): por nombre de hacienda + lote, porque Riegos usa otros códigos (Media Luna 003 / 033) */
 function cenNh(s){ return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^\s*\d+\s+/,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim(); }
 function cenNl(l){ l=String(l==null?'':l).trim().toUpperCase(); return /^\d+$/.test(l)?String(parseInt(l,10)):l; }
@@ -83,27 +83,31 @@ function cenKey(hda,lote){ return cenNh(hda)+'|'+cenNl(lote); }
 function cargarCen(){ CEN={}; SEC={}; try{ var j=JSON.parse(localStorage.getItem('riegos-tecnicos-lista')||'null'), s=JSON.parse(localStorage.getItem('canalabores-nube-sesion')||'null');
   if(j&&Array.isArray(j.l)&&(!s||!s.uid||j.uid===s.uid))j.l.forEach(function(x){ if(!x)return; var kk=cenKey(x.hda,x.lote); if(x.tecnico)CEN[kk]=String(x.tecnico).trim(); if(x.sector)SEC[kk]=String(x.sector).trim(); }); }catch(e){} }
 function tecCen(v){ return CEN[cenKey(v.hda,v.suerte)]||''; }
+/* Técnico retirado (él, 31-dic-2026): está en la programación vieja y ya no en la lista del Inventario. No se ofrece ni se le asignan suertes. Sin lista, no se descarta a nadie */
+function tecRetirado(t){ return TVIEJO.indexOf(t)>=0&&TACT.indexOf(t)<0; }
+function calcRetirados(){ TACT=Object.keys(CEN).map(function(k){return CEN[k];}); TVIEJO=TACT.length?Object.keys(ST.tecnicos).map(function(k){return ST.tecnicos[k];}):[]; }
+function tecPropio(k){ var a=ST.tecApp[k], b=ST.tecnicos[k]; return a&&!tecRetirado(a)?a:b&&!tecRetirado(b)?b:''; }
 /* Sector de la lista del Inventario (2026-12-20, él: «no se vea la hacienda sino el sector», en la app y en el informe). Sin sector → hacienda. */
 function secCen(v){ return SEC[cenKey(v.hda,v.suerte)]||''; }
 function baseRows(){var c=ST.base.cols;return ST.base.rows.map(function(r){var o={};c.forEach(function(h,i){o[h]=r[i];});return o;});}
 /* Lee una fila del Inicial con encabezados originales → objeto con claves internas */
 function fromBase(o){var v={}; BASE.forEach(function(b){v[b[0]]=o[b[1]];}); v.hda=String(v.hda==null?'':v.hda).trim(); v.cod=codOf(v.cod); return v;}
 function tecnicosPorHacienda(list){ /* técnico más frecuente de cada hacienda: solo como SUGERENCIA en el menú */
-  var c={}; list.forEach(function(v){var k=keyOf(v.cod,v.suerte), t=ST.tecApp[k]||ST.tecnicos[k]; if(!t)return; c[v.cod]=c[v.cod]||{}; c[v.cod][t]=(c[v.cod][t]||0)+1;});
+  var c={}; list.forEach(function(v){var k=keyOf(v.cod,v.suerte), t=tecCen(v)||tecPropio(k); if(!t)return; c[v.cod]=c[v.cod]||{}; c[v.cod][t]=(c[v.cod][t]||0)+1;});
   var m={}; Object.keys(c).forEach(function(h){m[h]=Object.keys(c[h]).sort(function(a,b){return c[h][b]-c[h][a];})[0];}); return m;
 }
 function build(){
   var hoy=todaySerial(), f0=ST.base.fecha;
-  cargarCen(); var bs=baseRows().map(fromBase); TECH_HDA=tecnicosPorHacienda(bs);
+  cargarCen(); calcRetirados(); var bs=baseRows().map(fromBase); TECH_HDA=tecnicosPorHacienda(bs);
   ROWS=bs.map(function(b,idx){
     var k=keyOf(b.cod,b.suerte), ed=ST.edits[k]||{}, v=JSON.parse(JSON.stringify(b)), mark={};
     Object.keys(ed).forEach(function(f){ if(same(ed[f].base,b[f])){ v[f]=ed[f].v; mark[f]='ed'; } else mark[f]='old'; });
     if(mark.estado==='ed'||mark.edad==='ed') v.esuerte=estadoSuerte(v.estado,v.edad);
     if(mark.dias==='ed') v.obs=obsDe(v.dias);
-    var tc=tecCen(b), t=tc||ST.tecApp[k]||ST.tecnicos[k], tsrc=tc?'lista':ST.tecApp[k]?'app':(ST.tecnicos[k]?'excel':'');
+    var tc=tecCen(b), t=tc||tecPropio(k), tsrc=tc?'lista':!t?'':t===ST.tecApp[k]?'app':'excel';
     v.sector=secCen(b)||v.hda;
     v.tecSug=TECH_HDA[b.cod]||''; /* sin técnico: se escoge en el menú, no se asume */
-    v.tecnico=t||''; if(!tc&&ST.tecApp[k])mark.tecnico='ed';
+    v.tecnico=t||''; if(tsrc==='app')mark.tecnico='ed';
     var rg=REGISTRO_RIEGOS?ST.riegos[k]||null:null;
     v.prio=prioridadDe(v,!!rg);
     v.prioSinRiego=prioridadDe(v,false);
@@ -115,7 +119,7 @@ function build(){
 }
 /* Orden del Excel: por prioridad (1 primero), conservando el orden del Inicial dentro de cada prioridad */
 function finalOrder(){return ROWS.slice().sort(function(a,b){return (a.v.prio-b.v.prio)||(a.i-b.i);});}
-function tecnicos(){var m={}; ROWS.forEach(function(r){if(r.v.tecnico)m[r.v.tecnico]=1;}); Object.keys(ST.tecnicos).forEach(function(k){m[ST.tecnicos[k]]=1;}); return Object.keys(m).sort();}
+function tecnicos(){var m={}; ROWS.forEach(function(r){if(r.v.tecnico)m[r.v.tecnico]=1;}); TACT.concat(Object.keys(ST.tecnicos).map(function(k){return ST.tecnicos[k];})).forEach(function(t){if(t&&!tecRetirado(t))m[t]=1;}); return Object.keys(m).sort();}
 
 /* ================= Lector de .xlsx ================= */
 function u16(b,o){return b[o]|(b[o+1]<<8);} function u32(b,o){return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;}
@@ -210,7 +214,7 @@ function planImport(nuevo){
   var nmap={}; nuevo.rows.forEach(function(r){var o={};nuevo.cols.forEach(function(h,i){o[h]=r[i];});var v=fromBase(o);nmap[keyOf(v.cod,v.suerte)]=v;});
   var viejo={}; baseRows().forEach(function(o){var v=fromBase(o);viejo[keyOf(v.cod,v.suerte)]=v;});
   var p={nuevas:[],retiradas:[],absorbidos:[],siguen:[],vencidas:[],vigentes:0,sinTec:[],total:Object.keys(viejo).length};
-  Object.keys(nmap).forEach(function(k){ if(!viejo[k])p.nuevas.push(k); if(!ST.tecApp[k]&&!ST.tecnicos[k]&&!tecCen(nmap[k]))p.sinTec.push(k); });
+  Object.keys(nmap).forEach(function(k){ if(!viejo[k])p.nuevas.push(k); if(!tecCen(nmap[k])&&!tecPropio(k))p.sinTec.push(k); });
   p.sinTecInfo=p.sinTec.map(function(k){var v=nmap[k];return {k:k,hda:v.hda,cod:v.cod,suerte:v.suerte,area:v.area,sug:TECH_HDA[v.cod]||''};});
   Object.keys(viejo).forEach(function(k){ if(!nmap[k])p.retiradas.push(k); });
   Object.keys(ST.riegos).forEach(function(k){ var rg=ST.riegos[k];
