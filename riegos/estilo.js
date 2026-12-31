@@ -151,6 +151,7 @@ var css=`
 .bh-av{display:flex;align-items:center;gap:14px;background:#fff;border:1.5px solid #17324D;border-radius:14px;padding:11px 12px 11px 18px;margin:0 0 14px;font-size:17px}.rie .bh-av p{margin:0;flex:1}
 @media (max-width:1000px){.bh-2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.rie .bh-mh{padding:12px 16px}.rie .bh-pie{bottom:-20px;margin:0 -16px -20px;padding:12px 16px 20px}.bh-av{flex-wrap:wrap;padding:14px}.rie .bh-av p{flex:1 1 100%}.bh-av .rie-btn{flex:1}.bh-tb :is(th,td){padding-left:8px;padding-right:8px}}
+.rie .rie-cons{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#E3EAF3;color:#17324D;font-size:16px;font-weight:700}.rie .rie-nt{margin:0;font-size:17px;white-space:pre-wrap}.rie .rie-all.ver{font-size:17px;gap:10px 12px;margin:0}.rie .rie-all.ver small{display:block;font-weight:400;font-size:14px;color:var(--ink-2)}
 @media (prefers-reduced-motion:reduce){.rie *{transition:none!important}}
 `;
 var e=document.createElement('style'); e.id='estilo-riegos'; e.textContent=css; document.head.appendChild(e);

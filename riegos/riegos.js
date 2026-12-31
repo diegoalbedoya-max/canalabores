@@ -1088,6 +1088,7 @@ function drawerHTML(){
     '<small>'+esc(r.v.sector)+(r.v.sector!==r.v.hda?' · '+esc(r.v.hda):'')+' ('+esc(r.v.cod)+') · Zona '+esc(r.v.zona)+' · '+esc(r.v.variedad)+' · '+nf(num(r.v.area),2)+' ha</small></h2>'+dib('pm')+btn('cerrarSel','x','Cerrar','lt cer')+'</div><div class="rie-db" data-de="'+esc(r.k)+'"><div class="c1">';
   h+='<div class="rie-st"><div><span>Días para riego</span><b class="'+(num(r.v.dias)<7?'neg':'')+'">'+esc(r.v.dias)+'</b><span>al '+(ST.base.fecha?fcorta(ST.base.fecha).replace('-',' '):'día del balance')+'</span></div><div><span>Fecha estimada</span><b>'+(r.v.fechaEst!==''?fcorta(r.v.fechaEst).replace('-',' '):'—')+'</b><span>'+(r.v.faltan===''||r.v.faltan==null?'':r.v.faltan<0?'vencido '+(-r.v.faltan)+' d':r.v.faltan===0?'hoy':'faltan '+r.v.faltan+' d')+'</span></div><div><span>Riegos</span><b>'+esc(r.v.nriegos)+'</b><span>recibidos</span></div></div>'+
     '<p class="rie-es"><b>'+esc(r.v.esuerte)+'</b> · '+esc(r.v.obs)+(r.rg?' · <b style="color:var(--water)">riego registrado: prioridad '+r.v.prioSinRiego+' → 8</b>':'')+'</p>';
+  if(!(prg||pt||pc||pn))h+='<p class="rie-cons">Solo consulta: los cambios los hace el Jefe de zona Norte.</p>';
   /* Riego */
   if(REGISTRO_RIEGOS)h+='<section class="rie-box"><h3>💧 Registrar riego</h3>'+
     '<div class="rie-f"><label for="rFe">Fecha en que se regó</label><input id="rFe" type="date" value="'+(rg?isoOf(rg.fecha):isoOf(todaySerial()))+'"'+(prg?'':' disabled')+'></div>'+
@@ -1096,17 +1097,21 @@ function drawerHTML(){
     '<div style="font-size:12.5px;color:var(--ink-3)">La suerte pasa a prioridad 8 (sin prioridad) y sale del área a reportar. Se conserva hasta que cargue un Inicial con fecha igual o posterior al riego.</div></section>';
   /* Técnico */
   var tl=tecnicos();
-  if(r.tsrc==='lista')h+='<section class="rie-box"><h3><small>Técnico responsable</small>'+esc(r.v.tecnico)+'</h3>'+
+  if(r.tsrc==='lista'&&pt)h+='<section class="rie-box"><h3><small>Técnico responsable</small>'+esc(r.v.tecnico)+'</h3>'+
     '<div style="font-size:12.5px;color:var(--ink-3)">Sale de la lista de técnicos del Inventario (Técnicos por lote). Para cambiarlo, hágalo allá: el cambio se ve en todas las apps.</div></section>';
+  else if(!pt)h+='<section class="rie-box"><h3><small>Técnico responsable</small>'+esc(r.v.tecnico||'Sin técnico')+'</h3></section>';
   else h+='<section class="rie-box"><h3>Técnico responsable</h3><div class="rie-f"><label for="tSel">Técnico</label><select id="tSel"'+(pt?'':' disabled')+'>'+(r.v.tecnico?'':'<option value="" selected>— Escoger técnico —</option>')+tl.map(function(t){return '<option'+(t===r.v.tecnico?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'<option value="__otro">Otro (escribir nombre)…</option></select></div>'+
     '<div class="rie-f" id="tOtroW" hidden><label for="tOtro">Nombre del técnico</label><input id="tOtro" autocomplete="off"></div>'+
     '<div style="font-size:12.5px;color:var(--ink-3)">'+({app:'Asignado en la app.',excel:'Viene de la programación anterior.',asumido:'Asumido por hacienda.','':'⚠ No está en la base: escoja el técnico en la lista'+(r.v.tecSug?' (sugerido: '+esc(r.v.tecSug)+')':'')+'.'}[r.tsrc])+'</div>'+
     (pt?'<div class="rie-row"><button class="rie-btn lt pri" data-ia="guardarTec" style="flex:1">Guardar técnico</button>'+(ST.tecApp[r.k]?'<button class="rie-btn lt" data-ia="revertTec" title="Volver al técnico anterior">↺</button>':'')+'</div>':'')+'</section>';
   /* Nota */
-  h+='<section class="rie-box"><h3>Nota</h3><div class="rie-f"><textarea id="nTx" aria-label="Nota de la suerte" placeholder="Ej. compuerta dañada, pendiente revisar"'+(pn?'':' disabled')+'>'+esc(r.v.nota)+'</textarea></div>'+(pn?'<div class="rie-row"><button class="rie-btn lt pri" data-ia="guardarNota" style="flex:1">Guardar nota</button></div>':'')+'</section>';
+  if(!pn){ if(r.v.nota)h+='<section class="rie-box"><h3>Nota</h3><p class="rie-nt">'+esc(r.v.nota)+'</p></section>'; }
+  else h+='<section class="rie-box"><h3>Nota</h3><div class="rie-f"><textarea id="nTx" aria-label="Nota de la suerte" placeholder="Ej. compuerta dañada, pendiente revisar"'+(pn?'':' disabled')+'>'+esc(r.v.nota)+'</textarea></div>'+(pn?'<div class="rie-row"><button class="rie-btn lt pri" data-ia="guardarNota" style="flex:1">Guardar nota</button></div>':'')+'</section>';
   h+='</div><div class="c2">';
   /* Correcciones */
-  h+='<section class="rie-box"><h3>Corregir datos del Inicial</h3><div class="rie-eds">'+EDITABLES.map(function(e){
+  if(!pc)h+='<section class="rie-box"><h3>Datos de la suerte</h3><dl class="rie-all ver">'+EDITABLES.map(function(e){ var f=e[0], cur=r.v[f], o=r.b[f], v=cur===''||cur==null?'—':(f==='area'?nf(num(cur),2):e[2]==='num'?String(cur).replace('.',','):cur);
+      return '<dt>'+e[1]+'</dt><dd>'+esc(v)+(r.mark[f]==='ed'?' <small>corregido; antes '+esc(o==null||o===''?'—':e[2]==='num'?String(o).replace('.',','):o)+'</small>':'')+'</dd>'; }).join('')+'</dl></section>'; /* quien solo consulta ve texto, no casillas (él, 2026-12-31) */
+  else h+='<section class="rie-box"><h3>Corregir datos del Inicial</h3><div class="rie-eds">'+EDITABLES.map(function(e){
       var f=e[0], o=r.b[f], m=r.mark[f], cur=r.v[f];
       return '<div class="rie-ed"><div class="rie-f"><label for="e_'+f+'">'+e[1]+'</label><input id="e_'+f+'" data-f="'+f+'" '+(e[2]==='num'?'inputmode="decimal"':'')+' value="'+esc(cur==null?'':cur)+'"'+(pc?'':' disabled')+'>'+
         '<span class="osa">Inicial: '+esc(o==null?'—':o)+(m==='ed'?' · <b>corregido</b>':'')+(m==='old'?' · el Inicial ya cambió, se usa el del Inicial':'')+'</span></div>'+
