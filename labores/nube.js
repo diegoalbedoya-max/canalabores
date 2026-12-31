@@ -98,6 +98,14 @@ function fuentes(){ return api('GET','/rest/v1/osa_cargas?actual=eq.true&select=
     todas('/rest/v1/correcciones?select=k,campo,datos&order=k,campo'),todas('/rest/v1/aps_suertes?select=datos&borrada=eq.false&order=id')]).then(function(x){
       return {cols:c.cols,filas:x[0],cosechas:x[1],historial:x[2],edits:x[3],aps:x[4].map(function(r){return r.datos;})}; }); }); }
 
+/* Moldes de los tres Excel (supabase/02-moldes.sql): depósito privado, solo para quien edita */
+var DEP='labores-moldes';
+function depo(metodo,ruta,cuerpo,cab,sale){ return vigente().then(function(){ return fetch(URL_+'/storage/v1/'+ruta,{method:metodo,headers:Object.assign({apikey:LLAVE,Authorization:'Bearer '+S.access_token},cab||{}),body:cuerpo,cache:'no-store'}); })
+  .then(function(r){ if(r.ok)return sale==='blob'?r.blob():r.json(); return r.text().then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){} throw error(r.status,j,t); }); }); }
+function moldes(){ return depo('POST','object/list/'+DEP,JSON.stringify({prefix:'',limit:20}),{'Content-Type':'application/json'}).then(function(l){ var o={}; (l||[]).forEach(function(x){ o[x.name]=x.updated_at||x.created_at||'1'; }); return o; }); }
+function moldeBajar(n){ return depo('GET','object/authenticated/'+DEP+'/'+n,undefined,null,'blob'); }
+function moldeSubir(n,f){ return depo('POST','object/'+DEP+'/'+n,f,{'Content-Type':f.type||'application/octet-stream','x-upsert':'true'}); }
+
 var APc=null, ocupado=false, otraVez=false, temporizador=null, estadoRed='';
 function avisar(e){ estadoRed=e; try{ if(APc&&APc.estado)APc.estado(e,cola().length); }catch(x){} }
 function guardarE(){ escribir(KE,E); }
@@ -142,7 +150,7 @@ window.NUBE={
   pendientes:function(){ return cola().length; },
   estadoRed:function(){ return estadoRed; },
   estado:function(){ return E; },
-  guardar:guardar, formulas:formulas,formulasGuardadas:formulasGuardadas,formulasTodas:formulasTodas,fuentes:fuentes,
+  guardar:guardar, formulas:formulas,formulasGuardadas:formulasGuardadas,formulasTodas:formulasTodas,fuentes:fuentes, moldes:moldes,moldeBajar:moldeBajar,moldeSubir:moldeSubir,
   olvidar:function(){ escribir(KE,null); escribir(KC,[]); E=null; }
 };
 })();

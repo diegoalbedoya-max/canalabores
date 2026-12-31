@@ -144,5 +144,5 @@ function anual(d){ function n(v){return {v:r2(v),s:3};} function b(v){return {v:
   var o=[{nombre:'Resumen',filas:R,anchos:[28,14,13,13,11,11,11,11,13,11,9,9,9,11],activa:true},{nombre:'Suelo y oportunidad',filas:Q,anchos:[28,20,24,14,12,11,12]},hojaTabla('Detalle','Detalle'+d.a,CD,[],f,{anchos:[26,8,12,22,12,12,13,13,24,18,12,12,14,8,12,10]})];
   if(d.corr.length)o.push({nombre:'Correcciones',filas:[cab(['Fecha','Quién','Lote','Labor','Qué cambió','Total antes ha','Total después ha'])].concat(d.corr.map(function(c){return [c.cuando,c.por,c.l,c.n,c.que,n(c.t0),n(c.t1)];})),anchos:[14,20,8,26,60,14,16],fijar:1});
   return o; }
-window.XPROG={anual:anual,hojas:hojas,libro:libro,armar:function(d){return libro(hojas(d));},semana:semana};
+window.XPROG={anual:anual,hojas:hojas,libro:libro,armar:function(d){return libro(hojas(d));},semana:semana,_:{colL:colL,filaRot:filaRot,filaRotR:filaRotR,filaFer:filaFer,C_ROT:C_ROT,C_ROTR:C_ROTR,C_MAL:C_MAL,C_FER:C_FER,C_FERR:C_FERR,C_INV:C_INV,lotesT:lotesT,num:num}};
 })();

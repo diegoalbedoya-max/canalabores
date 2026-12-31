@@ -21,10 +21,10 @@ function flujo(d,S){ return new Response(new Blob([d]).stream().pipeThrough(new 
 function leer(z){ if(!z)return Promise.resolve(''); if(z.m===0)return Promise.resolve(txt(z.d)); if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('este navegador es muy antiguo. Actualice Chrome o Safari')); return flujo(z.d,DecompressionStream).then(txt); }
 var TC=null; function crc(b){ var i,k,c; if(!TC){ TC=[]; for(i=0;i<256;i++){ c=i; for(k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1; TC[i]=c>>>0; } } c=0xFFFFFFFF; for(i=0;i<b.length;i++)c=TC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
 function poner(z,s){ var b=bin(s); z.crc=crc(b); z.us=b.length; if(typeof CompressionStream==='undefined'){ z.m=0; z.d=b; z.cs=b.length; return Promise.resolve(); } return flujo(b,CompressionStream).then(function(d){ z.m=8; z.d=d; z.cs=d.length; }); }
-function cerrarZip(Z){ var P=[], C=[], off=0, cl=0; function cab(sig,z,nb,cen){ var h=new Uint8Array(cen?46:30), v=new DataView(h.buffer), o=cen?2:0; v.setUint32(0,sig,true); if(cen)v.setUint16(4,20,true); v.setUint16(4+o,20,true); v.setUint16(6+o,0x800,true); v.setUint16(8+o,z.m,true); v.setUint32(10+o,z.t,true); v.setUint32(14+o,z.crc,true); v.setUint32(18+o,z.cs,true); v.setUint32(22+o,z.us,true); v.setUint16(26+o,nb.length,true); if(cen)v.setUint32(42,off,true); return h; }
+function cerrarZip(Z,tipo){ var P=[], C=[], off=0, cl=0; function cab(sig,z,nb,cen){ var h=new Uint8Array(cen?46:30), v=new DataView(h.buffer), o=cen?2:0; v.setUint32(0,sig,true); if(cen)v.setUint16(4,20,true); v.setUint16(4+o,20,true); v.setUint16(6+o,0x800,true); v.setUint16(8+o,z.m,true); v.setUint32(10+o,z.t,true); v.setUint32(14+o,z.crc,true); v.setUint32(18+o,z.cs,true); v.setUint32(22+o,z.us,true); v.setUint16(26+o,nb.length,true); if(cen)v.setUint32(42,off,true); return h; }
   Z.forEach(function(z){ var nb=bin(z.n), c=cab(0x02014b50,z,nb,true); C.push(c,nb); cl+=c.length+nb.length; P.push(cab(0x04034b50,z,nb,false),nb,z.d); off+=30+nb.length+z.cs; });
   var e=new Uint8Array(22), v=new DataView(e.buffer); v.setUint32(0,0x06054b50,true); v.setUint16(8,Z.length,true); v.setUint16(10,Z.length,true); v.setUint32(12,cl,true); v.setUint32(16,off,true);
-  return new Blob(P.concat(C,[e]),{type:'application/vnd.ms-excel.sheet.macroEnabled.12'}); }
+  return new Blob(P.concat(C,[e]),{type:tipo||'application/vnd.ms-excel.sheet.macroEnabled.12'}); }
 
 /* ---- Fórmulas de cada libro: mismo resultado que las suyas, para que el valor guardado ya venga bien ---- */
 function yy(d){ return new Date((d-25569)*864e5).getUTCFullYear(); } function mm(d){ return MES[new Date((d-25569)*864e5).getUTCMonth()]; }
@@ -78,14 +78,29 @@ function objetivo(q,L,o){ var C=L.C, w={}, avi=[], rot=L===LIB.rot; function dif
   if(q.com&&!s0(o[C.com]))w[C.com]=q.com;
   return {w:w,avi:avi}; }
 
+function textos(t){ var SS=[]; (t||'').replace(/<si>([\s\S]*?)<\/si>|<si\/>/g,function(_,x){ var s=''; (x||'').replace(/<rPh[\s\S]*?<\/rPh>/g,'').replace(/<t(?: [^>]*)?>([\s\S]*?)<\/t>/g,function(_,y){s+=y;}); SS.push(des(s)); }); return SS; }
+function hojasDe(wb,rel){ var h={}; wb.replace(/<sheet [^>]*>/g,function(t){ var id=/r:id="([^"]+)"/.exec(t)[1], r=new RegExp('<Relationship (?=[^>]*Id="'+id+'")[^>]*>').exec(rel)[0]; h[nor(des(/name="([^"]*)"/.exec(t)[1]))]='xl/'+/Target="([^"]+)"/.exec(r)[1].replace(/^\/?(xl\/)?/,''); }); return h; }
+function recalcular(wb){ return wb.replace(/<calcPr[^>]*\/>/,function(t){return t.replace(/ fullCalcOnLoad="\d"/,'').replace('/>',' fullCalcOnLoad="1"/>');}); }
+function sinCadena(t){ return t.replace(/<Relationship [^>]*calcChain[^>]*\/>/,'').replace(/<Override [^>]*calcChain[^>]*\/>/,''); }
+/* Tablas dinámicas (31-dic-2026): se actualizan al abrir; el filtro de fechas del tablero (línea de tiempo puesta en un mes) se quita para que salga todo el año con lo pendiente; los de años viejos no se tocan; lo nuevo no queda escondido por un filtro viejo.
+   abre: campos cuya selección se quita para que salga todo */
+function pivotes(Z,ano,abre){ function serial(a,m,d){ return Math.round(Date.UTC(a,m,d)/864e5)+25569; } function campos(x){ return x.match(/<pivotField(?=[ \/>])[^>]*?(?:\/>|>[\s\S]*?<\/pivotField>)/g)||[]; }
+  var m={}; Z.forEach(function(z){m[z.n]=z;}); var D=Z.filter(function(z){return /^xl\/pivotCache\/pivotCacheDefinition\d+\.xml$/.test(z.n);}), T=Z.filter(function(z){return /^xl\/pivotTables\/pivotTable\d+\.xml$/.test(z.n);}), SL=Z.filter(function(z){return /^xl\/slicerCaches\//.test(z.n);});
+  return Promise.all([Promise.all(D.map(leer)),Promise.all(T.map(leer)),Promise.all(T.map(function(z){return leer(m['xl/pivotTables/_rels/'+z.n.split('/').pop()+'.rels']);})),Promise.all(SL.map(leer))]).then(function(X){ var pon=[], C={};
+    D.forEach(function(z,k){ C[z.n.split('/').pop()]=(X[0][k].match(/<cacheField [^>]*name="[^"]*"/g)||[]).map(function(q){return des(/ name="([^"]*)"/.exec(q)[1]).replace(/\s+/g,' ').trim();}); pon.push(poner(z,X[0][k].replace(/<pivotCacheDefinition [^>]*>/,function(t){return t.replace(/ refreshOnLoad="\d"/,'').replace('>',' refreshOnLoad="1">');}))); });
+    T.forEach(function(z,k){ var x=X[1][k], N=C[(/pivotCacheDefinition\d+\.xml/.exec(X[2][k])||[''])[0]]||[], i=-1, y=x.replace(/<pivotField(?=[ \/>])[^>]*?(?:\/>|>[\s\S]*?<\/pivotField>)/g,function(f){ i++; if(!/<item [^>]*\bh="1"/.test(f)||/^FECHA/.test(N[i]||''))return f; /* en fechas sueltas, lo nuevo desbordaría la tabla */ if(abre&&abre[N[i]])f=f.replace(/(<item [^>]*?) h="1"/g,'$1').replace(/<item h="1" /g,'<item '); return f.replace(/^<pivotField[^>]*>/,function(t){return /includeNewItemsInFilter/.test(t)?t.replace(/includeNewItemsInFilter="\d"/,'includeNewItemsInFilter="1"'):t.replace(/>$/,' includeNewItemsInFilter="1">');}); });
+      if(ano)y=y.replace(/<filters count="1"><filter [^>]*type="dateBetween"[\s\S]*?<\/filters>/,function(t){ var v=/val="(\d+)"/.exec(t); return v&&+v[1]>=serial(ano-1,0,1)?'':t; });
+      if(y!==x)pon.push(poner(z,y)); });
+    if(abre)SL.forEach(function(z,k){ var x=X[3][k], c=/sourceName="([^"]*)"/.exec(x); if(c&&abre[des(c[1])])pon.push(poner(z,x.replace(/<i x="(\d+)"(?! s=)/g,'<i x="$1" s="1"'))); });
+    return Promise.all(pon.concat(ano?Z.filter(function(z){return /^xl\/timelineCaches\//.test(z.n);}).map(function(z){ return leer(z).then(function(x){ var v=/<selection startDate="(\d+)/.exec(x); return v&&+v[1]>=ano-1?poner(z,x.replace(/<selection [^>]*\/>/,'').replace(/filterType="\w+"/,'filterType="unknown"')):null; }); }):[])); }); }
+
 function llenar(file,tipo,ciclos,hoy){ var L=LIB[tipo], C=L.C, Z, m={}, R={nom:L.nom,igual:0,cambia:[],nueva:[],solo:[],avisos:[]};
   return file.arrayBuffer().then(function(buf){ Z=abrirZip(buf); Z.forEach(function(z){m[z.n]=z;}); if(!m['xl/workbook.xml']||!m['xl/vbaProject.bin'])throw new Error('no es el libro .xlsm con sus macros');
     return Promise.all(['xl/workbook.xml','xl/_rels/workbook.xml.rels','xl/sharedStrings.xml','[Content_Types].xml'].map(function(n){return leer(m[n]);})); })
-  .then(function(T){ var wb=T[0], rel=T[1], SS=[], ct=T[3], hojas={}; T[2].replace(/<si>([\s\S]*?)<\/si>|<si\/>/g,function(_,x){ var s=''; (x||'').replace(/<rPh[\s\S]*?<\/rPh>/g,'').replace(/<t(?: [^>]*)?>([\s\S]*?)<\/t>/g,function(_,y){s+=y;}); SS.push(des(s)); });
-    wb.replace(/<sheet [^>]*>/g,function(t){ var id=/r:id="([^"]+)"/.exec(t)[1], r=new RegExp('<Relationship [^>]*Id="'+id+'"[^>]*>').exec(rel)[0]; hojas[nor(des(/name="([^"]*)"/.exec(t)[1]))]='xl/'+/Target="([^"]+)"/.exec(r)[1].replace(/^\/?(xl\/)?/,''); });
+  .then(function(T){ var wb=T[0], rel=T[1], SS=textos(T[2]), ct=T[3], hojas=hojasDe(wb,rel);
     var ph=hojas[L.hoja]; if(!ph)throw new Error('no tiene la hoja B.D. del '+L.nom);
-    var tabs=Z.filter(function(z){return /^xl\/tables\/[^\/]+\.xml$/.test(z.n);}), pcs=Z.filter(function(z){return /^xl\/pivotCache\/pivotCacheDefinition\d+\.xml$/.test(z.n);}), vis=Z.filter(function(z){return /^xl\/namedSheetViews\//.test(z.n);});
-    return Promise.all([leer(m[ph]),leer(m[hojas.INVENTARIO]),Promise.all(tabs.map(leer)),Promise.all(pcs.map(leer)),Promise.all(vis.map(leer))]).then(function(X){
+    var tabs=Z.filter(function(z){return /^xl\/tables\/[^\/]+\.xml$/.test(z.n);}), vis=Z.filter(function(z){return /^xl\/namedSheetViews\//.test(z.n);});
+    return Promise.all([leer(m[ph]),leer(m[hojas.INVENTARIO]),Promise.all(tabs.map(leer)),Promise.all(vis.map(leer))]).then(function(X){
       var x=X[0], it=-1, i, tab, ref, h0, ult, uc; X[2].forEach(function(t,k){ if(t.indexOf('displayName="'+L.tabla+'"')>0)it=k; }); if(it<0)throw new Error('no encontré la tabla '+L.tabla);
       tab=X[2][it]; ref=/<table [^>]*? ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/.exec(tab); h0=+ref[2]; uc=ref[3]; ult=+ref[4];
       var a=x.indexOf('<sheetData>')+11, z=x.indexOf('</sheetData>'), F=x.slice(a,z).match(/<row [^>]*\/>|<row [\s\S]*?<\/row>/g)||[], num=F.map(function(f){return +/ r="(\d+)"/.exec(f)[1];}), iu=num.indexOf(ult);
@@ -112,18 +127,17 @@ function llenar(file,tipo,ciclos,hoy){ var L=LIB[tipo], C=L.C, Z, m={}, R={nom:L
       var cola=x.slice(z), rx=new RegExp('(:[A-Z]+)'+ult+'(?!\\d)','g'); if(nu>ult)cola=cola.replace(/sqref="[^"]*"|<xm:sqref>[^<]*/g,function(t){return t.replace(rx,'$1'+nu);});
       var cz=x.slice(0,a).replace(/(<dimension ref="[A-Z]+\d+:[A-Z]+)\d+"/,'$1'+nu+'"'), rf=new RegExp('ref="'+ref[1]+h0+':'+uc+ult+'"','g'), rn='ref="'+ref[1]+h0+':'+uc+nu+'"';
       tab=tab.replace(rf,rn).replace(/<filterColumn[\s\S]*?<\/filterColumn>/g,'').replace(/(<autoFilter [^>]*)><\/autoFilter>/,'$1/>');
-      wb=wb.replace(/<calcPr[^>]*\/>/,function(t){return t.replace(/ fullCalcOnLoad="\d"/,'').replace('/>',' fullCalcOnLoad="1"/>');});
       R.filas=nu-h0; R.suma=S;
       Z=Z.filter(function(q){return q.n!=='xl/calcChain.xml';}); /* Excel la vuelve a armar solo */
-      return Promise.all([poner(m[ph],cz+F.join('')+cola),poner(tabs[it],tab),poner(m['xl/workbook.xml'],wb),poner(m['xl/_rels/workbook.xml.rels'],rel.replace(/<Relationship [^>]*calcChain[^>]*\/>/,'')),poner(m['[Content_Types].xml'],ct.replace(/<Override [^>]*calcChain[^>]*\/>/,''))]
-        .concat(pcs.map(function(q,k){return poner(q,X[3][k].replace(/<pivotCacheDefinition [^>]*>/,function(t){return t.replace(/ refreshOnLoad="\d"/,'').replace('>',' refreshOnLoad="1">');}));}),vis.map(function(q,k){return poner(q,X[4][k].replace(rf,rn));}))); }); })
+      return Promise.all([poner(m[ph],cz+F.join('')+cola),poner(tabs[it],tab),poner(m['xl/workbook.xml'],recalcular(wb)),poner(m['xl/_rels/workbook.xml.rels'],sinCadena(rel)),poner(m['[Content_Types].xml'],sinCadena(ct)),pivotes(Z,yy(hoy))]
+        .concat(vis.map(function(q,k){return poner(q,X[3][k].replace(rf,rn));}))); }); })
   .then(function(){ R.blob=cerrarZip(Z); return R; }); }
-/* ¿Qué Control es? 'rot', 'fert' o null */
-function cual(file){ return file.arrayBuffer().then(function(b){ var z=abrirZip(b).filter(function(q){return q.n==='xl/workbook.xml';})[0]; return leer(z); }).then(function(w){ var r=null; w.replace(/<sheet [^>]*name="([^"]*)"/g,function(_,n){ ['rot','fert'].forEach(function(k){ if(nor(des(n))===LIB[k].hoja)r=k; }); }); return r; }); }
+/* ¿Qué libro es? 'rot', 'fert', 'prog' o null */
+function cual(file){ return file.arrayBuffer().then(function(b){ var z=abrirZip(b).filter(function(q){return q.n==='xl/workbook.xml';})[0]; return leer(z); }).then(function(w){ var r=null; w.replace(/<sheet [^>]*name="([^"]*)"/g,function(_,n){ ['rot','fert'].forEach(function(k){ if(nor(des(n))===LIB[k].hoja)r=k; }); if(nor(des(n))==='CONTROLMALEZAS')r='prog'; }); return r; }); }
 
 /* ---- El molde se recuerda solo en este equipo (IndexedDB) ---- */
 function bd(){ return new Promise(function(si,no){ var q=indexedDB.open('labores-moldes',1); q.onupgradeneeded=function(){q.result.createObjectStore('m');}; q.onsuccess=function(){si(q.result);}; q.onerror=function(){no(q.error);}; }); }
-function guardar(k,f){ return bd().then(function(d){ return new Promise(function(si,no){ var t=d.transaction('m','readwrite'); t.objectStore('m').put({n:f.name,mod:f.lastModified,b:f},k); t.oncomplete=si; t.onerror=function(){no(t.error);}; }); }); }
-function molde(k){ return bd().then(function(d){ return new Promise(function(si){ var q=d.transaction('m').objectStore('m').get(k); q.onsuccess=function(){ var r=q.result; si(r?new File([r.b],r.n,{lastModified:r.mod}):null); }; q.onerror=function(){si(null);}; }); }).catch(function(){return null;}); }
-window.XCTRL={llenar:llenar,cual:cual,guardar:guardar,molde:molde,LIB:LIB,_:{abrirZip:abrirZip,leer:leer,filaObj:filaObj}};
+function guardar(k,f,v){ return bd().then(function(d){ return new Promise(function(si,no){ var t=d.transaction('m','readwrite'); t.objectStore('m').put({n:f.name,mod:f.lastModified,b:f,v:v||''},k); t.oncomplete=si; t.onerror=function(){no(t.error);}; }); }); }
+function molde(k,v){ return bd().then(function(d){ return new Promise(function(si){ var q=d.transaction('m').objectStore('m').get(k); q.onsuccess=function(){ var r=q.result; si(r&&(!v||r.v===v)?new File([r.b],r.n,{lastModified:r.mod}):null); }; q.onerror=function(){si(null);}; }); }).catch(function(){return null;}); }
+window.XCTRL={llenar:llenar,cual:cual,guardar:guardar,molde:molde,LIB:LIB,_:{abrirZip:abrirZip,cerrarZip:cerrarZip,leer:leer,poner:poner,filaObj:filaObj,cs:cs,celda:celda,valor:valor,mover:mover,nor:nor,lote:lote,textos:textos,hojas:hojasDe,recalcular:recalcular,sinCadena:sinCadena,pivotes:pivotes}};
 })();
