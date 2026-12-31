@@ -462,3 +462,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .ru-cel.ru-pag .ru-v:has(.ru-ol){padding:12px 12px 14px}
 /* La app instalada en el iPhone dejaba una franja vacía debajo de la barra */
 @media (display-mode:standalone) and (max-width:899px){.phone{height:100lvh}}
+/* Terminadas: labor a medias (31-dic-2026) */
+.te-pa{display:inline-block;margin-top:4px;padding:3px 9px;border-radius:8px;background:#E3EAF2;color:#17324D;font-weight:700;font-size:15px;line-height:1.25}
