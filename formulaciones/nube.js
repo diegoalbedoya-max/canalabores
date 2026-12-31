@@ -76,7 +76,10 @@ function bajar(){
     opcional(api('GET','/rest/v1/formulaciones_config?select=datos,por,actualizado&id=eq.1')),
     api('GET','/rest/v1/riegos_general?select=clave,tec:datos->tecnicos,app:datos->tecApp,cols:datos->base->cols,filas:datos->base->rows').catch(function(){ return null; }),
     rpc('tecnicos_lotes_mapa').catch(function(){ return null; }),
-    rpc('tecnicos_lotes_listar').catch(function(){ return null; })
+    rpc('tecnicos_lotes_listar').catch(function(){ return null; }),
+    opcional(todas('/rest/v1/formulaciones_guias?borrado=eq.false&select=id,k,datos,pdf,por,actualizado')),
+    api('GET','/rest/v1/cosechas?select=k,datos').catch(function(){ return null; }),
+    todas('/rest/v1/ppto27?select=k,valor').catch(function(){ return null; })
   ]).then(function(x){
     /* Cambios de técnico por lote (31-dic-2026): solo los baja el Jefe de zona Norte. Se suman a los ya guardados, porque la base entrega los 200 últimos */
     var ya={}; R.tecAntes=(E&&E.tecAntes||[]).concat((x[6]&&x[6].log||[]).filter(function(l){ return l&&l.antes&&l.antes!==l.despues; }).map(function(l){ return {hda:l.hda,lote:l.lote,antes:l.antes,t:l.t}; }))
@@ -84,6 +87,11 @@ function bajar(){
     /* Lista «Técnicos por lote» del Inventario (2026-12-16): manda sobre Riegos y lo puesto a mano. Sin respuesta: se queda lo último bajado */
     R.tecLista=Array.isArray(x[5])?x[5]:(E&&E.tecLista||null);
     var c=x[0]&&x[0][0];
+    /* Guías de Cenicaña (31-dic-2026) y cosechas digitadas (si una plantilla ya se cortó y su TCH preliminar) */
+    R.sinGuias=!!(x[7]&&x[7]._sinTabla); R.guias={}; if(Array.isArray(x[7]))x[7].forEach(function(r){ R.guias[r.id]=Object.assign({},r.datos,{id:r.id,k:r.k,pdf:r.pdf,por:r.por,act:r.actualizado}); });
+    R.cosechas=E&&E.cosechas||{}; if(Array.isArray(x[8])){ R.cosechas={}; x[8].forEach(function(r){ var d=r.datos||{}; if(d.ti!=='I'&&d.fecha)R.cosechas[r.k]={fecha:d.fecha,ton:d.ton}; }); }
+    /* PPTO 2027 del Inventario: solo se lee, como referencia del TCH */
+    R.ppto27=E&&E.ppto27||{}; if(Array.isArray(x[9])){ R.ppto27={}; x[9].forEach(function(r){ R.ppto27[r.k]=r.valor; }); }
     R.edits={}; x[1].forEach(function(r){ (R.edits[r.k]=R.edits[r.k]||{})[r.campo]=r.datos; });
     R.sinTabla=!!(x[2]&&x[2]._sinTabla)||!!(x[3]&&x[3]._sinTabla);
     R.reg={}; if(Array.isArray(x[2]))x[2].forEach(function(r){ if(r.borrado)return; R.reg[r.id]={id:r.id,tipo:r.tipo,datos:r.datos||{},por:r.por,act:r.actualizado}; });
@@ -160,6 +168,16 @@ function encolar(op){ var q=cola(); q.push(op); escribir(KC,q);
   avisar('pendiente'); programar(500); }
 function encolarVarios(l){ var q=cola(); l.forEach(function(op){ q.push(op); if(E)aplicarOp(E,op); }); escribir(KC,q); if(E)escribir(KE,E); avisar('pendiente'); programar(300); }
 
+/* Guía de Cenicaña: necesita señal. Primero sube el PDF al espacio privado y luego la fila; si algo falla no queda guía a medias */
+var CUBO='guias-cenicana';
+function guardarGuia(id,k,datos,bytes){ var ruta=id+'.pdf';
+  return vigente().then(function(){ return fetch(URL_+'/storage/v1/object/'+CUBO+'/'+ruta,{method:'POST',headers:{apikey:LLAVE,Authorization:'Bearer '+S.access_token,'Content-Type':'application/pdf','x-upsert':'true'},body:new Blob([bytes],{type:'application/pdf'})}); })
+    .then(function(r){ if(r.ok)return; return r.text().then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){} throw error(r.status,j,t); }); })
+    .then(function(){ return api('POST','/rest/v1/formulaciones_guias?on_conflict=id',[{id:id,k:k,datos:datos,pdf:ruta,borrado:false}],'resolution=merge-duplicates,return=minimal'); })
+    .then(function(){ if(E){ E.guias=E.guias||{}; E.guias[id]=Object.assign({},datos,{id:id,k:k,pdf:ruta,act:new Date().toISOString()}); escribir(KE,E); } }); }
+/* Enlace del PDF por 5 minutos */
+function verGuia(ruta){ return api('POST','/storage/v1/object/sign/'+CUBO+'/'+ruta,{expiresIn:300}).then(function(j){ return URL_+'/storage/v1'+(j.signedURL||j.signedUrl); }); }
+
 window.NUBE={
   activa:true,
   haySesion:function(){ sincronizarS(); return !!S; }, sesionUid:function(){ sincronizarS(); return S&&S.uid; },
@@ -175,6 +193,7 @@ guardarRegistro:function(id,tipo,d){ encolar({t:'r',id:id,tipo:tipo,d:d}); },
 borrarRegistro:function(id,tipo){ encolar({t:'r',id:id,tipo:tipo,d:null}); },
 guardarRegistros:function(l){ encolarVarios(l.map(function(x){ return {t:'r',id:x.id,tipo:x.tipo,d:x.d}; })); },
 guardarConfig:function(d){ encolar({t:'c',d:d}); },
+  guardarGuia:guardarGuia, verGuia:verGuia,
   olvidar:function(){ escribir(KE,null); escribir(KC,[]); E=null; }
 };
 })();

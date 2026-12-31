@@ -199,3 +199,21 @@ table.junta th,table.junta td{padding-left:7px;padding-right:7px}
 .rt-l>.ayuda,.rt-l>p{padding:14px 16px;margin:0}
 /* Celular angosto: técnico y etapa en renglón propio para que no se corten (31-dic-2026) */
 @media (max-width:429px){.barra .busca #f-tec,.barra .busca #f-etapa{grid-column:1/-1}}
+
+/* ---------- Guía de Cenicaña (31-dic-2026) ---------- */
+.gc{border:1.5px solid #17324D;border-radius:14px;overflow:hidden;background:#fff}
+.gc-h{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;background:#E3EAF2;padding:12px 16px}.gc-h>div{flex:1 1 230px}.gc-h h3{margin:0;font-size:22px}.gc-h small,.gc-l small{display:block;font-size:15.5px;color:var(--tinta-2);margin-top:3px;font-weight:400}
+.gc-s{border-top:1px solid var(--linea)}.gc-l{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding:10px 16px}.gc-l>span{flex:1 1 170px}.gc-l b{font:700 20px/1.1 var(--fh)}.gc-d{margin:0;padding:0 16px 10px;font-size:15.5px;color:var(--tinta-2)}
+.gc-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));border-top:1px solid var(--linea)}.gc-p div{padding:12px 6px;text-align:center;border-left:1px solid var(--linea)}.gc-p div:first-child{border-left:0}.gc-p b{display:block;font:700 26px/1.05 var(--fh)}.gc-p small{font-size:15px;color:var(--tinta-2)}
+.gc-v{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--linea);font-size:16.5px;line-height:1.3}.gc-v:first-child{border-top:0}.gc-v.si{background:#E3F4E6;color:#13692A}.gc-v.no{background:#FBF1D8;color:#6B4600}.gc-v svg.i{flex:none;width:23px;height:23px}
+.gc-n{margin:0;padding:11px 16px;border-top:1px solid var(--linea);font-size:15.5px;color:var(--tinta-2)}.gc-b{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--linea)}
+.gc-t{width:100%;border-collapse:collapse}.gc-t th{background:#17324D;color:#fff;font-size:15px;padding:9px 10px;text-align:left}.gc-t td{padding:9px 10px;border-top:1px solid var(--linea);font-size:16px}.gc-t th:first-child,.gc-t td:first-child{padding-left:16px}
+.gc-c{display:inline-block;border-radius:8px;padding:3px 9px;font-size:14.5px;font-weight:700;white-space:nowrap}.gc-c.si{background:#E3F4E6;color:#13692A}.gc-c.no{background:#FBF1D8;color:#6B4600}
+.gc-f{display:grid;gap:12px}.gc-f .ayuda{margin:0}.gc-q{display:block;font:700 19px/1.2 var(--fh);margin-bottom:6px}.gc-in.in{min-height:58px;font:700 23px var(--fh)}.gc-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.gc-seg.seg{display:flex}.gc-seg button{flex:1}
+.gc-o{display:grid;gap:9px}.gc-o .btn{justify-content:space-between;min-height:58px}.gc-o .btn b{font-size:18px}.gc-o .btn[aria-pressed="true"]{background:#E3EAF2;border-width:3px}
+.gc-e{display:flex;align-items:center;gap:11px;background:#E3EAF2;border-radius:12px;padding:12px 14px;font-size:16.5px;font-weight:700}.gc-e[hidden]{display:none}.gc-e i{flex:none;width:21px;height:21px;border:3px solid #17324D;border-right-color:transparent;border-radius:50%;animation:gcg 1s linear infinite}@keyframes gcg{to{transform:rotate(1turn)}}
+.df .gc{margin-top:14px}
+@media (max-width:767px){.gc-h,.gc-l,.gc-v,.gc-n,.gc-b{padding-left:12px;padding-right:12px}.gc-d{padding:0 12px 10px}.gc-l .btn,.gc-b .btn{flex:1 1 auto;padding:0 10px;font-size:15px;white-space:nowrap}.gc-t th,.gc-t td{padding:8px 5px;font-size:14.5px}.gc-t th:first-child,.gc-t td:first-child{padding-left:10px}.gc-c{font-size:12.5px;padding:3px 6px}.gc-p b{font-size:23px}.gc-p small{font-size:13.5px}}
+
+.btn[hidden]{display:none}
+.gc-r{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--linea);border-radius:12px;overflow:hidden}.gc-r div{padding:10px 6px;text-align:center;border-left:1px solid var(--linea)}.gc-r div:first-child{border-left:0}.gc-r small{display:block;font-size:15px;color:var(--tinta-2)}.gc-r b{display:block;font:700 24px/1.15 var(--fh)}.gc-r i{display:block;font-style:normal;font-size:13.5px;line-height:1.25;color:var(--tinta-2)}

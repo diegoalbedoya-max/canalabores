@@ -67,11 +67,11 @@ function suertes(E){
   E.osa.rows.forEach(function(r){
     var hda=val(r,'Hda'); if(!norte[hda])return;
     var lote=val(r,'Lote'), k=keyOf(hda,lote), ed=(E.edits||{})[k]||{}, v={};
-    ['Sector','Suerte Ing.','Area','Variedad','Numero Cortes'].forEach(function(h){ v[h]=val(r,h); });
+    ['Sector','Suerte Ing.','Area','Variedad','Numero Cortes','Z. Agro','TCH ant.','Fecha Ult. Cosecha'].forEach(function(h){ v[h]=val(r,h); });
     Object.keys(ed).forEach(function(f){ if(f in v&&same(ed[f].base,val(r,f)))v[f]=ed[f].v; });
     var area=numArea(v['Area']), ao=num(val(r,'Area')), campo=!isNaN(area)&&Math.abs(area-(isNaN(ao)?0:ao))>0.005; /* área de campo del Inventario (él, 23-dic-2026) */
     out.push({k:k,hda:hda,hdaCorta:String(hda||'').replace(/^\d+\s+/,'').replace(/\s*\(.*\)\s*$/,''),sector:v['Sector'],lote:nlote(lote),
-      suerte:v['Suerte Ing.'],area:isNaN(area)?0:red(area,2),variedad:v['Variedad'],cortes:num(v['Numero Cortes']),campo:campo,areaOsa:isNaN(ao)?null:red(ao,2)});
+      suerte:v['Suerte Ing.'],area:isNaN(area)?0:red(area,2),variedad:v['Variedad'],cortes:num(v['Numero Cortes']),za:v['Z. Agro'],tchAnt:num(v['TCH ant.']),fUlt:num(v['Fecha Ult. Cosecha']),campo:campo,areaOsa:isNaN(ao)?null:red(ao,2)});
   });
   out.sort(function(a,b){ return String(a.hdaCorta).localeCompare(String(b.hdaCorta))||String(a.lote).localeCompare(String(b.lote),'es',{numeric:true}); });
   return out;
