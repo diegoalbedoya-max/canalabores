@@ -642,6 +642,71 @@ function enviarInforme(f){
   navigator.share({files:[fl],title:f.name.replace(/\.\w+$/,'')}).then(function(){ U.modal=null; render(); },function(e){ if(e&&e.name==='AbortError')return; baja(); });
 }
 
+/* ================= Balance de Cenicaña (31-dic-2026) =================
+   Traer el balance con la extensión, revisarlo contra el Inventario antes de cargar y compartir lo que falta. Reglas en balance.js.
+   La misma revisión sale al cargar el Excel a mano. Nada se guarda hasta «Cargar en Riegos». */
+var BHK='canalabores-riegos-balance';
+function conExt(){ return !!(window.BAL&&window.BAL.hay()&&puede('cargar_inicial')); }
+function filasDe(n){ return n.rows.map(function(r){ var o={}; n.cols.forEach(function(h,i){o[h]=r[i];}); return fromBase(o); }); }
+function bhRevisar(n,tit,m0){
+  var p=planImport(n), f=filasDe(n), m={tipo:'plan',nuevo:n,plan:p,tit:tit,hdas:window.BAL.haciendas(baseRows().map(fromBase),f)};
+  if(m.hdas.faltan.length)m.tipo='bhfalta';
+  var lee=window.NUBE&&window.NUBE.inventario?window.NUBE.inventario():Promise.reject(new Error('sin base de datos'));
+  return lee.then(function(I){ m.cmp=window.BAL.comparar(f,I,todaySerial()); }).catch(function(e){ console.warn('Inventario:',e); m.sinInv=true; })
+    .then(function(){ if(U.modal===m0){ U.modal=m; render(); } });
+}
+function bhTraer(){
+  var m=U.modal={tipo:'bhtrae',n:0}, d=new Date(), dd=function(x){return ('0'+x).slice(-2);}; render();
+  window.BAL.traer(function(n){ if(U.modal===m){ m.n=n; render(); } }).then(function(x){ if(U.modal!==m)return; m.n=3; render();
+    return readXlsx(window.BAL.bytes(x.b64)).then(function(book){ var n=parseInicial(book,'Balance Cenicaña '+dd(d.getDate())+'-'+dd(d.getMonth()+1)+'-'+String(d.getFullYear()).slice(2)+'.xlsx');
+      if(!n.rows.length)throw new Error('El balance llegó sin suertes.'); if(x.registros&&+x.registros!==n.rows.length)throw new Error('El balance llegó incompleto: '+n.rows.length+' de '+x.registros+' suertes.');
+      return bhRevisar(n,'Balance de Cenicaña',m); }); })
+  .catch(function(e){ if(U.modal!==m)return; if(e&&e.c==='sesion')U.modal={tipo:'bhsesion'}; else{ console.error(e); U.modal={tipo:'bherror',msg:(e&&(e.m||e.message))||'No se pudo traer el balance.'}; } render(); });
+}
+/* Aviso en Programación: queda en este equipo hasta que se cargue otro balance */
+function bhId(){ return [ST.base.nombre,ST.base.fecha,ST.base.rows.length].join('|'); }
+function bhGuardar(c){ try{ if(c)localStorage.setItem(BHK,JSON.stringify({id:bhId(),cmp:c})); else localStorage.removeItem(BHK); }catch(e){} }
+function bhGuardado(){ if(!puede('cargar_inicial'))return null; try{ var g=JSON.parse(localStorage.getItem(BHK)||'null'); return g&&g.id===bhId()&&g.cmp&&g.cmp.faltan?g:null; }catch(e){ return null; } }
+function bhHay(c){ return !!c&&(c.faltan.length+c.renov.length+c.otros.length+c.sinr.length)>0; }
+function bhBot(cls){ return btn('bhPdf','envia','Compartir PDF','lt'+(cls||''),' title="Informe «Balance por actualizar» para quien ingresa los datos en Cenicaña"'); }
+function bhAviso(){ var g=bhGuardado(); if(!g||!bhHay(g.cmp))return ''; var c=g.cmp, n=c.faltan.length, d=c.renov.length+c.otros.length, s=c.sinr.length;
+  return '<div class="bh-av"><p><b>'+(n?n+(n===1?' suerte no está':' suertes no están')+' en el balance':'No falta ninguna suerte en el balance')+'</b>'+(d?' · '+d+' con datos por corregir':'')+(s?' · '+s+' sin riegos registrados':'')+'</p>'+btn('bhVer','lista','Ver suertes','lt')+bhBot()+'</div>'; }
+function bhPdf(){ var c=U.modal?U.modal.cmp:(bhGuardado()||{}).cmp, fe=U.modal&&U.modal.nuevo?U.modal.nuevo.fecha:ST.base.fecha; if(!bhHay(c))return; if(fe==null)fe=todaySerial();
+  toast('Preparando el PDF…');
+  window.RIEINF.fuentes().then(function(){ return Promise.all(window.RIEINF.balance({R:c,dia:nvDiaLargo(fe),B:window.BAL}).map(cvJpeg)); }).then(function(im){ var t='Balance por actualizar '+fdmy(fe).replace(/\//g,'-');
+    var f={b:pdfArmar(im,t),name:t+'.pdf',tipo:'application/pdf'}; if(!tactil())return enviarInforme(f);
+    /* celular o tableta: el toque ya pasó, así que se comparte con un segundo toque */
+    var m=U.modal; if(m)m.pdf=f; else U.modal={tipo:'bhpdf',pdf:f}; render(); })
+  .catch(function(e){ console.error(e); toast('No se pudo crear el PDF'); }); }
+function bhModal(m){
+  function caja(w,t,s,cu){ return '<div class="rie-modal"><div class="rie-mc bh-mc" style="max-width:'+w+'px"><div class="rie-mh bh-mh"><span class="rie-logo">'+ic('gota',36,2)+'</span><div><h2>'+t+'</h2><small>'+s+'</small></div></div>'+cu+'</div></div>'; }
+  function fila(b){ return '<div class="rie-row">'+b+'</div>'; }
+  function b(ia,x,cls){ return '<button class="rie-btn lt '+(cls||'')+'" data-ia="'+ia+'"'+(/pri/.test(cls||'')?' style="flex:1"':'')+'>'+x+'</button>'; }
+  if(m.tipo==='bhtrae')return caja(560,'Trayendo el balance','Todas las haciendas','<ul class="bh-pa">'+[['Entrar a Cenicaña',''],['Consultar todas las haciendas','Puede tardar medio minuto. No cierre esta ventana.'],['Bajar el Excel',''],['Comparar con el Inventario','']].map(function(x,i){ var k=i<m.n?'si':i===m.n?'ya':'no'; return '<li class="'+k+'"><i>'+(k==='si'?ic('bien',18,4):'')+'</i><span>'+x[0]+(k==='ya'&&x[1]?'<small>'+x[1]+'</small>':'')+'</span></li>'; }).join('')+'</ul>'+fila(b('cerrarModal','Cancelar')));
+  if(m.tipo==='bhsesion')return caja(560,'Entre primero a Cenicaña','La sesión está cerrada','<p style="font-size:17px!important">Entre con su usuario en la página de Cenicaña y vuelva aquí. Riegos no pide ni guarda esa contraseña.</p>'+fila(b('cerrarModal','Cancelar')+b('bhTraer','Ya entré, seguir')+b('bhAbrir','Abrir Cenicaña','pri')));
+  if(m.tipo==='bherror')return caja(560,'No se pudo traer el balance','No se ha cargado nada','<p style="font-size:17px!important">'+esc(m.msg)+'</p>'+fila(b('cerrarModal','Cerrar')+b('bhTraer','Traer otra vez','pri')));
+  if(m.tipo==='bhpdf')return caja(560,'Balance por actualizar','PDF listo',fila(b('cerrarModal','Cerrar')+b('infPdfBh','Compartir','pri')));
+  var R=m.cmp;
+  if(m.tipo==='bhver')return caja(760,'Balance por actualizar','Comparado con el Inventario del '+fdate(R.hoy),'<div>'+window.BAL.lista(R)+window.BAL.sinr(R)+'</div>'+fila(b('cerrarModal','Cerrar')+(m.pdf?b('infPdfBh','Compartir PDF','pri'):bhBot(' pri'))));
+  var F=m.hdas.faltan;
+  if(m.tipo==='bhfalta')return caja(600,m.tit,'No se ha cargado nada','<p class="bh-ma">'+ic('ojo',24)+'<span>'+(F.length===1?'Falta ':'Faltan ')+F.map(function(x){return esc(x.h)+', que hoy tiene '+x.v+(x.v===1?' suerte':' suertes');}).join('; ')+' en Riegos</span></p>'+window.BAL.tabla(m.hdas)+fila(b('cerrarModal','Cancelar')+b('bhSigue','Seguir así','bad')+(conExt()?b('bhTraer','Traer otra vez','pri'):b('cargar','Escoger otro archivo','pri'))));
+  /* revisión antes de cargar */
+  var p=m.plan, n=m.nuevo, H=m.hdas, nn=p.nuevas.length, nr=p.retiradas.length;
+  function kk(k){return esc(k.replace('|',' · lote '));}
+  var izq='<p class="'+(F.length?'bh-ma':'bh-ok')+'">'+ic(F.length?'ojo':'bien',22,F.length?2.2:3.4)+'<span>'+(F.length?(F.length===1?'Falta ':'Faltan ')+F.map(function(x){return esc(x.h);}).join(', '):H.length===1?'Viene la hacienda':'Vienen las '+H.length+' haciendas')+'</span></p>'+window.BAL.tabla(H)+
+    '<div class="rie-f bh-fe"><label for="mFe">Fecha del balance</label><input id="mFe" type="date" value="'+isoOf(n.fecha!=null?n.fecha:todaySerial())+'">'+(n.fechaAdivinada?'':'<small>El archivo no trae la fecha: escríbala.</small>')+'</div>'+
+    '<ul class="bh-re"><li><b>'+nn+'</b> '+(nn===1?'suerte nueva':'suertes nuevas')+' · <b>'+nr+'</b> ya no '+(nr===1?'aparece':'aparecen')+'</li><li><b>'+p.vencidas.length+'</b> '+(p.vencidas.length===1?'corrección se descarta':'correcciones se descartan')+(p.vigentes?' · <b>'+p.vigentes+'</b> se mantienen':'')+'</li>'+
+    (p.absorbidos.length+p.siguen.length?'<li><b>'+p.absorbidos.length+'</b> riegos registrados pasan al historial · <b>'+p.siguen.length+'</b> se conservan</li>':'')+'<li>Técnicos asignados y notas se conservan</li></ul>'+
+    (nr>Math.max(10,p.total*0.3)?'<p class="bh-ma">'+ic('ojo',24)+'<span>'+nr+' de '+p.total+' suertes no aparecen. Revise que el balance esté completo.</span></p>':'')+
+    (p.vencidas.length?'<details class="bh-de"><summary>Ver las correcciones que se descartan</summary><ul class="bh-re">'+p.vencidas.map(function(x){return '<li>'+kk(x[0])+' · '+esc(ENAME[x[1]]||x[1])+': usted tenía '+esc(x[2].v)+', ahora viene '+esc(x[3])+'</li>';}).join('')+'</ul></details>':'')+
+    (R?window.BAL.sinr(R):'');
+  var der=R?window.BAL.lista(R):'<h3>Sin comparar con el Inventario</h3><p class="bh-s">No se pudo leer el Inventario. Puede cargar así, o cancelar e intentar otra vez cuando haya señal.</p>';
+  if(p.sinTec.length)der='<div class="rie-box bh-te"><h3>'+p.sinTec.length+(p.sinTec.length===1?' suerte no tiene técnico':' suertes no tienen técnico')+'</h3><p class="bh-s">Escoja el técnico de cada una.</p>'+
+      (p.sinTecInfo.some(function(x){return x.sug;})&&puede('cambiar_tecnico')?'<button class="rie-btn lt" data-ia="tecSug" style="margin:8px 0">Poner los sugeridos (técnico más común de la hacienda)</button>':'')+
+      (puede('cambiar_tecnico')?tecPickerHTML(p.sinTecInfo,m.asg||{}):'<p>No tiene permiso para asignar técnicos.</p>')+'</div>'+der;
+  return caja(1120,m.tit,'Todavía no se ha cargado en Riegos','<div class="bh-2"><div>'+izq+'</div><div>'+der+'</div></div><div class="rie-row bh-pie">'+b('cerrarModal','Cancelar')+(bhHay(R)?(m.pdf?b('infPdfBh','Compartir PDF'):bhBot()):'')+b('aplicar','Cargar en Riegos','pri')+'</div>');
+}
+
 /* ================= Interfaz ================= */
 var css=
 '.rie{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);font-family:var(--f-body);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}'+
@@ -990,22 +1055,25 @@ function render(){
     (puede('ver_historial')?'<button data-ia="log" aria-pressed="'+enLog+'">'+ic('hist',25)+'<span>Historial</span></button>':'')+'</nav>'+
     '<div class="rie-main t-'+U.tab+'"><div class="rie-bar"><div class="rie-acc">'+
       (puede('descargar_excel')?btn('whats','img','Reporte por técnico','oro',' title="Imagen o PDF con las suertes de cada técnico, para enviar por WhatsApp"'):'')+
+      (conExt()?btn('bhTraer','traer','Traer balance de Cenicaña','lt',' title="Descarga todas las haciendas y las compara con el Inventario antes de cargar"'):'')+
       (puede('cargar_inicial')?btn('cargar','sube','Cargar Inicial<span class="lg"> nuevo</span>','lt',' title="Cargar el archivo Inicial nuevo (.xlsx)"'):'')+
       (puede('descargar_excel')?btn('excel','baja','<span class="lg">Descargar </span>Excel','lt',' title="Descargar el Excel de programación"'):'')+'</div>'+
     (prog?'<label class="rie-search">'+ic('busca',22)+'<input id="rieQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote, hacienda, técnico…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></label>':'')+
     '<div class="rie-fil">'+(Object.keys(zs).length>1?'<div class="rie-seg" role="group" aria-label="Zona"><button data-zona="" aria-pressed="'+(U.zona==='')+'">Todas</button>'+Object.keys(zs).sort().map(function(z){return '<button data-zona="'+esc(z)+'" aria-pressed="'+(U.zona===String(z))+'">Zona '+esc(z)+'</button>';}).join('')+'</div>':'')+
     '<select id="rieHda" aria-label="Hacienda"><option value="">Todas las haciendas</option>'+Object.keys(hd).sort().map(function(x){return '<option'+(U.hda===x?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'+
     '<select id="rieTec" aria-label="Técnico"><option value="">Todos los técnicos</option>'+Object.keys(tc).sort().map(function(x){return '<option'+(U.tec===x?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></div></div>';
-  if(prog) h+=kpis()+tableHTML(list)+cardsHTML(list)+
+  if(prog) h+=bhAviso()+kpis()+tableHTML(list)+cardsHTML(list)+
     '<p class="rie-note">Mismo orden del Excel: prioridad 1 primero. Prioridad = tabla de estados cuando faltan menos de 7 días; 8 si faltan 7 o más'+(REGISTRO_RIEGOS?', o si ya se registró el riego':'')+'. Amarillo = dato corregido. Toque un lote para cambiar el técnico, corregir datos o dejar una nota.</p>';
   else h+=dashHTML();
   h+='</div>';
   var sc=root.querySelector('.rie-main'), top=sc?sc.scrollTop:0, tw=root.querySelector('.rie-tw'), tl=tw?tw.scrollLeft:0, tt=tw?tw.scrollTop:0;
   var db=root.querySelector('.rie-db'), dt=db&&db.getAttribute('data-de')===U.sel?db.scrollTop:0;
   var focusQ=document.activeElement&&document.activeElement.id==='rieQ', caret=focusQ?document.activeElement.selectionStart:0;
+  var mo=root.querySelector('.bh-mc'), mt=mo?mo.scrollTop:0;
   pintaFocoR(root,h+drawerHTML()+modalHTML()+(U.toast?'<div class="rie-toast" role="status">'+esc(U.toast)+'</div>':''));
   sc=root.querySelector('.rie-main'); if(sc)sc.scrollTop=top; tw=root.querySelector('.rie-tw'); if(tw){tw.scrollLeft=tl;tw.scrollTop=tt;} db=root.querySelector('.rie-db'); if(db&&dt)db.scrollTop=dt;
   if(focusQ){var q=document.getElementById('rieQ'); if(q&&document.activeElement!==q){q.focus(); try{q.setSelectionRange(caret,caret);}catch(e){}}}
+  mo=root.querySelector('.bh-mc'); if(mo&&mt)mo.scrollTop=mt;
   if(U.tab==='dash')gerCallouts();
 }
 function rowByKey(k){for(var i=0;i<ROWS.length;i++)if(ROWS[i].k===k)return ROWS[i];return null;}
@@ -1062,7 +1130,7 @@ function modalHTML(){
   var m=U.modal; if(!m)return '';
   function titulo(x){ return '<div class="rie-mh"><h2>'+x+'</h2>'+btn('cerrarModal','x','Cerrar','lt')+'</div>'; }
   if(m.tipo==='menu')return '<div class="rie-modal"><div class="rie-mc">'+titulo('Más opciones')+'<div class="rie-est2">'+redHTML()+(window.CLAPP&&window.CLAPP.etiqueta?'<small>'+esc(window.CLAPP.etiqueta())+'</small>':'')+'</div><div class="rie-menu">'+
-    (puede('descargar_excel')?btn('whats','img','Reporte por técnico'):'')+(puede('cargar_inicial')?btn('cargar','sube','Cargar Inicial nuevo'):'')+(puede('descargar_excel')?btn('excel','baja','Descargar Excel'):'')+
+    (puede('descargar_excel')?btn('whats','img','Reporte por técnico'):'')+(conExt()?btn('bhTraer','traer','Traer balance de Cenicaña'):'')+(puede('cargar_inicial')?btn('cargar','sube','Cargar Inicial nuevo'):'')+(puede('descargar_excel')?btn('excel','baja','Descargar Excel'):'')+
     (puede('administrar_usuarios')?btn('usuarios','gente','Usuarios'):'')+(window.CLAPP&&window.CLAPP.alMenu?btn('inicio','salir','Salir al menú de aplicaciones'):'')+'</div></div></div>';
   if(m.tipo==='compartir'){ var gb=scopeList(), op=function(ia,i,x,s){ var ok=m[ia]; return '<button class="rie-op" data-ia="'+ia+'"'+(ok?'':' disabled')+'><i>'+ic(i,30)+'</i><span><b>'+x+'</b><small>'+(m.err?'No se pudo preparar':ok?s:'Preparando…')+'</small></span>'+ic('der',20)+'</button>'; };
     return '<div class="rie-modal"><div class="rie-mc">'+titulo('Compartir informe')+'<p><b>Informe gerencial de riego</b><br>Balance hídrico al '+(ST.base.fecha?fdmy(ST.base.fecha):'—')+' · '+esc(gerDatos(gb).filtro)+' · '+gb.length+' suertes · '+nf(sumA(gb),1)+' ha</p>'+
@@ -1088,21 +1156,7 @@ function modalHTML(){
       '<p style="margin:0;font-size:13px;color:var(--ink-3)">'+(TOD?'Se descarga un archivo por técnico, cada uno solo con sus suertes; luego adjúntelo en el chat de cada técnico.':'Descargue la imagen o el PDF y adjúntelo en el chat del técnico.')+(fmt==='nuevo'?' Las suertes con riego registrado salen aparte, en «Ya regadas».':' Las suertes con riego registrado salen con prioridad 8 y «Regada el …».')+'</p>'+
       '<div class="rie-row">'+(src?'<button class="rie-btn lt oro" data-ia="wBajar" style="flex:1"'+(TOD?' title="Una imagen por técnico"':'')+'>'+ic('img',20)+'Descargar '+(TOD?'imágenes ('+ts.length+')':srcs.length>1?'imágenes':'imagen')+'</button>'+
         '<button class="rie-btn lt pri" data-ia="wPdf" style="flex:1" title="PDF tamaño carta, por páginas, para leer o imprimir'+(TOD?'; uno por técnico':'')+'">'+ic('pdf',20)+'Descargar PDF'+(TOD?' ('+ts.length+')':'')+'</button>':'')+'</div></div></div>'; }
-  if(m.tipo==='plan'){var p=m.plan, n=m.nuevo;
-    function lst(a,f){return a.length?'<ul>'+a.slice(0,12).map(f).join('')+(a.length>12?'<li>… y '+(a.length-12)+' más</li>':'')+'</ul>':'';}
-    function kk(k){return esc(k.replace('|',' · lote '));}
-    return '<div class="rie-modal"><div class="rie-mc"><h2>Inicial nuevo</h2><p>'+n.rows.length+' suertes leídas de la hoja «'+esc(n.hoja)+'» de '+esc(n.nombre)+'.</p>'+
-      '<div class="rie-f"><label for="mFe">Fecha del reporte (balance hídrico al día)</label><input id="mFe" type="date" value="'+isoOf(n.fecha!=null?n.fecha:todaySerial())+'"><span style="font-size:12.5px;color:var(--ink-3)">'+(n.fechaAdivinada?'Tomada del nombre del archivo. Revísela.':'El archivo no trae la fecha: escríbala.')+' Con ella se calcula la fecha estimada del próximo riego.</span></div>'+
-      '<ul><li><b>'+p.nuevas.length+'</b> suertes nuevas · <b>'+p.retiradas.length+'</b> ya no aparecen</li>'+
-      '<li><b>'+p.absorbidos.length+'</b> riegos registrados ya quedan dentro de este Inicial: pasan al historial · <b>'+p.siguen.length+'</b> se conservan</li>'+
-      '<li><b>'+p.vigentes+'</b> correcciones se mantienen · <b>'+p.vencidas.length+'</b> se descartan porque el Inicial trae otro valor</li>'+
-      '<li>Técnicos asignados y notas se conservan.</li></ul>'+
-      (p.sinTec.length?'<div class="rie-box"><h3 style="margin:0">'+p.sinTec.length+(p.sinTec.length===1?' suerte no tiene técnico':' suertes no tienen técnico')+' en la base</h3><p style="margin:4px 0 0;font-size:13.5px;color:var(--ink-2)">Escoja el técnico de cada una.</p>'+
-        (p.sinTecInfo.some(function(x){return x.sug;})&&puede('cambiar_tecnico')?'<button class="rie-btn lt" data-ia="tecSug" style="margin:8px 0">Poner los sugeridos (técnico más común de la hacienda)</button>':'')+
-        (puede('cambiar_tecnico')?tecPickerHTML(p.sinTecInfo,m.asg||{}):'<p>No tiene permiso para asignar técnicos.</p>')+'</div>':'')+
-      (p.retiradas.length>Math.max(10,p.total*0.3)?'<p style="color:var(--bad);font-weight:700">⚠ '+p.retiradas.length+' de '+p.total+' suertes no aparecen en este archivo. Revise que sea el Inicial completo.</p>':'')+
-      (p.vencidas.length?'<b>Correcciones que se descartan</b>'+lst(p.vencidas,function(x){return '<li>'+kk(x[0])+' · '+esc(ENAME[x[1]]||x[1])+': usted tenía '+esc(x[2].v)+', el Inicial ahora trae '+esc(x[3])+'</li>';}):'')+
-      '<div class="rie-row"><button class="rie-btn lt" data-ia="cerrarModal">Cancelar</button><button class="rie-btn lt pri" data-ia="aplicar" style="flex:1">Usar este Inicial</button></div></div></div>';}
+  if(/^bh|^plan$/.test(m.tipo))return bhModal(m);
   return '';
 }
 function toast(msg){U.toast=msg;render();clearTimeout(toast._t);toast._t=setTimeout(function(){U.toast=null;render();},3200);}
@@ -1124,14 +1178,20 @@ root.addEventListener('click',function(ev){
   if(t.hasAttribute('data-k')&&!t.hasAttribute('data-ia')){U.sel=t.getAttribute('data-k');render();var d=root.querySelector('.rie-db');if(d)d.scrollTop=0;return;}
   a=t.getAttribute('data-ia'); var r=U.sel?rowByKey(U.sel):null;
   if(a==='cerrarSel'){U.sel=null;render();return;}
-  if(a==='cerrarModal'){U.modal=null;render();return;}
-  if((a==='excel'||a==='cargar'||a==='usuarios')&&U.modal&&U.modal.tipo==='menu'){U.modal=null;render();}
+  if(a==='cerrarModal'){ if(window.BAL)window.BAL.parar(); U.modal=null;render();return;}
+  if(a==='bhTraer'){ if(conExt())bhTraer(); return; }
+  if(a==='bhAbrir'){ window.open('https://www.cenicana.org/balance-hidrico-priorizado-v-4-0/','_blank','noopener'); return; }
+  if(a==='bhSigue'){ if(U.modal&&U.modal.tipo==='bhfalta'){ U.modal.tipo='plan'; render(); } return; }
+  if(a==='bhVer'){ var bv=bhGuardado(); if(bv){ U.modal={tipo:'bhver',cmp:bv.cmp}; render(); } return; }
+  if(a==='bhPdf'){ bhPdf(); return; }
+  if((a==='excel'||a==='cargar'||a==='usuarios'||a==='bhTraer')&&U.modal&&U.modal.tipo==='menu'){U.modal=null;render();}
   if(a==='excel'){if(puede('descargar_excel'))descargar();return;}
   if(a==='cargar'){if(puede('cargar_inicial')){file.value='';file.click();}return;}
   if(a==='tecSug'){ if(!U.modal||!puede('cambiar_tecnico'))return; if(U.modal.tipo==='plan'){var f0=serialOfIso(val('mFe')); if(f0)U.modal.nuevo.fecha=f0;} if(U.modal.tipo!=='plan')return; var lista=U.modal.plan.sinTecInfo; U.modal.asg=U.modal.asg||{};
     var nn=0; lista.forEach(function(x){ if(!U.modal.asg[x.k]&&x.sug){U.modal.asg[x.k]=x.sug;nn++;} }); render(); toast(nn?nn+' sugeridos puestos: revíselos antes de guardar':'No hay sugerencias para las que faltan'); return; }
   if(a==='menu'){U.modal={tipo:'menu'};render();return;}
   if(a==='compartir'){ abrirCompartir(); return; }
+  if(a==='infPdfBh'){ if(U.modal&&U.modal.pdf)enviarInforme(U.modal.pdf); return; }
   if(a==='infImg'||a==='infPdf'){ if(U.modal&&U.modal[a])enviarInforme(U.modal[a]); return; }
   if(a==='whats'){ if(puede('descargar_excel')){ U.modal={tipo:'whats',tec:U.tec}; render(); } return; }
   if(a==='wShare'){ if(U.modal&&U.modal.tec)compartirImg(U.modal.tec); return; }
@@ -1145,7 +1205,7 @@ root.addEventListener('click',function(ev){
   if(a==='inicio'){ if(window.CLAPP&&window.CLAPP.alMenu)window.CLAPP.alMenu(); else location.href='../'; return; }
   if(a==='reset'){ if(!puede('cargar_inicial'))return; U.modal={tipo:'confirm',msg:'¿Borrar riegos, técnicos, correcciones y notas hechos en la app y volver al Inicial del 29 nov 2026? No se puede deshacer.',ok:'Sí, volver a los datos iniciales',act:'resetOk'}; render(); return;}
   if(a==='resetOk'){ if(!puede('cargar_inicial'))return; ST=blank();save();U.modal=null;U.sel=null;toast('Datos iniciales restaurados'); return;}
-  if(a==='aplicar'){ if(!puede('cargar_inicial'))return; var fe=serialOfIso(val('mFe')); if(!fe){toast('Escriba la fecha del reporte');return;} U.modal.nuevo.fecha=fe; var asg=U.modal.asg||{}; var pl=planImport(U.modal.nuevo); applyImport(U.modal.nuevo,pl); var na=puede('cambiar_tecnico')?guardarAsignados(asg):0; if(na)save(); U.modal=null;U.sel=null; build(); var qf=sinTecnico().length; toast('Inicial cargado'+(na?' · '+na+(na===1?' técnico asignado':' técnicos asignados'):'')+(qf?' · '+qf+(qf===1?' suerte quedó sin técnico':' suertes quedaron sin técnico'):'. Ya puede descargar el Excel.'));return;}
+  if(a==='aplicar'){ if(!puede('cargar_inicial'))return; var fe=serialOfIso(val('mFe')); if(!fe){toast('Escriba la fecha del reporte');return;} U.modal.nuevo.fecha=fe; var asg=U.modal.asg||{}, cmpB=U.modal.cmp; var pl=planImport(U.modal.nuevo); applyImport(U.modal.nuevo,pl); bhGuardar(cmpB); var na=puede('cambiar_tecnico')?guardarAsignados(asg):0; if(na)save(); U.modal=null;U.sel=null; build(); var qf=sinTecnico().length; toast('Inicial cargado'+(na?' · '+na+(na===1?' técnico asignado':' técnicos asignados'):'')+(qf?' · '+qf+(qf===1?' suerte quedó sin técnico':' suertes quedaron sin técnico'):'. Ya puede descargar el Excel.'));return;}
   if(!r||!enAlcance(r))return;
   if(a==='guardarRiego'){ if(!REGISTRO_RIEGOS||!puede('registrar_riego'))return; var f=serialOfIso(val('rFe')); if(!f){toast('Elija la fecha del riego');return;}
     if(f>todaySerial()){toast('La fecha del riego no puede ser futura');return;}
@@ -1165,17 +1225,18 @@ root.addEventListener('click',function(ev){
 });
 root.addEventListener('input',function(ev){ if(ev.target.id==='rieQ'){U.q=ev.target.value; clearTimeout(render._q); render._q=setTimeout(render,180);} });
 root.addEventListener('change',function(ev){
+  if(ev.target.id==='mFe'&&U.modal&&U.modal.nuevo){ var fm=serialOfIso(ev.target.value); if(fm)U.modal.nuevo.fecha=fm; }
   if(ev.target.id==='rieHda'){U.hda=ev.target.value;render();}
   if(ev.target.id==='rieTec'){U.tec=ev.target.value;render();}
   if(ev.target.hasAttribute&&ev.target.hasAttribute('data-asg')&&U.modal){U.modal.asg=U.modal.asg||{}; U.modal.asg[ev.target.getAttribute('data-asg')]=ev.target.value; }
   if(ev.target.id==='wTec'&&U.modal&&U.modal.tipo==='whats'){U.modal.tec=ev.target.value;render();}
   if(ev.target.id==='tSel'){var w=document.getElementById('tOtroW'); if(w){w.hidden=ev.target.value!=='__otro'; if(!w.hidden)document.getElementById('tOtro').focus();}}
 });
-document.addEventListener('keydown',function(ev){ if(ev.key!=='Escape'||root.hidden)return; if(U.modal){U.modal=null;render();} else if(U.sel){U.sel=null;render();} });
+document.addEventListener('keydown',function(ev){ if(ev.key!=='Escape'||root.hidden)return; if(U.modal){ if(window.BAL)window.BAL.parar(); U.modal=null;render();} else if(U.sel){U.sel=null;render();} });
 file.addEventListener('change',function(){
   var f=file.files&&file.files[0]; if(!f)return;
-  U.modal={tipo:'cargando',nombre:f.name}; render();
-  f.arrayBuffer().then(readXlsx).then(function(book){ var n=parseInicial(book,f.name); if(!n.rows.length)throw new Error('La hoja no tiene suertes.'); U.modal={tipo:'plan',nuevo:n,plan:planImport(n)}; render(); })
+  var cg=U.modal={tipo:'cargando',nombre:f.name}; render();
+  f.arrayBuffer().then(readXlsx).then(function(book){ var n=parseInicial(book,f.name); if(!n.rows.length)throw new Error('La hoja no tiene suertes.'); return bhRevisar(n,'Inicial nuevo',cg); })
    .catch(function(e){console.error(e);U.modal={tipo:'error',msg:e.message||String(e)};render();});
 });
 function open(){ root.hidden=false; document.body.style.overflow='hidden'; build(); render(); if(NUBE_ON())window.NUBE.sincronizar(); }

@@ -169,8 +169,16 @@ window.addEventListener('online',function(){ programar(300); });
 document.addEventListener('visibilitychange',function(){ if(!document.hidden)programar(500); });
 setInterval(function(){ if(!document.hidden)sincronizar(); },120000);
 
+/* Inventario de hoy (solo lectura): último OSA, cosechas digitadas y correcciones. Lo compara balance.js (31-dic-2026) */
+function inventario(){
+  function todas(ruta){ var out=[]; function pag(o){ return api('GET',ruta+(ruta.indexOf('?')<0?'?':'&')+'limit=1000&offset='+o).then(function(l){ l=l||[]; out=out.concat(l); return l.length===1000?pag(o+1000):out; }); } return pag(0); }
+  return Promise.all([api('GET','/rest/v1/osa_cargas?actual=eq.true&select=id,nombre,cols&limit=1'),todas('/rest/v1/cosechas?select=k,datos&order=k'),todas('/rest/v1/correcciones?select=k,campo,datos&order=k,campo')]).then(function(x){
+    var c=x[0]&&x[0][0], R={cosechas:{},edits:{}}; if(!c)throw new Error('El Inventario no tiene un OSA cargado.');
+    x[1].forEach(function(r){ R.cosechas[r.k]=r.datos; }); x[2].forEach(function(r){ (R.edits[r.k]=R.edits[r.k]||{})[r.campo]=r.datos; });
+    return todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=i,fila&order=i').then(function(f){ if(!f.length)throw new Error('El Inventario llegó vacío.'); R.nombre=c.nombre; R.cols=c.cols; R.rows=f.map(function(r){return r.fila;}); return R; }); });
+}
 window.NUBE={
-  activa:true,
+  activa:true, inventario:inventario,
   haySesion:function(){ sincronizarS(); return !!S; }, sesionUid:function(){ sincronizarS(); return S&&S.uid; },
   olvidarBase:function(){ escribir(KB,null); },
   entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin, miEstado:miEstado,

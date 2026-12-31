@@ -161,8 +161,50 @@ window.RIEINF=(function(){
     var np=pg.length; return pg.map(function(Q,i){ var alt=o.carta?MAX:Y+PIE+8, K=o.carta?2.2:Math.min(2,Math.sqrt(15e6/(W*alt))), cv=document.createElement('canvas'); cv.width=Math.round(W*K); cv.height=Math.round(alt*K); var x=cv.getContext('2d'); x.scale(K,K); x.textBaseline='alphabetic'; x.fillStyle='#fff'; x.fillRect(0,0,W,alt); Q.forEach(function(f){f(x);});
       tx(x,o.nota,M,alt-20,cabe(o.nota,560,18,fb),GR); tx(x,np>1?'Página '+(i+1)+' de '+np:'Producciones Agrícolas CAVI',W-M,alt-20,bo(18),TI,'right'); return cv; });
   }
+  /* «Balance por actualizar» (31-dic-2026): lo que debe corregir quien ingresa los datos en Cenicaña. o: {R: BAL.comparar(), dia, B: BAL} */
+  function balance(o){
+    var pg=[[]], Y=0, R=o.R, B=o.B, FIN=MAX-PIE, sigue=null, j=0, nS=function(n){return n+(n===1?' suerte':' suertes');};
+    function put(h,fn){ var y=Y; pg[pg.length-1].push(function(x){fn(x,y);}); Y+=h; }
+    function nueva(){ pg.push([]); Y=0; put(84,function(x){ fondo(x,84,8); tx(x,'Balance por actualizar',M,49,fh(34),TI); tx(x,o.dia,W-M,45,bo(20),TI,'right'); }); }
+    function libre(h){ if(Y+h<=FIN)return; nueva(); j=0; if(sigue)sigue(); }
+    function sec(t,l,cab){ put(64+l.length*25,function(x,y){ tx(x,t,M,y+51,fh(36),TI); l.forEach(function(s,i){ tx(x,s,M,y+79+i*25,cabe(s,AN,20,fb),GR); }); }); if(cab)cab(); }
+    function seccion(t,l,cab,alto){ sigue=null; if(Y>350&&Y+64+l.length*25+alto>FIN)nueva(); sec(t,l,cab); j=0; sigue=function(){ sec(t+' (sigue)',l.slice(0,1),cab); }; }
+    function total(l,f){ return l.reduce(function(s,q){return s+f(q);},0); } /* una parte que no cabe entera empieza en hoja nueva */
+    function cabeza(c){ return function(){ put(66,function(x,y){ y+=20; caja(x,M,y,AN,46,12,AZ); c.forEach(function(k){ tx(x,k[0],k[1],y+30,bo(20),'#fff',k[2]); }); }); }; }
+    function franja(x,y,h){ if(j%2){ x.fillStyle='#F4F6F2'; x.fillRect(M,y,AN,h-2); } linea(x,y+h-2); }
+    /* encabezado y cuatro cuadros */
+    put(180,function(x){ fondo(x,180,10); canas(x,556,172); caja(x,M+1.5,44.5,81,81,20,'#DFEDDB'); x.strokeStyle='#17603A'; x.lineWidth=3; x.stroke();
+      x.save(); x.translate(M+19,62); x.scale(46/32,46/32); x.lineWidth=2.2; x.lineCap=x.lineJoin='round'; x.stroke(new Path2D('M16 4c5 6.5 8.5 10.5 8.5 15.500a8.500 8.500 0 0 1-17 0C7.500 14.500 11 10.500 16 4z')); x.restore();
+      tx(x,'Programación de riegos',132,38,bo(23),'#17603A'); tx(x,'Balance por actualizar',132,91,cabe('Balance por actualizar',450,50,fh),TI); tx(x,'Balance hídrico al '+o.dia,132,122,cabe('Balance hídrico al '+o.dia,420,20,fb),GR); tx(x,'Edad de 1,5 a 10,5 meses, según el Inventario',132,147,cabe('Edad de 1,5 a 10,5 meses, según el Inventario',420,20,fb),GR); });
+    var aF=R.faltan.reduce(function(s,q){return s+q.area;},0);
+    put(156,function(x,y){ y+=20; var w=(AN-36)/4; [['No están',R.faltan.length,B.n2(aF)+' ha'],['Renovadas',R.renov.length,'sin actualizar'],['Otros datos',R.otros.length,'por corregir'],['Sin riegos',R.sinr.length,'por revisar']].forEach(function(c,i){ var a=M+i*(w+12); x.strokeStyle=LI; x.lineWidth=2; rr(x,a+1,y+1,w-2,133,14); x.stroke();
+      tx(x,c[0],a+16,y+34,bo(22),TI); tx(x,c[1],a+16,y+86,fh(50),TI); tx(x,c[1]===1?'suerte':'suertes',a+16+mt(String(c[1]),fh(50))+7,y+86,fb(20),TI); tx(x,c[2],a+16,y+114,cabe(c[2],w-30,22,fb),TI); }); });
+    /* numeración corrida: si una parte no tiene nada, no sale */
+    var N=0, num=function(){ return (++N)+'. '; };
+    if(R.faltan.length){ var G=B.grupos(R.faltan);
+      seccion(num()+'Suertes que no están en el balance',['Hay que agregarlas o registrar su último corte o siembra.'],cabeza([['Suerte',44,'left'],['Sector y variedad',162,'left'],['Edad',494,'center'],['Área ha',654,'right'],['Corte o siembra',858,'right']]),190);
+      var s1=cabeza([['Suerte',44,'left'],['Sector y variedad',162,'left'],['Edad',494,'center'],['Área ha',654,'right'],['Corte o siembra',858,'right']]); G.forEach(function(g){ var barra=function(c){ put(64,function(x,y){ y+=12; caja(x,M,y,AN,52,[12,0],'#E3EAF2'); tx(x,g.h+(c?' (sigue)':''),44,y+36,fh(26),AZ); tx(x,nS(g.l.length)+' · '+B.n2(g.a)+' ha',856,y+35,fh(23),AZ,'right'); }); };
+        sigue=s1; libre(64+59*g.l.length>FIN-150?190:64+59*g.l.length); barra(); j=0; sigue=function(){ s1(); barra(true); };
+        g.l.forEach(function(q){ libre(59); var z=j; put(59,function(x,y){ var k=j; j=z; franja(x,y,59); j=k; tx(x,q.s,44,y+42,cabe(q.s,106,34,fh),TI); tx(x,q.sector,162,y+26,cabe(q.sector,290,22,bo),TI); tx(x,q.variedad,162,y+49,cabe(q.variedad,290,19,fb),GR);
+          tx(x,B.n1(q.edad),494,y+27,fh(27),TI,'center'); tx(x,'meses',494,y+50,fb(19),GR,'center'); tx(x,B.n2(q.area),654,y+39,fh(27),TI,'right'); tx(x,B.dmy(q.fecha),858,y+26,bo(22),TI,'right'); tx(x,q.tipo,858,y+49,fb(19),GR,'right'); }); j++; }); }); }
+    if(R.renov.length){ var al=function(q){return 16+106+18+28*q.q.length+4;}; seccion(num()+'Renovadas sin actualizar',['En el balance siguen como la soca vieja.'],null,total(R.renov,al));
+      R.renov.forEach(function(q){ var h=al(q); libre(h); put(h,function(x,y){ y+=16; var H=h-18, hq=18+28*q.q.length; x.save(); rr(x,M+1,y+1,AN-2,H-2,14); x.clip(); x.fillStyle='#E3EAF2'; x.fillRect(M,y+H-hq,AN,hq); x.restore(); x.strokeStyle=LI; x.lineWidth=2; rr(x,M+1,y+1,AN-2,H-2,14); x.stroke();
+        var u=q.sector&&q.sector!==q.hda?q.hda+' · '+q.sector:q.hda; tx(x,q.s,46,y+58,fh(42),TI); tx(x,u,46,y+82,cabe(u,230,19,fb),GR);
+        [['Hoy en el balance',q.b1,q.b2,290],['Según el Inventario',q.i1,q.i2,579]].forEach(function(c){ tx(x,c[0],c[3],y+31,fb(19),GR); tx(x,c[1],c[3],y+59,cabe(c[1],272,26,bo),TI); tx(x,c[2],c[3],y+87,cabe(c[2],272,20,fb),TI); });
+        q.q.forEach(function(s,i){ tx(x,s,46,y+H-hq+30+i*28,cabe(s,808,21,bo),AZ); }); }); }); }
+    if(R.otros.length){ var ao=function(q){ return Math.max(q.sector&&q.sector!==q.hda?62:58,10+30*q.d.length)+(q.nota?31:0); };
+      seccion(num()+'Otros datos por corregir',['Todo lo que no coincide entre el balance y el Inventario.'],cabeza([['Suerte',44,'left'],['Hacienda y sector',162,'left'],['Dato',380,'left'],['En el balance',524,'left'],['Inventario',698,'left']]),66+total(R.otros,ao));
+      R.otros.forEach(function(q){ var h=ao(q); libre(h); var z=j; put(h,function(x,y){ var k=j; j=z; franja(x,y,h); j=k; var c=y+(h-2-(q.nota?31:0))/2, dos=q.sector&&q.sector!==q.hda; tx(x,q.s,44,c+12,cabe(q.s,106,34,fh),TI); tx(x,q.hda,162,c+(dos?-3:8),cabe(q.hda,206,22,bo),TI); if(dos)tx(x,q.sector,162,c+21,cabe(q.sector,206,19,fb),GR);
+        q.d.forEach(function(d,i){ var b=c+8+(i-(q.d.length-1)/2)*30; tx(x,d[0],380,b,fb(22),TI); tx(x,d[1],524,b,cabe(d[1],164,22,fb),TI); tx(x,d[2],698,b,cabe(d[2],164,22,bo),TI); }); if(q.nota)tx(x,q.nota,162,y+h-13,cabe(q.nota,694,19,bo),AZ); }); j++; }); }
+    if(R.sinr.length){ var P=7, ar=function(g){ return 68+53*Math.ceil(g.l.length/P); }, GS=B.grupos(R.sinr), n=R.sinr.length; seccion(num()+'Sin riegos registrados',[(n===1?'1 suerte de 4 meses o más aparece':n+' suertes de 4 meses o más aparecen')+' con cero riegos. Revisar si falta registrarlos.','Al lado de cada suerte va su edad en meses.'],null,total(GS,ar));
+      GS.forEach(function(g){ var L=g.l.slice(), pri=true; while(L.length){ if(Y+ar({l:L})>FIN&&(L.length<=P*14||Y>400)&&Y+121>FIN)libre(1e4); var q=Math.max(1,Math.min(Math.ceil(L.length/P),Math.floor((FIN-Y-68)/53)));
+          (function(l,h,c){ put(h,function(x,y){ y+=12; x.strokeStyle=LI; x.lineWidth=2; rr(x,M+1,y+1,AN-2,h-13,14); x.stroke(); tx(x,g.h+(c?' (sigue)':''),46,y+36,fh(26),AZ); tx(x,nS(g.l.length)+' · '+B.n2(g.a)+' ha',854,y+33,fh(22),AZ,'right');
+            var w=(808-7*(P-1))/P; l.forEach(function(s,i){ var a=46+(i%P)*(w+7), b=y+45+Math.floor(i/P)*53, e=s.edad.toLocaleString('es-CO',{maximumFractionDigits:1}), f=fh(28), f2=fb(19), t=mt(s.s,f)+6+mt(e,f2); if(t>w-8){ f=fh(24); f2=fb(16); t=mt(s.s,f)+6+mt(e,f2); } x.strokeStyle=LI; x.lineWidth=2; rr(x,a+1,b+1,w-2,45,10); x.stroke(); tx(x,s.s,a+(w-t)/2,b+34,f,TI); tx(x,e,a+(w+t)/2,b+34,f2,GR,'right'); }); }); })(L.splice(0,q*P),68+53*q,!pri); pri=false; } }); }
+    var np=pg.length; return pg.map(function(Q,i){ var K=2.2, cv=document.createElement('canvas'); cv.width=Math.round(W*K); cv.height=Math.round(MAX*K); var x=cv.getContext('2d'); x.scale(K,K); x.textBaseline='alphabetic'; x.fillStyle='#fff'; x.fillRect(0,0,W,MAX); Q.forEach(function(f){f(x);});
+      tx(x,'Página '+(i+1)+' de '+np,M,MAX-20,fb(18),GR); tx(x,'Producciones Agrícolas CAVI',W-M,MAX-20,bo(18),TI,'right'); return cv; });
+  }
   /* letras cargadas antes de dibujar (sin señal, a los 4 s sigue con las del equipo) */
   var ok=false, fu=document.fonts&&document.fonts.load?Promise.race([Promise.all(['700 30px "Barlow Semi Condensed"','20px "Atkinson Hyperlegible"','700 20px "Atkinson Hyperlegible"'].map(function(f){return document.fonts.load(f);})).catch(function(){}),new Promise(function(r){setTimeout(r,4000);})]):Promise.resolve();
   fu.then(function(){ ok=true; });
-  return {tecnico:tecnico,resumen:resumen,fuentes:function(){return fu;},lista:function(){return ok;}};
+  return {tecnico:tecnico,resumen:resumen,balance:balance,fuentes:function(){return fu;},lista:function(){return ok;}};
 })();
