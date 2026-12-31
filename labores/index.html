@@ -2705,13 +2705,13 @@ function infPaginas(q){
   function corto(t){ var p=t.split(' ')[0]; return t==='Sin técnico'||noms.filter(function(n){return n.split(' ')[0]===p;}).length>1?t:p; }
   return LABINF.pendientes({q:q,B:B,noms:noms,corto:corto,ini:ini,ha:ha,finca:function(r){return r.sector||fincaDe(r.lote);},dia:function(c){var d=sdate(c);return d.getUTCDate()+'/'+(d.getUTCMonth()+1)+'/'+d.getUTCFullYear();},fecha:infFecha()}); }
 function infRutaL(R){ return 'Ruta de '+({rot:'roturación',fert:'fertilización',mal:'malezas'})[R.g]; }
-function infRutaT(){ return infRutaL(INF.r)+' · '+ruNomQ(INF.r.q); }
+function infRutaT(){ return infRutaL(INF.r)+' · '+ruNomQ(INF.r.q,INF.r.l); }
 /* Malezas va sin semáforo hasta que él defina los plazos (26-dic-2026) */
 function infRuta(R){ var B=R.g==='fert'?ruBulTotal(R.l):null;
-  return {t:infRutaL(R),nom:ruNomQ(R.q),fecha:infFecha(),tit:R.im&&R.im!=='—'?nomImpl(R.im):'Lotes por hacer',col:R.g==='rot'?'Labor e implemento':R.g==='fert'?'Labor y tipo':'Aplicación y tipo',sem:R.g!=='mal',ha:ha,
-    l:R.l.map(function(f){ var i=ruImpl(f.x), b=R.g==='fert'?bultosDe(f.x):null, n=[]; if(b)n.push([bultosTxt(b),b.falta?'falta':'ok']); if(f.x.com)n.push(['Comentario: '+f.x.com,'com']);
-      return {ord:f.x.asig.ord,lote:f.r.lote,finca:f.r.sector||fincaDe(f.r.lote),ste:/^Lote /.test(f.r.ste)?'—':f.r.ste,lab:ruLab(f.x).replace(/ aplicación \((.*)\)$/,' $1'),imp:i?nomImpl(i):'',dias:f.r.dias,h:f.x.pend,o:R.g==='mal'?null:opp(f.x),notas:n}; }),
-    bul:B&&B.l.length?{l:B.l.map(function(p){return [p.n,foTxt(p.t)];}),tot:foTxt(Math.round(B.l.reduce(function(s,p){return s+p.t;},0)*10)/10),sub:(B.sin.length?'No incluye '+(B.sin.length===1?'el lote ':'los lotes ')+B.sin.join(', ')+': falta su fórmula. ':'')+'Dosis de Formulaciones por el área por hacer.'}:null}; }
+  return {t:infRutaL(R),nom:ruNomQ(R.q,R.l),fecha:infFecha(),tit:R.im&&R.im!=='—'?nomImpl(R.im):'Lotes por hacer',col:R.g==='rot'?'Labor e implemento':R.g==='fert'?'Labor y tipo':'Aplicación y tipo',sem:R.g!=='mal',ha:ha,
+    l:R.l.map(function(f){ var i=ruImpl(f.x), b=R.g==='fert'?bultosDe(f.x):null, n=[]; if(b&&b.falta)n.push([bultosTxt(b),'falta']); if(f.x.com)n.push(['Comentario: '+f.x.com,'com']);
+      return {ord:f.x.asig.ord,lote:f.r.lote,finca:f.r.sector||fincaDe(f.r.lote),ste:/^Lote /.test(f.r.ste)?'—':f.r.ste,lab:ruLab(f.x).replace(/ aplicación \((.*)\)$/,' $1'),imp:i?nomImpl(i):'',dias:f.r.dias,h:f.x.pend,o:R.g==='mal'?null:opp(f.x),dosis:b&&!b.falta?b.p.map(function(p){return [p.n,foDos(p.d),foTxt(p.t)];}):null,notas:n}; }),
+    bul:B&&B.l.length?{l:B.l.map(function(p){return [p.n,foTxt(p.t),0,foDos(p.d[0])+(p.d[1]-p.d[0]>=0.005?' a '+foDos(p.d[1]):'')+' por ha'];}),tot:foTxt(Math.round(B.l.reduce(function(s,p){return s+p.t;},0)*10)/10),sub:(B.sin.length?'No incluye '+(B.sin.length===1?'el lote ':'los lotes ')+B.sin.join(', ')+': falta su fórmula. ':'')+'Dosis de Formulaciones por el área por hacer.'}:null}; }
 function infTit(){ return INF.a?'Labores '+INF.a:INF.r?infRutaT():'Informe de pendientes'; }
 function infNombre(ext,i,n){ return INF.a?'Labores_'+INF.a+'_Zona_Norte'+(n>1?'_'+(i+1):'')+'.'+ext:INF.r?norm(infRutaT()).replace(/[^a-z0-9]+/gi,'_')+'_'+iso(HOY)+(n>1?'_'+(i+1):'')+'.'+ext:'Pendientes_'+(INF.q?norm(INF.q).replace(/[^a-z0-9]+/gi,'_'):'general')+'_'+iso(HOY)+(n>1?'_'+(i+1):'')+'.'+ext; }
 function infBajar(b,nom){ var u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download=nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},8000); }
@@ -3056,6 +3056,7 @@ function cargarFormulas(){ if(!NB.formulas)return; if(!FO.l&&NB.formulasGuardada
   NB.formulas().then(function(l){ FO.l=l; FO.mal=false; ruBulPintar(); },function(){ FO.t=0; FO.mal=true; ruBulPintar(); }); }
 function foNum(v){ var n=typeof v==='number'?v:parseFloat(String(v==null?'':v).replace(',','.')); return isNaN(n)?0:n; }
 function foProd(n){ n=String(n).trim(); return {urea:'Urea',sam:'SAM',kcl:'KCL',map:'MAP',dap:'DAP',menores:'Menores',nutrihumic:'Nutrihumic'}[norm(n)]||n; }
+function foDos(d){ return foTxt(Math.round(d*100)/100); } /* bultos por hectárea */
 function foTxt(n){ return String(n).replace('.',','); }
 function bultosDe(x,LL,hasta){ var FL=LL||FO.l; if(!FL)return {falta:FO.mal?'sin señal para leer Formulaciones':'leyendo Formulaciones…',esp:1};
   if(/L[ÍI]QUIDA/.test(ruImpl(x)))return {falta:'aplicación líquida, no lleva bultos',esp:1};
@@ -3065,12 +3066,12 @@ function bultosDe(x,LL,hasta){ var FL=LL||FO.l; if(!FL)return {falta:FO.mal?'sin
   if(!con.length)return {falta:'la fórmula del '+fdate(serialDe(l[0].fecha))+' no trae '+(q==='b2'?'2da aplicación':'dosis')};
   var d0=con[0], ps=d0.parte&&d0.parte.g?con.filter(function(d){return d.parte&&d.parte.g===d0.parte.g;}):[d0], ar=0, m={}, ord=[], gr={};
   ps.forEach(function(d){ var a=0; d.suertes.forEach(function(s){ if(nLote(s.lote)===nLote(x.lote))a+=foNum(s.area); }); ar+=a; d.productos.forEach(function(p){ var b=foNum(p[q]), n=foProd(p.n); if(!(b>0))return; if(m[n]==null){ m[n]=0; ord.push(n); gr[n]=p.g; } m[n]+=b*a; }); });
-  return {f:serialDe(d0.fecha),dos:ord.map(function(n){return {n:n,g:gr[n],d:m[n]/ar};}),p:ord.map(function(n){ var t=m[n]/ar*x.pend, e=Math.round(t+1e-9); return {n:n,t:e||Math.round(t*10)/10}; })}; }
+  return {f:serialDe(d0.fecha),dos:ord.map(function(n){return {n:n,g:gr[n],d:m[n]/ar};}),p:ord.map(function(n){ var t=m[n]/ar*x.pend, e=Math.round(t+1e-9); return {n:n,d:m[n]/ar,t:e||Math.round(t*10)/10}; })}; }
 function bultosTxt(b){ return b.falta?'Bultos: '+b.falta:'Bultos: '+b.p.map(function(p){return p.n+' '+foTxt(p.t);}).join(' · '); }
 function ruBulHTML(x){ var b=bultosDe(x); return '<span class="ru-b'+(b.falta?' no':'')+'" data-bul="'+esc(x.id)+'">'+esc(bultosTxt(b)+(b.f?' (fórmula del '+fdate(b.f)+')':''))+'</span>'; }
 function ruBulPintar(){ if(RU.hidden||RUs.g!=='fert')return; [].forEach.call(RU.querySelectorAll('[data-bul]'),function(e){ var x=getItem(e.getAttribute('data-bul')); if(x)e.outerHTML=ruBulHTML(x); }); [].forEach.call(RU.querySelectorAll('[data-bul2]'),function(e){ var x=getItem(e.getAttribute('data-bul2')), b; if(x){ b=bultosDe(x); e.innerHTML=rucBul(b); e.classList.toggle('no',!!b.falta); } }); pintarRuPie(); }
 /* Suma de la ruta, por producto */
-function ruBulTotal(L){ var m={}, o=[], sin=[]; L.forEach(function(f){ var b=bultosDe(f.x); if(b.falta){ if(!/^aplicación líquida/.test(b.falta))sin.push(f.r.lote); return; } b.p.forEach(function(p){ if(m[p.n]==null){ m[p.n]=0; o.push(p.n); } m[p.n]+=p.t; }); }); return {l:o.map(function(n){return {n:n,t:Math.round(m[n]*10)/10};}),sin:sin}; }
+function ruBulTotal(L){ var m={}, o=[], sin=[], D={}; L.forEach(function(f){ var b=bultosDe(f.x); if(b.falta){ if(!/^aplicación líquida/.test(b.falta))sin.push(f.r.lote); return; } b.p.forEach(function(p){ if(m[p.n]==null){ m[p.n]=0; o.push(p.n); D[p.n]=[p.d,p.d]; } m[p.n]+=p.t; D[p.n]=[Math.min(D[p.n][0],p.d),Math.max(D[p.n][1],p.d)]; }); }); return {l:o.map(function(n){return {n:n,t:Math.round(m[n]*10)/10,d:D[n]};}),sin:sin}; }
 var RUs={g:'rot',q:null,im:'',sel:{},eq:''}, RU_G=[['rot','Roturación',['R1','R2']],['fert','Fertilización',['F1','F2']],['mal','Malezas',['M']]];
 function ruImpl(x){ var i=(x.asig&&x.asig.impl)||x.det||''; return i==='POR DEFINIR'?'':i; }
 function ruLab(x){ return x.labor==='rot'?(x.num===2?'2da':'1ra'):x.labor==='fert'?(x.num===2?'2da fracción':x.nv==='FRACCIONADA'?'1ra fracción':'Única'):malNom(x); }
@@ -3104,7 +3105,9 @@ function ruOrdGuarda(O){ O.L.forEach(function(f){ var x=getItem(f.x.id), i=O.s.i
 function ruOrdFin(guardar){ var O=RUs.o; RUs.o=null; document.getElementById('ruF').hidden=false; if(guardar&&O){ ruOrdGuarda(O); toast('Orden guardado.'); } pintarRutas(); ruArriba(); }
 function ruOrdSalir(){ ruOrdFin(RUs.o.mov&&confirm('¿Guardar el orden que lleva? Si toca Cancelar, queda como estaba.')); }
 function ruHa(l){ return l.reduce(function(s,f){return s+f.x.pend;},0); }
-function ruNomQ(q){ return !q?'Sin asignar':q==='PROPIO'?'Propio (Cavi), sin equipo':q.indexOf('PROPIO|')===0?'Equipo '+q.slice(7):empL(q); }
+/* La fertilización manual no lleva tractor: ahí no se dice «sin equipo» (él, 31-dic-2026). l = labores de la hoja; sin l, las de la labor en pantalla */
+function ruAMano(l){ if(RUs.g!=='fert')return false; l=l?l.map(function(f){return f.x;}):S.items.filter(function(x){return x.labor==='fert'&&!hecha(x)&&quien(x.asig)==='PROPIO';}); return !!l.length&&l.every(function(x){return /MANUAL/.test(ruImpl(x));}); }
+function ruNomQ(q,l){ return !q?'Sin asignar':q==='PROPIO'?'Propio (Cavi)'+(ruAMano(l)?'':', sin equipo'):q.indexOf('PROPIO|')===0?'Equipo '+q.slice(7):empL(q); }
 function ruFalta(L,noOrd){ var sb=RUs.g==='fert'&&FO.l?ruBulTotal(L).sin.length:0, a=L.filter(function(f){return !(f.x.asig&&f.x.asig.ord);}).length, b=L.filter(function(f){return !ruImpl(f.x);}).length, t=[]; if(a&&!noOrd)t.push(a+' sin orden'); if(b)t.push(b+(RUs.g==='rot'?' sin implemento':RUs.g==='fert'?' sin modalidad':' sin tipo de aplicación')); if(sb)t.push(sb+' sin bultos'); return t.length>2?t.slice(0,-1).join(', ')+' y '+t[t.length-1]:t.join(' y '); }
 function scrRutas(){ return shell('Rutas',avisoSolo()+'<div id="ruHost"></div>'); }
 function montarRutas(){ raLimpia(); ruNada(); RUs.d=null; RUs.o=null; RUs.im=''; RUs.viejo=false; RU.innerHTML='<div class="ru-f" id="ruF"></div><div class="ru-v" id="ruV"></div><div class="inf-b" id="ruB"></div>'; document.getElementById('ruHost').appendChild(RU); RU.hidden=false; cargarFormulas(); pintarRutas(); }
