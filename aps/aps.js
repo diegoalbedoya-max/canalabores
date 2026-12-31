@@ -596,7 +596,8 @@ function vAvanceSiembra(list){ var c=comparaSiembra(list), a=c.act, p=c.ant, mx=
       '<div class="'+(up?'up':'dn')+'"><span>Diferencia</span><b>'+(up?'+':'')+nf(dif,2)+' ha</b><small>'+(pc==null?'—':(up?'+':'')+pc+'% frente a '+(c.anio-1))+'</small></div></div>'; }
   h+='<div class="aps-cv" style="grid-template-columns:repeat('+nm+',minmax(0,1fr))" role="img" aria-label="Hectáreas sembradas por mes">'+MES3.slice(0,nm).map(function(m,i){ var va=i<=c.hasta?a.mes[i]:null, vp=p?p.mes[i]:null;
       var top=Math.max(va||0,vp||0)||1;
-      return '<div class="cm"><div class="bb"><b>'+(va!=null?(va>0?nf(va,va<10?1:0):'0'):'')+'</b><div class="par" style="height:'+(Math.max(va||0,vp||0)/mx*100)+'%">'+(p?'<i class="ant" style="height:'+(vp/top*100)+'%" title="'+(c.anio-1)+' · '+m+': '+nf(vp,2)+' ha"></i>':'')+
+      var vt=function(v){ return v>0?nf(v,nm<=4?2:v<10?1:0):'0'; };
+      return '<div class="cm"><div class="bb'+(p?' dos':'')+'">'+(p?'<b class="van">'+vt(vp)+'</b>':'')+'<b>'+(va!=null?vt(va):'')+'</b><div class="par" style="height:calc((100% - '+(p?52:26)+'px)*'+(Math.max(va||0,vp||0)/mx).toFixed(4)+')">'+(p?'<i class="ant" style="height:'+(vp/top*100)+'%" title="'+(c.anio-1)+' · '+m+': '+nf(vp,2)+' ha"></i>':'')+
         (va!=null?'<i class="act" style="height:'+(va/top*100)+'%" title="'+c.anio+' · '+m+': '+nf(va,2)+' ha"></i>':'')+'</div></div>'+
         '<span>'+m+'</span></div>'; }).join('')+'</div>'+
     (p?'<div class="ley"><span><i style="background:#6E9A40"></i>'+c.anio+'</span>'+'<span><i style="background:#B9C2BA"></i>'+(c.anio-1)+'</span></div>':'');
@@ -629,7 +630,7 @@ function infDatos(){
     comp:[['Sembrada',T.sem],['Surcada sin sembrar',T.sur],['Preparación y nivelación',T.prep]].map(function(k){ return {n:k[0],v:k[1],p:pc(k[1]),t:' · '+nf(k[1],2)+' ha'}; }),
     cmp:p?{t:'Siembra acumulada '+cmp.anio+': '+nf(a.al,2)+' ha · '+(cmp.anio-1)+' a la misma fecha: '+nf(p.al,2)+' ha ',d:'('+(df>=0?'+':'')+nf(df,2)+' ha)',mas:df>=0}:null,
     zonas:ZONAS.concat(['TOTAL']).map(function(z){ var x=R[z]; return {n:z==='TOTAL'?'Total':'Zona '+z,s:x.nsem+(x.nsem===1?' sembrada · ':' sembradas · ')+x.n+' en proceso',v:[x.sem,x.sur,x.prep,x.proc,x.tot].map(function(v){return nf(v,2);})}; }),
-    meses:{anio:cmp.anio,tot:nf(a.tot,2),n:nm,nom:MES3,act:a.mes.map(function(v,i){return i<nm?v:0;}),txt:a.mes.map(function(v){return nf(v,v<10?1:0);}),ant:p?p.mes.map(function(v,i){return i<nm?v:0;}):null},
+    meses:{anio:cmp.anio,tot:nf(a.tot,2),n:nm,nom:MES3,act:a.mes.map(function(v,i){return i<nm?v:0;}),txt:a.mes.map(function(v){return nf(v,v<10?1:0);}),ant:p?p.mes.map(function(v,i){return i<nm?v:0;}):null,txtAnt:p?p.mes.map(function(v){return nf(v,v<10?1:0);}):null},
     sec:ZONAS.map(function(z){ return {z:'Zona '+z,pro:parte('Zona '+z+' · en proceso',enProceso(list,z),'más días lucro primero'),sem:parte('Zona '+z+' · sembradas',sembradas(list,z),'más reciente primero')}; }),
     pie:['Días lucro = días desde el corte, al '+fdmy(hoyRef())+'. Verde: menos días · amarillo: mitad · rojo: más días (sembrar primero)','«Siembra en proceso»: lo ya sembrado cuenta como Área sembrada; el resto, Surcada sin sembrar'],
     gen:'Generado '+fdmy(todaySerial())+' · '+usuario()};

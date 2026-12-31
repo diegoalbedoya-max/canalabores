@@ -29,6 +29,7 @@ var css=`
 .aps .aps-tabs button:hover{color:#fff}.aps .aps-tabs button[aria-pressed="true"]{color:#fff;border-bottom-color:var(--sol)}
 .aps .aps-tabs button:focus-visible{outline:3px solid #F2B632;outline-offset:-4px;box-shadow:none}
 .aps .aps-tabs svg{display:none}
+@media (min-width:761px) and (max-width:1119px){.aps .aps-head h1 small{white-space:normal}}
 @media (min-width:1120px){.aps .aps-head .d-pl{display:block}.aps .aps-est{margin-left:0}}
 .aps .aps-vista{justify-content:space-between;gap:10px 20px;padding:12px var(--pad);background:#E3EAF2;color:var(--ink);font-size:16px}
 
@@ -94,7 +95,7 @@ var css=`
 /* ---------- Gráficos ---------- */
 .aps .aps-cv{gap:10px;align-items:end}.aps .aps-cv .cm{display:block;text-align:center;font-size:15px;color:var(--ink)}
 .aps .aps-cv .bb{height:330px;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0}
-.aps .aps-cv .bb b{font:700 19px/1.3 var(--f-head);min-height:0}
+.aps .aps-cv .bb b{font:700 19px/1.3 var(--f-head);min-height:0}.aps .aps-cv .bb.dos b{color:#3F6B1E}.aps .aps-cv .bb.dos b.van{color:#5B6760}
 .aps .aps-cv .par{display:flex;align-items:flex-end;justify-content:center;gap:3px;width:100%;max-height:calc(100% - 26px);flex:none}
 .aps .aps-cv .bb .par i{flex:1;width:auto;max-width:38px;border-radius:5px 5px 0 0}.aps .aps-cv i.act{background:repeating-linear-gradient(0deg,#6E9A40 0 26px,#DCE6AE 26px 30px)}.aps .aps-cv i.ant{background:#B9C2BA}
 .aps .ley{gap:6px 16px;font-size:16px;color:var(--ink)}.aps h2 .ley{margin-left:auto;font-family:var(--f-body);font-weight:400;line-height:1.3}.aps .ley i{width:12px;height:12px;border-radius:50%}

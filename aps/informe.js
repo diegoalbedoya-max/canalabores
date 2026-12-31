@@ -54,16 +54,16 @@ window.APSINF=(function(){
   /* siembra por mes: una barra, o dos si hay año anterior */
   function meses(S,o){ var m=o.meses; titulo(S,'Avance de siembra '+m.anio,'hectáreas sembradas en cada mes, según la fecha de siembra · total '+m.tot+' ha',TI,22);
     S.put(LIM-S.Y,function(x,y){ var ley=m.ant?30:0, B=Math.min(y+260,LIM-36-ley), A=B-y-34, sw=AN/12, mx=1; m.act.concat(m.ant||[]).forEach(function(v){ if(v>mx)mx=v; }); x.fillStyle='#8C988F'; x.fillRect(M,B-1,AN,2);
-      m.nom.forEach(function(t,i){ var c=M+(i+0.5)*sw, va=m.act[i]||0, vp=m.ant?m.ant[i]||0:0, w=m.ant?24:44, q=m.ant?c+1.5:c-22, h; if(vp>0){ h=vp/mx*A; caja(x,c-1.5-w,B-h,w,h,[Math.min(4,h/2),0],'#B7C0BA'); }
-        if(va>0){ h=va/mx*A; caja(x,q,B-h,w,h,[Math.min(4,h/2),0],VP); tx(x,m.txt[i],q+w/2,B-h-8,bo(m.ant?17:19),TI,'center'); } tx(x,t,c,B+25,fb(19,i<m.n),i<m.n?TI:'#8C988F','center'); });
+      m.nom.forEach(function(t,i){ var c=M+(i+0.5)*sw, va=m.act[i]||0, vp=m.ant?m.ant[i]||0:0, w=m.ant?24:44, q=m.ant?c+1.5:c-22, h; if(vp>0){ h=vp/mx*A; caja(x,c-1.5-w,B-h,w,h,[Math.min(4,h/2),0],'#B7C0BA'); if(m.txtAnt)tx(x,m.txtAnt[i],va>0?c-3:c-1.5-w/2,B-h-8,bo(17),'#5B6760',va>0?'right':'center'); }
+        if(va>0){ h=va/mx*A; caja(x,q,B-h,w,h,[Math.min(4,h/2),0],VP); tx(x,m.txt[i],vp>0?c+3:q+w/2,B-h-8,bo(m.ant?17:19),TI,vp>0?'left':'center'); } tx(x,t,c,B+25,fb(19,i<m.n),i<m.n?TI:'#8C988F','center'); });
       if(ley){ var q=M; [[VP,String(m.anio)],['#B7C0BA',(m.anio-1)+' (mismo mes)']].forEach(function(l){ caja(x,q,B+43,16,16,4,l[0]); tx(x,l[1],q+23,B+57,fb(17),TI); q+=50+mt(l[1],fb(17)); }); } }); }
 
   /* columnas: [título, ancho (0 = lo que sobre), alineación, clave] */
   var COL={
     pr:{n:18.5,e:17,p:12,g:11,h:36,hc:36,lo:24,dl:[70,28,20],c:[['Lote',58,'l','lote'],['Suerte Ing.',92,'l','suerte'],['Sector',152,'l','sector'],['Área (ha)',74,'r','area'],['Labor actual',0,'l','labor'],['Fecha corte',88,'c','fc'],['Días lucro',80,'c','dias']]},
     s2:{n:17,e:15.5,p:9,g:8,h:33,hc:36,lo:21,c:[['Lote',49,'l','lote'],['Suerte Ing.',82,'l','suerte'],['Sector',0,'l','sector'],['Área',47,'r','area'],['Siembra',72,'r','fs']]},
-    pd:{n:16,e:14.5,p:9,g:10,h:0,hc:30,lo:20.5,dl:[64,20,17],c:[['#',18,'r','i'],['Lote',44,'l','lote'],['Suerte Ing.',78,'l','suerte'],['Hacienda',77,'l','hda'],['Sector',131,'l','sector'],['Área (ha)',60,'r','area'],['Labor actual',0,'l','labor'],['Fecha corte',80,'c','fcL'],['Días lucro',72,'c','dias']]},
-    se:{n:17,e:15.5,p:12,g:10,h:0,hc:30,lo:20.5,c:[['#',20,'r','i'],['Lote',66,'l','lote'],['Suerte Ing.',110,'l','suerte'],['Hacienda',150,'l','hda'],['Sector',0,'l','sector'],['Área (ha)',90,'r','area'],['Fecha de siembra',170,'c','fsL']]}};
+    pd:{n:17,e:15,p:9,g:10,h:0,hc:30,lo:20.5,dl:[64,20,17],c:[['#',18,'r','i'],['Lote',50,'l','lote'],['Suerte Ing.',88,'l','suerte'],['Sector',160,'l','sector'],['Área (ha)',68,'r','area'],['Labor actual',0,'l','labor'],['Fecha corte',80,'c','fcL'],['Días lucro',72,'c','dias']]},
+    se:{n:17,e:15.5,p:12,g:10,h:0,hc:30,lo:20.5,c:[['#',20,'r','i'],['Lote',80,'l','lote'],['Suerte Ing.',140,'l','suerte'],['Sector',0,'l','sector'],['Área (ha)',90,'r','area'],['Fecha de siembra',170,'c','fsL']]}};
   function cols(T,x0,w){ var fijo=T.c.reduce(function(a,c){return a+c[1];},0), li=w-2*T.p-T.g*(T.c.length-1)-fijo, q=x0+T.p; return T.c.map(function(c){ var a=c[1]||li, r={t:c[0],a:c[2],k:c[3],x:q,w:a}; if(c[3]==='labor'){ r.x+=12; r.w-=12; } q+=a+T.g; r.px=r.a==='r'?r.x+r.w:r.a==='c'?r.x+r.w/2:r.x; r.al={l:'left',r:'right',c:'center'}[r.a]; return r; }); }
   function cabT(x,y,T,x0,w,c){ caja(x,x0,y,w,T.hc,[12,0],c); cols(T,x0,w).forEach(function(k){ tx(x,k.t,k.px,y+T.hc/2+5.5,cabe(k.t,k.w+(k.k==='i'?4:6),T.e,bo),'#fff',k.al); }); }
   function filaT(x,y,h,T,x0,w,f){ x.fillStyle='#E6EBE3'; x.fillRect(x0,y+h-1.5,w,1.5); var n=T.n, b=y+h/2+n*0.33;
