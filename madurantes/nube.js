@@ -73,17 +73,20 @@ function bajar(){
     api('GET','/rest/v1/osa_cargas?actual=eq.true&select=id,nombre,fecha,cargado,hoja,cols&limit=1'),
     todas('/rest/v1/cosechas?select=k,datos'),
     todas('/rest/v1/correcciones?select=k,campo,datos'),
-    todas('/rest/v1/ppto27?select=k,valor'),
+    todas('/rest/v1/ppto27?select=k,valor,actualizado'),
     opcional(todas('/rest/v1/madurantes_suertes?select=k,datos,por,actualizado')),
-    opcional(api('GET','/rest/v1/madurantes_config?select=datos,por,actualizado&id=eq.1'))
+    opcional(api('GET','/rest/v1/madurantes_config?select=datos,por,actualizado&id=eq.1')),
+    /* Resumen APS, solo lectura: qué suertes están en renovación. Si no se puede leer, se conserva lo último bajado */
+    todas('/rest/v1/aps_suertes?select=datos&borrada=eq.false&order=id').catch(function(e){ if(sinRed(e)||(e&&(e.sesionVencida||e.status===401)))throw e; return null; })
   ]).then(function(x){
     var c=x[0]&&x[0][0];
     R.cosechas={}; x[1].forEach(function(r){ R.cosechas[r.k]=r.datos; });
     R.edits={}; x[2].forEach(function(r){ (R.edits[r.k]=R.edits[r.k]||{})[r.campo]=r.datos; });
-    R.ppto27={}; x[3].forEach(function(r){ R.ppto27[r.k]=r.valor; });
+    R.ppto27={}; R.pptoT={}; x[3].forEach(function(r){ R.ppto27[r.k]=r.valor; R.pptoT[r.k]=r.actualizado; });
     R.sinTabla=!!(x[4]&&x[4]._sinTabla)||!!(x[5]&&x[5]._sinTabla);
     R.mad={}; if(Array.isArray(x[4]))x[4].forEach(function(r){ var d=r.datos||{}; d.por=r.por; d.act=r.actualizado; R.mad[r.k]=d; });
     R.config=Array.isArray(x[5])&&x[5][0]?x[5][0].datos:null;
+    R.aps=x[6]?x[6].map(function(r){ var d=r.datos||{}; return {suerte:d.suerte,fc:d.fc,fs:d.fs,labor:d.labor}; }):((E&&E.aps)||[]);
     if(!c){ R.osa=null; return R; }
     if(E&&E.osa&&E.osa.id===c.id&&E.osa.rows&&E.osa.rows.length){ R.osa=E.osa; return R; }
     return todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=i,fila&order=i').then(function(f){

@@ -36,6 +36,15 @@ function fechaDe(s){ return new Date(Date.UTC(1899,11,30)+Math.floor(s)*864e5); 
 function mesDe(s){ return fechaDe(s).getUTCMonth()+1; }
 function anioDe(s){ return fechaDe(s).getUTCFullYear(); }
 function same(a,b){ if(a==null&&b==null)return true; if(typeof a==='number'||typeof b==='number')return Math.abs(num(a)-num(b))<1e-9; return String(a==null?'':a).trim()===String(b==null?'':b).trim(); }
+/* 31-dic-2026 (él): suerte ya cortada que está en el Resumen APS (descepada, preparación…) = en renovación: sin caña ni edad, no se madura,
+   aunque el OSA todavía traiga la variedad vieja. Deja de valer cuando el OSA trae la siembra o un corte posterior. */
+function renovAps(l,suerte,fuc,cortes,hoy){ var c=String(suerte==null?'':suerte).trim(); if(!c||!l||isNaN(fuc)||!(cortes>0))return null;
+  for(var i=0;i<l.length;i++){ var a=l[i]||{}; if(String(a.suerte||'').trim()===c&&typeof a.fc==='number'&&a.fc<=hoy&&Math.abs(fuc-a.fc)<=15)return a; } return null; }
+/* 31-dic-2026 (él): un TCH guardado antes de la siembra era de la caña vieja: no se usa y se pide el nuevo.
+   Se compara con la fecha en que se puso el TCH (tT), no con la de otros cambios de la suerte. Sin fecha guardada, se deja. */
+function antesDe(iso,siembra){ if(!iso||isNaN(siembra))return false; var ms=Date.parse(iso); if(isNaN(ms))return false; return Math.floor((ms-5*36e5)/864e5)+25569<siembra; }
+/* 31-dic-2026 (él): «2028» en el PPTO no es un TCH: la suerte no estaba sembrada al presupuestar */
+function tchPpto(v){ var n=num(v); return n>=1000?NaN:n; }
 function nvar(v){ return String(v==null?'':v).toUpperCase().replace(/\s+/g,' ').replace(/\s*-\s*/g,'-').trim(); }
 function esRenovacion(v){ return /^renovaci[oó]n$/i.test(String(v==null?'':v).trim()); }
 
@@ -65,8 +74,10 @@ function calcular(E,hoy){
     var co=(E.cosechas||{})[k], fuc=fq, cosApp=false;
     if(co&&typeof co.fecha==='number'&&(isNaN(fq)||co.fecha>fq)){ fuc=co.fecha; cosApp=true;
       if(!(ed['Numero Cortes']&&same(ed['Numero Cortes'].base,val(r,'Numero Cortes'))))cortes=cortes+1; }
-    var renovOSA=esRenovacion(v['Variedad']), m=(E.mad||{})[k]||{};
-    var p27=(E.ppto27||{})[k], tchM=num(m.tch), tchP=num(p27);
+    var rAps=esRenovacion(v['Variedad'])?null:renovAps(E.aps,v['Suerte Ing.'],fuc,cortes,hoy), renovOSA=esRenovacion(v['Variedad'])||!!rAps, m=(E.mad||{})[k]||{};
+    var p27=(E.ppto27||{})[k], tchM=num(m.tch), tchP=tchPpto(p27);
+    var siem=num(v['Fecha Siembra']); if(cortes===0&&!isNaN(fuc)&&(isNaN(siem)||fuc>siem))siem=fuc;
+    var viejo=null; if(!isNaN(tchM)&&antesDe(m.tT||m.t||m.act,siem)){ viejo=tchM; tchM=NaN; } if(!isNaN(tchP)&&antesDe((E.pptoT||{})[k],siem)){ if(viejo==null)viejo=tchP; tchP=NaN; } if(!isNaN(tchM)||!isNaN(tchP))viejo=null;
     var tch=!isNaN(tchM)?tchM:(!isNaN(tchP)?tchP:NaN), fuenteTch=!isNaN(tchM)?'app':(!isNaN(tchP)?'ppto':'');
     var renov=m.renov!=null?!!m.renov:false;
     var edad=renovOSA?0:(isNaN(fuc)?NaN:(hoy-fuc)/MES);
@@ -77,7 +88,7 @@ function calcular(E,hoy){
     var o={k:k,i:i,norte:!!norte[hda],zona:zona[hda]||'',hda:hda,hdaCorta:String(hda||'').replace(/^\d+\s+/,'').replace(/\s*\(.*\)\s*$/,''),
       sector:v['Sector'],lote:lote,suerte:v['Suerte Ing.'],area:isNaN(area)?0:area,campo:aCampo,areaOsa:isNaN(ao)?null:ao,variedad:v['Variedad'],cortes:cortes,
       plantilla:cortes===0,fuc:isNaN(fuc)?null:fuc,cosApp:cosApp,edad:isNaN(edad)?null:edad,
-      tch:isNaN(tch)?null:tch,fuenteTch:fuenteTch,ppto27:p27,renov:renov,renovOSA:renovOSA,pend:!!m.pend,
+      tch:isNaN(tch)?null:tch,fuenteTch:fuenteTch,tchViejo:viejo,p27Vale:!isNaN(tchP),ppto27:p27,renov:renov,renovOSA:renovOSA,renovAps:rAps?String(rAps.labor||'En renovación'):'',pend:!!m.pend,
       dosis:d,ts:d&&!isNaN(tch)?dosisL(tch,d.ts):null,th:d&&!isNaN(tch)?dosisL(tch,d.th):null,
       fs:d&&!isNaN(tch)?dosisL(tch,d.fs):null,fh:d&&!isNaN(tch)?dosisL(tch,d.fh):null,b:d&&d.b!=null&&!isNaN(num(d.b))?num(d.b):null,
       mesesCos:meses,fEst:isNaN(fEst)?null:fEst,mesFinal:isNaN(fEst)?null:mesDe(fEst),edadPond:isNaN(fEst)?null:(fEst-fuc)/MES,
@@ -125,8 +136,8 @@ function estado(o,hoy){
   if(d<0)return 'vencido'; if(d<=7)return 'semana'; if(d<=14)return 'urgente'; if(d<=31)return 'proximo'; return 'programado';
 }
 /* Razón por la que falta una dosis */
-function faltaDosis(o,campo){ if(o.ap==='no')return 'Con restricción: no se aplica'; if(o.excluida)return 'En renovación según el OSA'; if(o.tch==null)return 'Falta el TCH presupuestado'; if(!o.dosis)return 'Variedad sin dosis en la tabla'; if(o.dosis[campo]==null||o.dosis[campo]==='')return 'La tabla no trae este dato (ND)'; return ''; }
+function faltaDosis(o,campo){ if(o.ap==='no')return 'Con restricción: no se aplica'; if(o.excluida)return o.renovAps?'En renovación según el Resumen APS':'En renovación según el OSA'; if(o.tch==null)return o.tchViejo!=null?'Recién sembrada: falta el TCH nuevo':'Falta el TCH presupuestado'; if(!o.dosis)return 'Variedad sin dosis en la tabla'; if(o.dosis[campo]==null||o.dosis[campo]==='')return 'La tabla no trae este dato (ND)'; return ''; }
 
-window.MOTOR={hermanas:hermanas,MES:MES,DOSIS0:DOSIS0,CONFIG0:CONFIG0,config:config,calcular:calcular,estado:estado,faltaDosis:faltaDosis,buscarDosis:buscarDosis,
+window.MOTOR={tchPpto:tchPpto,hermanas:hermanas,MES:MES,DOSIS0:DOSIS0,CONFIG0:CONFIG0,config:config,calcular:calcular,estado:estado,faltaDosis:faltaDosis,buscarDosis:buscarDosis,
   keyOf:keyOf,nlote:nlote,num:num,hoySerial:hoySerial,fechaDe:fechaDe,mesDe:mesDe,anioDe:anioDe,nvar:nvar,RENAME:RENAME};
 })();
