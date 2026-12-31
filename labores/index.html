@@ -1748,7 +1748,7 @@ function rgPintaAct(){ var a=document.querySelector('#screen .actionbar'); if(a)
 function scrRegistro(){
   var d=V.draft, L=rgSel(), h='', mal=d.g==='mal'; if(!L.length)V.step=0; var n=V.step, uno=L.length===1;
   if(n===0)h=rgCab(1,'¿Qué labor y en qué lotes?')+rgBts('g',RG_G,d.g)+'<div class="search rg-q">'+ic('buscar',24)+'<input id="rgQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar lote, suerte o sector" aria-label="Buscar lote" value="'+esc(d.q)+'"></div><div id="rgL" class="rg-li">'+rgLista()+'</div>';
-  else if(n===1){ if(!mal&&d.fe===null)d.fe=HOY; var on=d.otra?'otra':d.fe===null?'sin':d.fe===HOY?'hoy':d.fe===HOY-1?'ayer':'otra', sf=mal&&yOf(HOY)<=ANO_SF;
+  else if(n===1){ if(!mal&&d.fe===null)d.fe=HOY; var on=d.otra?'otra':d.fe===null?'sin':d.fe===HOY?'hoy':d.fe===HOY-1?'ayer':'otra', sf=mal&&sfOk();
     h=rgCab(2,'¿Cuándo y cuánto se hizo?',L)+'<h4 class="rg-t">Fecha</h4>'+rgBts('fe',[['hoy','Hoy'],['ayer','Ayer'],['otra','Otra fecha']].concat(sf?[['sin','Sin fecha']]:[]),on,sf?'dos':'')+
       (on==='otra'?'<label class="rg-s"><span>Fecha de la labor</span><input type="date" id="rgF" max="'+iso(HOY)+'" value="'+(d.fe?iso(d.fe):'')+'"></label>':'')+
       '<p class="rg-p" id="rgFt">'+rgFeP()+'</p><h4 class="rg-t">Hectáreas hechas</h4><div class="rg-li">'+
@@ -1769,7 +1769,7 @@ function scrRegistro(){
 function rgFeP(){ var d=V.draft; return d.fe===undefined?'Escoja la fecha.':d.fe===null?'Queda hecha, pero no cuenta en «a tiempo».':rgDia(d.fe)+(d.prev?'. <b>Es la misma del registro anterior;</b> cámbiela si fue otra.':''); }
 /* Lo que impide seguir en cada paso; vacío = puede seguir */
 function rgError(n){ var d=V.draft, L=rgSel(), e=''; if(!L.length)return 'Marque por lo menos un lote.';
-  if(n===1){ if(d.fe===undefined)return 'Escoja la fecha de la labor.'; if(d.fe>HOY)return 'La fecha no puede ser después de hoy.'; if(d.fe===null&&(d.g!=='mal'||yOf(HOY)>ANO_SF))return 'Escoja la fecha de la labor.';
+  if(n===1){ if(d.fe===undefined)return 'Escoja la fecha de la labor.'; if(d.fe>HOY)return 'La fecha no puede ser después de hoy.'; if(d.fe===null&&(d.g!=='mal'||!sfOk()))return 'Escoja la fecha de la labor.';
     if(d.fe&&cieDe(yOf(d.fe)))return yOf(d.fe)+' ya está cerrado. Regístrela desde la ventana de la suerte, en Pendientes.';
     L.some(function(o){ var x=o.x, a=rgHa(x), l='Lote '+o.r.lote+': '; if(d.fe&&d.fe<x.corte)e=l+'la fecha es antes '+(x.tipo==='PLANTILLA'?'de la siembra':'del corte')+' ('+fdate(x.corte)+').'; else if(!(a>0))e=l+'escriba las hectáreas hechas.'; else if(a>x.pend+0.001)e=l+'no puede pasar de '+ha(x.pend)+' ha.'; return e; }); }
   if(n===2)L.some(function(o){ var x=o.x, l=' del lote '+o.r.lote+'.'; if(d.g!=='mal'&&!rgSu(x))e='Escoja el suelo'+l; else if(!rgIm(x))e='Escoja '+(d.g==='rot'?'el implemento':'el tipo de aplicación')+l; else if(!rgQn(x))e='Escoja quién hizo la labor'+l; return e; });
@@ -1990,7 +1990,7 @@ function tbLis(k,l,cls,tit,sub){ var n=l.length, v=TB.m[k]?l:l.slice(0,3);
 function tbHecho(tab){ var o={IDEAL:0,NORMAL:0,TARDIO:0,t:0,sf:0,p:0}; dashRecs(tab).forEach(function(x){ if(TB.q&&(x.tec||'Sin técnico')!==TB.q)return; o.p+=x.pend; if(!(x.real>0))return; o.t+=x.real; if(!x.f)o.sf+=x.real; if(o[x.op]!=null)o[x.op]+=x.real; }); return o; }
 function tbPct(v){ var t=v.reduce(function(a,b){return a+b;},0), w=v.map(function(x){return x/t*100;}), f=w.map(Math.floor), r=100-f.reduce(function(a,b){return a+b;},0); w.map(function(x,i){return [x-f[i],i];}).sort(function(a,b){return b[0]-a[0];}).slice(0,r).forEach(function(x){f[x[1]]++;}); return f; }
 function scrTablero(){
-  var ano=dashAno(), pas=ano<yOf(HOY), cer=cieDe(ano), L=cer?[]:tbFilas(), T=tbTecs(L), HT={}; if(cer)CIE_L.forEach(function(l){ if(TB.f==='todas'||l[0].indexOf(TB.f)===0)recsCierre(cer,l[0]).forEach(function(x){ var q=x.tec||'Sin técnico'; HT[q]=(HT[q]||0)+x.real; HT['']=(HT['']||0)+x.real; }); }); if(cer)T=Object.keys(HT).filter(Boolean).sort(function(a,b){return (a==='Sin técnico')-(b==='Sin técnico')||HT[b]-HT[a];}); if(TB.q&&T.indexOf(TB.q)<0)TB.q='';
+  var ano=dashAno(), cer=cieDe(ano), pas=ano<yOf(HOY)||!!cer, L=cer?[]:tbFilas(), T=tbTecs(L), HT={}; if(cer)CIE_L.forEach(function(l){ if(TB.f==='todas'||l[0].indexOf(TB.f)===0)recsCierre(cer,l[0]).forEach(function(x){ var q=x.tec||'Sin técnico'; HT[q]=(HT[q]||0)+x.real; HT['']=(HT['']||0)+x.real; }); }); if(cer)T=Object.keys(HT).filter(Boolean).sort(function(a,b){return (a==='Sin técnico')-(b==='Sin técnico')||HT[b]-HT[a];}); if(TB.q&&T.indexOf(TB.q)<0)TB.q='';
   var S1=tbSel(L,TB.f,TB.q), P=[].concat.apply([],S1.map(function(s){return s.p;})), nP=P.length, f=TB.f;
   var tar=tbUrg(S1,function(x){return x.o==='bad';}), ven=tbUrg(S1,function(x){return x.d!=null&&x.d>=0&&x.d<=7;}), hoyT=sdate(HOY).getUTCDate()+' de '+MESES[sdate(HOY).getUTCMonth()];
   var col=['bad','warn','ok','na'].map(function(o){ return {o:o,l:S1.filter(function(s){return s.o===o;})}; }).filter(function(c){return c.l.length;}); if(!col.some(function(c){return c.o===TB.c;}))TB.c='';
@@ -2185,7 +2185,10 @@ var ANO_SF=2026; /* las malezas sin fecha son todas de 2026; desde 2027 la fecha
 function serF(d){ return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5); }
 function finDe(a){ return Math.round((Date.UTC(a,11,31)-Date.UTC(1899,11,30))/864e5); }
 function cieDe(a){ return (S.cierres||{})[a]||null; }
-function porCerrar(){ return dashAnos().filter(function(a){return a<yOf(HOY)&&!cieDe(a);})[0]||null; }
+/* Se cierra desde el mismo 31 de diciembre (él, 31-dic-2026) */
+function porCerrar(){ return dashAnos().filter(function(a){return HOY>=finDe(a)&&!cieDe(a);})[0]||null; }
+/* Malezas «Sin fecha»: solo mientras 2026 siga abierto; después no contarían en ningún año */
+function sfOk(){ return yOf(HOY)<=ANO_SF&&!cieDe(ANO_SF); }
 /* ¿La labor ya existía ese día? Las que se agregan a mano llevan la hora en el id */
 function existia(x,fin){ if(x.corte>fin||(x.creada&&x.creada.fecha>fin))return false; var m=/^[NM](\d{13})(-p\d+)*$/.exec(x.id); return !m||serF(new Date(+m[1]))<=fin; }
 var CIE_L=[['rot1','1ra roturación'],['rot2','2da roturación'],['fert','Fertilización única o 1ra'],['fert2','2da fertilización'],['mal','Malezas']];
@@ -2221,7 +2224,7 @@ function abrirCierre(){ if(!puedeEditar())return; HOY=hoySerial(); var a=porCerr
 function pintarCierre(){ var a=CID.a, F=fotoAno(a), R=cieRes(F), sig=CIE_L.reduce(function(s,l){return s+sum(recsVivos(l[0],a+1),'real');},0); CID.R=JSON.stringify(R);
   pintarCI('Cerrar año '+a,'Revise antes de confirmar','<h3>Queda guardado en '+a+'</h3>'+R.l.map(function(l){ return cieFi(l[1],l[0]==='mal'&&R.sf>0.001?ha(R.sf)+' ha no tienen fecha y quedan en '+a:'',ha(l[2])+' ha'); }).join('')+
     '<h3>Quedó por hacer al 31 de diciembre</h3>'+cieFi(nSte(R.s)+' · '+nLab(R.n),'Pasa a '+(a+1)+' con su fecha de corte o siembra, sus días y su contratista',ha(R.h)+' ha')+
-    '<p class="cie-v">'+(sig>0.001?'Ya registró '+ha(sig)+' ha con fecha de '+(a+1)+': cuentan en '+(a+1)+'.':'Lo que registre con fecha de '+(a+1)+' cuenta en '+(a+1)+'.')+(a===ANO_SF?' Desde '+(a+1)+', malezas también pide la fecha.':'')+'</p><p>Después del cierre, '+a+' no se vuelve a abrir. Solo usted puede corregirlo, y cada corrección queda anotada.</p>',
+    '<p class="cie-v">'+(sig>0.001?'Ya registró '+ha(sig)+' ha con fecha de '+(a+1)+': cuentan en '+(a+1)+'.':'Lo que registre con fecha de '+(a+1)+' cuenta en '+(a+1)+'.')+(a===ANO_SF?' Desde '+(HOY===finDe(a)?'el cierre':a+1)+', malezas también pide la fecha.':'')+'</p>'+(HOY===finDe(a)?'<p>Hoy todavía es 31 de diciembre: si después del cierre registra algo hecho hoy, la aplicación le pide confirmar y lo suma a '+a+'.</p>':'')+'<p>Después del cierre, '+a+' no se vuelve a abrir. Solo usted puede corregirlo, y cada corrección queda anotada.</p>',
     '<button class="bx gh" data-cie="cerrar">Volver</button><button class="bx cie-o" data-cie="ok">Cerrar año '+a+'</button>'); }
 function cieOk(){ if(!puedeEditar()||CID.m!=='cerrar')return; var a=CID.a; if(porCerrar()!==a){ cerrarCI(); return; } if(!enLinea()){ cieDice('Necesita internet para cerrar el año.'); return; }
   var F=fotoAno(a); if(JSON.stringify(cieRes(F))!==CID.R){ pintarCierre(); cieDice('Los datos cambiaron mientras revisaba. Revise de nuevo y confirme.'); return; }
@@ -2275,7 +2278,7 @@ function regsHTML(x){ var l=regsDe(x), f=V.sm.form&&V.sm.form.id===x.id?V.sm.for
     if(m==='an')return '<div class="re-r re-an"><p><b>¿Anular este registro?</b><br>'+esc(reTx(e,x))+'<br>'+(e.cerrada?'La labor se vuelve a abrir.':esc(nombreLab(x))+(x.cerrada?' sigue cerrada sin realizar.':' queda con <b>'+ha(r2(x.pend+e.area))+' ha</b> por hacer.'))+'</p><div class="re-b"><button class="re-x" data-sm="g-an" data-id="'+x.id+'">Sí, anular</button><button data-sm="x">Cancelar</button></div></div>';
     if(m==='re'){ var pr=x.labor==='prep', mal=x.labor==='mal', q=reQn(e), il=implDe(x.labor); if(e.det&&il.indexOf(e.det)<0)il=[e.det].concat(il);
       return '<div class="re-r re-f"><b class="re-t">Corregir registro</b><label>Hectáreas<input class="in" id="re-a" inputmode="decimal" autocomplete="off" value="'+String(e.area).replace('.',',')+'"></label><label>Fecha de realización<input class="in" type="date" id="re-f" max="'+iso(HOY)+'" value="'+(e.fecha?iso(e.fecha):'')+'"'+(mal&&!e.fecha?' disabled':'')+'></label>'+
-        (mal&&(yOf(HOY)<=ANO_SF||!e.fecha)?'<label class="re-sf"><input type="checkbox" id="re-sf"'+(e.fecha?'':' checked')+'>Sin fecha</label>':'')+
+        (mal&&(sfOk()||!e.fecha)?'<label class="re-sf"><input type="checkbox" id="re-sf"'+(e.fecha?'':' checked')+'>Sin fecha</label>':'')+
         (pr?'':'<label>'+(x.labor==='rot'?'Implemento':'Tipo de aplicación')+'<select class="in" id="re-m">'+opcs(il,e.det||'','Elija…')+'</select></label><label>Quién la hizo<select class="in" id="re-q">'+opcs(quienes(q),q,'Elija…')+'</select></label>')+
         (pr||mal?'':'<label>Condición del suelo<select class="in" id="re-s">'+sueloOpc(e.suelo||'','Elija…')+'</select></label>')+
         '<label>Observación<input class="in" id="re-o" maxlength="160" autocomplete="off" value="'+esc(e.obs||'')+'"></label><div class="re-b"><button class="re-ok" data-sm="g-re" data-id="'+x.id+'">Guardar corrección</button><button data-sm="x">Cancelar</button></div></div>'; }
@@ -2422,7 +2425,7 @@ function timeline(kind, months){
     return '<button class="'+(has?'has':'')+'" data-dtl="'+kind+'" data-dm="'+i+'" aria-pressed="'+on+'" '+(has||on?'':'disabled')+'>'+q[1]+'</button>';}).join('')+'</div>';
 }
 function renderDash(){
-  var tab=D.tab, all=dashRecs(tab), ano=dashAno(), anos=dashAnos(), fe=tab.indexOf('fert')===0, cer=cieDe(ano), pas=ano<yOf(HOY), RG=cer?cer.rules:S.rules, cor=!!cer&&puedeEditar();
+  var tab=D.tab, all=dashRecs(tab), ano=dashAno(), anos=dashAnos(), fe=tab.indexOf('fert')===0, cer=cieDe(ano), pas=ano<yOf(HOY)||!!cer, RG=cer?cer.rules:S.rules, cor=!!cer&&puedeEditar();
   var base=dfilter(all,null);
   var prog=sum(base,'prog'), real=sum(base,'real'), pend=sum(base,'pend'), cerr=sum(base,'cerr');
   var withD=base.filter(function(x){return x.real>0 && x.dias>0;}), avgD=withD.length?withD.reduce(function(s,x){return s+x.dias;},0)/withD.length:0;
@@ -2968,7 +2971,7 @@ function tarjetaLab(x,ed){
       (f!=='cerrar'?'<button class="lnk bad" data-sm="cerrar-f" data-id="'+x.id+'">No se realizó (cerrar con motivo)</button>':'')+'</div>';
     if(f==='reg'||f==='cerrar'||(asig&&!f)){
       h+='<div class="lab-form">'+(f==='cerrar'?'':'<div class="fr"><label for="sm-a-'+x.id+'">Hectáreas</label><input class="in" id="sm-a-'+x.id+'" inputmode="decimal" value="'+String(x.pend).replace('.',',')+'"></div>'+
-        '<div class="fr"><label for="sm-f-'+x.id+'">Fecha de realización</label><input class="in" type="date" id="sm-f-'+x.id+'" value="'+iso(HOY)+'" max="'+iso(HOY)+'">'+(x.labor==='mal'&&yOf(HOY)<=ANO_SF?'<label class="sinf"><input type="checkbox" data-sinf="'+x.id+'" id="sm-sf-'+x.id+'">Sin fecha</label>':'')+'</div>'+(x.labor==='prep'?'':'<div class="fr"><label for="sm-m-'+x.id+'">'+(x.labor==='rot'?'Implemento':'Tipo de aplicación')+'</label><select class="in" id="sm-m-'+x.id+'">'+opcs(implDe(x.labor).concat(ruImpl(x)&&implDe(x.labor).indexOf(ruImpl(x))<0?[ruImpl(x)]:[]),ruImpl(x),'Elija…')+'</select></div><div class="fr"><label for="sm-q-'+x.id+'">Quién la hizo</label><select class="in" id="sm-q-'+x.id+'">'+opcs(quienes(emp),emp,'Elija…')+'</select></div>')+(x.labor==='rot'||x.labor==='fert'?'<div class="fr"><label for="sm-su-'+x.id+'">Condición del suelo</label><select class="in" id="sm-su-'+x.id+'">'+sueloOpc('','Elija…')+'</select></div>':'')+(x.labor==='mal'&&yOf(HOY)<=ANO_SF?'<div class="small" id="sm-sn-'+x.id+'" hidden>Queda hecha, pero no cuenta en «a tiempo».</div>':''))+
+        '<div class="fr"><label for="sm-f-'+x.id+'">Fecha de realización</label><input class="in" type="date" id="sm-f-'+x.id+'" value="'+iso(HOY)+'" max="'+iso(HOY)+'">'+(x.labor==='mal'&&sfOk()?'<label class="sinf"><input type="checkbox" data-sinf="'+x.id+'" id="sm-sf-'+x.id+'">Sin fecha</label>':'')+'</div>'+(x.labor==='prep'?'':'<div class="fr"><label for="sm-m-'+x.id+'">'+(x.labor==='rot'?'Implemento':'Tipo de aplicación')+'</label><select class="in" id="sm-m-'+x.id+'">'+opcs(implDe(x.labor).concat(ruImpl(x)&&implDe(x.labor).indexOf(ruImpl(x))<0?[ruImpl(x)]:[]),ruImpl(x),'Elija…')+'</select></div><div class="fr"><label for="sm-q-'+x.id+'">Quién la hizo</label><select class="in" id="sm-q-'+x.id+'">'+opcs(quienes(emp),emp,'Elija…')+'</select></div>')+(x.labor==='rot'||x.labor==='fert'?'<div class="fr"><label for="sm-su-'+x.id+'">Condición del suelo</label><select class="in" id="sm-su-'+x.id+'">'+sueloOpc('','Elija…')+'</select></div>':'')+(x.labor==='mal'&&sfOk()?'<div class="small" id="sm-sn-'+x.id+'" hidden>Queda hecha, pero no cuenta en «a tiempo».</div>':''))+
         '<div class="fr"><input class="in" id="sm-o-'+x.id+'" placeholder="Observación / motivo'+(f==='cerrar'?' (obligatorio)':' (obligatorio para cerrar)')+'"></div>'+(f==='cerrar'?'':'<div class="fr"><button class="bx ok" data-sm="g-reg" data-id="'+x.id+'">'+ic('check',18)+'Registrar</button></div>')+
         '<button class="bx warn" data-sm="g-cerrar" data-id="'+x.id+'">⊘ Cerrar sin realizar (0 ha · clima u otra razón)</button>'+(f?'<button class="bx gh" data-sm="x">Cancelar</button>':'')+'</div>';
     }
@@ -3014,7 +3017,7 @@ SM.addEventListener('click',function(ev){
   if(a==='g-asig'&&x){ var emp=valIn('sm-e-'+id), imp=valIn('sm-i-'+id);
     if(!emp){ toast('Elija el contratista.'); return; }
     x.asig=asigN(emp,imp||x.det); if(imp&&x.labor!=='prep')x.det=imp; V.sm.form=null; guardarSM('Labor asignada a '+empL(emp)+'.'); return; }
-  if(a==='g-reg'&&x){ var sf=SM.querySelector('#sm-sf-'+id), sinF=x.labor==='mal'&&!!sf&&sf.checked /* malezas sin fecha, mientras él lleve los Excel (25-dic) */, area=numIn('sm-a-'+id), fe=sinF?null:serialDe(valIn('sm-f-'+id)), obs=valIn('sm-o-'+id);
+  if(a==='g-reg'&&x){ var sf=SM.querySelector('#sm-sf-'+id), sinF=x.labor==='mal'&&!!sf&&sf.checked /* malezas sin fecha, mientras él lleve los Excel (25-dic) */, area=numIn('sm-a-'+id), fe=sinF&&sfOk()?null:serialDe(valIn('sm-f-'+id)), obs=valIn('sm-o-'+id);
     if(!(area>0)){ toast('Escriba las hectáreas hechas.'); return; }
     if(area>x.pend+0.001){ toast('No puede pasar de '+ha(x.pend)+' ha pendientes.'); return; }
     if(!sinF&&fe<x.corte){ toast('La fecha no puede ser antes '+(x.tipo==='PLANTILLA'?'de la siembra':'del corte')+'.'); return; }
