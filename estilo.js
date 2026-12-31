@@ -240,7 +240,7 @@ var css=`
   .inv .inv-tabs button{flex:1 1 0;height:72px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:15px;border-bottom:0}
   .inv .inv-tabs button[aria-pressed="true"]{border-top-color:var(--sol)}.inv .inv-tabs svg{display:block}
   .tec .tec-tabs{padding:0 16px}.tec .tec-tabs button{flex:1}
-  .inv .inv-bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;padding:16px 16px 0}.inv .inv-bar>*{grid-column:1/-1;min-width:0}.inv .inv-bar>.inv-search{grid-column:span 7}.inv .inv-bar>.inv-filbtn{grid-column:span 5}.inv .inv-bar>.inv-semi{grid-column:span 5}.inv .inv-bar>.inv-semi+.inv-dl{grid-column:span 7}.inv .inv-bar .inv-search{padding:0 10px;gap:8px}.inv .inv-bar .inv-filbtn{padding:0 14px}
+  .inv .inv-bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;padding:16px 16px 0}.inv .inv-bar>*{grid-column:1/-1;min-width:0}.inv .inv-bar>.inv-search{grid-column:span 7}.inv .inv-bar>.inv-filbtn{grid-column:span 5}.inv .inv-bar>.inv-semi{grid-column:span 6}.inv .inv-bar .inv-search{padding:0 10px;gap:8px}.inv .inv-bar .inv-filbtn{padding:0 14px}
   .inv .inv-bar .inv-semi{padding:0 6px;gap:5px}.inv .inv-bar .inv-dl{gap:8px}.inv .inv-bar .inv-dl .inv-btn{padding:0 6px;gap:5px}
   .inv .inv-edad{flex:1 1 100%}.inv .inv-edad input{flex:1;min-width:0;width:auto}.inv .inv-edad .lb{flex:0 0 auto}
   .inv .inv-filtros .inv-seg{flex:1 1 100%}.inv .inv-filtros .inv-seg button{flex:1;padding:0 6px}.inv .inv-filtros>select{flex:1 1 100%}.inv.m-tabla .inv-filtros{max-height:44vh}

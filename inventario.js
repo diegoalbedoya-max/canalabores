@@ -450,12 +450,14 @@ function descargar(){
 function filtrosTexto(){
   var f=[];
   if(semActivo())return 'Semilleros disponibles · '+(U.semi==='*'?'Todas las variedades':U.semi)+' · 6 a 10 meses · Plantilla a 3 cortes · Zona Norte y Sur';
+  if(bioActivo())f.push('Suertes para bioestimular');
   f.push(U.zona==='norte'?'Zona Norte':U.zona==='sur'?'Zona Sur':'Todas las zonas');
   if(U.hda)f.push(hdaCorta(U.hda));
   if(U.tec)f.push('Técnico: '+U.tec);
   if(U.q)f.push('Búsqueda: «'+U.q+'»');
   if(U.solo==='cos')f.push('Solo cosechas digitadas'); if(U.solo==='ed')f.push('Solo con correcciones'); if(U.solo==='p27')f.push('Solo sin PPTO 2027');
   if(U.edMin!==''||U.edMax!=='')f.push('Edad '+(U.edMin!==''?'desde '+U.edMin+' ':'')+(U.edMax!==''?'hasta '+U.edMax+' ':'')+'meses');
+  if(bioActivo())f.push(bioRango());
   f.push(ordenEf()==='edDesc'?'Orden: edad de mayor a menor':ordenEf()==='edAsc'?'Orden: edad de menor a mayor':'Orden del Final');
   return f.join(' · ');
 }
@@ -476,7 +478,7 @@ function repDatos(list){
 function compartirTabla(fmt,res){ /* res = informe de «Resumen y gráficos» en vez de la tabla */
   var pdf=fmt==='pdf', tipo=pdf?'application/pdf':'image/png', que=pdf?'PDF':'Imagen';
   var s0=U.solo; if(res)U.solo=''; var list=filtered(); U.solo=s0; var d=new Date(), dd=function(n){return (n<10?'0':'')+n;};
-  var name=(res==='cos'?'Cosechas preliminares CAVI ':res?'Resumen inventario CAVI ':semActivo()?'Semilleros '+(U.semi==='*'?'todas las variedades':String(U.semi).replace(/[\\/:*?"<>|]/g,'-'))+' ':'Inventario CAVI ')+dd(d.getDate())+'-'+dd(d.getMonth()+1)+'-'+String(d.getFullYear()).slice(2)+(pdf?'.pdf':'.png'), blob;
+  var name=(res==='cos'?'Cosechas preliminares CAVI ':res?'Resumen inventario CAVI ':semActivo()?'Semilleros '+(U.semi==='*'?'todas las variedades':String(U.semi).replace(/[\\/:*?"<>|]/g,'-'))+' ':bioActivo()?'Para bioestimular CAVI ':'Inventario CAVI ')+dd(d.getDate())+'-'+dd(d.getMonth()+1)+'-'+String(d.getFullYear()).slice(2)+(pdf?'.pdf':'.png'), blob;
   if(res&&!list.length){ toast('No hay suertes con esos filtros'); return; }
   if(res==='cos'&&!cosDatos(list).F.length){ toast('No hay cosechas preliminares con esos filtros'); return; }
   if(res==='cos'&&!cosDatos(list,true).F.length){ toast('Marque al menos una suerte en la tabla'); return; }
@@ -492,7 +494,7 @@ function bajarHojas(list,cos,pdf,name){
   toast('Preparando '+(pdf?'el PDF':'la imagen')+'…');
   window.INVINF.fuentes().then(function(){
     var I=window.INVINF, P=cos==='cos'?I.cosechas(infCosechas(list)):cos?I.resumen(infResumen(list)):I.suertes(infSuertes(list)), n=P.length;
-    if(pdf)return guardarArchivo(pdfHojas(P.map(jpgDe),cos==='cos'?'Cosechas preliminares CAVI':cos?'Resumen del inventario CAVI':semActivo()?'Semilleros CAVI':'Inventario de suertes CAVI',792,612),name).then(function(){ toast('PDF descargado: '+name+' · adjúntelo en WhatsApp'); });
+    if(pdf)return guardarArchivo(pdfHojas(P.map(jpgDe),cos==='cos'?'Cosechas preliminares CAVI':cos?'Resumen del inventario CAVI':semActivo()?'Semilleros CAVI':bioActivo()?'Suertes para bioestimular CAVI':'Inventario de suertes CAVI',792,612),name).then(function(){ toast('PDF descargado: '+name+' · adjúntelo en WhatsApp'); });
     return P.reduce(function(s,c,i){ return s.then(function(){ return new Promise(function(ok,ko){ c.toBlob(function(b){ if(b)ok(b); else ko(new Error('imagen vacía')); },'image/png'); }); })
       .then(function(b){ return guardarArchivo(b,n>1?name.replace('.png',' hoja '+(i+1)+' de '+n+'.png'):name); }).then(function(){ return new Promise(function(ok){ setTimeout(ok,i<n-1?400:0); }); }); },Promise.resolve())
       .then(function(){ toast(n>1?n+' imágenes descargadas · adjúntelas en WhatsApp':'Imagen descargada: '+name+' · adjúntela en WhatsApp'); });
@@ -670,7 +672,7 @@ function fmtCell(h,v){
 /* Filtro por rango de edad (meses, admite coma) y orden por Edad a fecha reporte. */
 function numEd(x){ x=String(x==null?'':x).trim().replace(',','.'); return x===''?NaN:parseFloat(x); }
 /* Con cualquier filtro puesto, la tabla va por edad a fecha reporte de mayor a menor (él, 2026-12-12), salvo que se elija otro orden a mano */
-function hayFiltro(){ return U.zona!=='norte'||!!U.hda||!!U.tec||U.edMin!==''||U.edMax!==''||!!String(U.q||'').trim()||!!U.solo; }
+function hayFiltro(){ return U.zona!=='norte'||!!U.hda||!!U.tec||U.edMin!==''||U.edMax!==''||!!String(U.q||'').trim()||!!U.solo||bioActivo(); }
 function ordenEf(){ if(semActivo())return 'edDesc'; return U.ordenToc?U.orden:(hayFiltro()?'edDesc':'final'); }
 /* Semilleros disponibles (él, 2026-12-15): suertes con 6 a 10 meses de «Edad a fecha reporte», de Plantilla a 3 cortes
    y de la variedad buscada aunque venga compuesta (CC 16-3205/CC 05-430). Siempre en Zona Norte y Sur; lo ven todos (solo consulta). */
@@ -686,6 +688,20 @@ function semVariedades(){ var m={};
 /* Informe de semilleros: menos columnas y letra más grande (él, 2026-12-15: «se ve muy pequeño») */
 var SEMCOLS=[['Lote','Lote'],['Suerte Ing.','Suerte'],['Hda','Hacienda'],['Sector','Sector'],['Variedad','Variedad'],['Numero Cortes','Cortes'],['Area','Área (ha)'],['Z. Agro','Z. Agro'],['Planta Cosecha','Planta cosecha'],['Edad a fecha reporte','Edad (meses)']];
 function semActivo(){ return !!U.semi&&(!U.tab||U.tab==='lista'); }
+/* Suertes para bioestimular (él, 2026-12-31): de 3,8 a 7 meses de «Edad a fecha reporte», los dos extremos incluidos, sin Renovación.
+   A diferencia de Semilleros, respeta los filtros de la pantalla (zona, hacienda, técnico, edad y búsqueda). Solo consulta. */
+var BIO=[3.8,7];
+function bioActivo(){ return !!U.bio&&(!U.tab||U.tab==='lista'); }
+function esBio(r){ var e=r.v['Edad a fecha reporte']; if(typeof e!=='number'||esRenov(r.v['Variedad']))return false; e=Math.round(e*10)/10; return e>=BIO[0]&&e<=BIO[1]; }
+function bioRango(){ return nf(BIO[0],1)+' a '+BIO[1]+' meses'; }
+/* Informe: las mismas suertes por técnico (él, 2026-12-31), cada uno de mayor a menor edad. Con un técnico filtrado no se repite. */
+function bioGrupos(list,fila){ var m={}, SIN='Sin técnico asignado'; list.forEach(function(r){ var t=tecR(r)||SIN; (m[t]=m[t]||[]).push(r); });
+  return Object.keys(m).sort(function(a,b){ return (a===SIN)-(b===SIN)||a.localeCompare(b,'es'); }).map(function(t){ var L=m[t].slice().sort(function(a,b){ return b.v['Edad a fecha reporte']-a.v['Edad a fecha reporte']; }), a=L.reduce(function(s,r){ var n=num(r.v['Area']); return s+(isNaN(n)?0:n); },0);
+    return {t:t,s:L.length+(L.length===1?' suerte':' suertes')+' · '+nf(a,2)+' ha',filas:L.map(fila)}; }); }
+function bioBarHTML(list){ var a=list.reduce(function(s,r){var n=num(r.v['Area']);return s+(isNaN(n)?0:n);},0), z=U.zona==='norte'?'Zona Norte':U.zona==='sur'?'Zona Sur':'Zona Norte y Sur';
+  return '<div class="inv-semi-bar" role="status"><span>Para bioestimular: <b>'+list.length+'</b> '+(list.length===1?'suerte':'suertes')+' · <b>'+nf(a,2)+' ha</b>'+
+    '<small>'+bioRango()+' de edad a fecha reporte · '+esc([z,U.hda?hdaCorta(U.hda):'',U.tec,U.q?'«'+U.q+'»':''].filter(Boolean).join(' · '))+'</small></span>'+
+    '<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="png" title="Imagen de las suertes para bioestimular">'+ic('img')+'Descargar imagen</button><button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="pdf" title="PDF de las suertes para bioestimular">'+ic('pdf')+'Descargar PDF</button><button class="inv-btn lt" data-ia="bioQuitar">Quitar</button></div>'; }
 function semNombre(){ return U.semi==='*'?'todas las variedades':U.semi; }
 function mezclaHTML(v){ return varPartes(v).length>1?' <span class="sem-mz">mezcla</span>':''; }
 function semBarHTML(list){ var a=list.reduce(function(s,r){var n=num(r.v['Area']);return s+(isNaN(n)?0:n);},0), mz=list.filter(function(r){return varPartes(r.v['Variedad']).length>1;}).length;
@@ -713,6 +729,7 @@ function filtered(){
     if(w.length){var t=norm([r.v['Hda'],r.v['Sector'],r.v['Lote'],r.v['Suerte Ing.'],String(r.v['Suerte Ing.']).replace('-',''),r.v['Variedad'],r.v['Z. Agro'],r.v['Mayordomía'],r.v['Pluviometro']].join(' | ')); if(!w.every(function(x){return t.indexOf(x)>=0;}))return false;}
     return true;
   });
+  if(bioActivo())list=list.filter(esBio);
   var lo=numEd(U.edMin), hi=numEd(U.edMax);
   if(!isNaN(lo)||!isNaN(hi))list=list.filter(function(r){ var e=r.v['Edad a fecha reporte']; if(typeof e!=='number')return false; e=Math.round(e*10)/10; return (isNaN(lo)||e>=lo)&&(isNaN(hi)||e<=hi); });
   var OE=ordenEf(); if(OE!=='final'){ var s=OE==='edAsc'?1:-1; list=list.slice().sort(function(a,b){ var ea=a.v['Edad a fecha reporte'], eb=b.v['Edad a fecha reporte'], na=typeof ea!=='number', nb=typeof eb!=='number'; if(na||nb)return na-nb; return s*(ea-eb); }); }
@@ -1007,12 +1024,13 @@ function infCosechas(list){
 /* Datos de la imagen y el PDF de Suertes: mismas columnas, orden y filtros de la pantalla */
 /* Con semilleros a la vista salen sus 10 columnas (SEMCOLS) y la variedad buscada en el encabezado */
 function infSuertes(list){
-  var sem=semActivo(), D=repDatos(list), cols=sem?SEMCOLS:[['Lote','Lote']].concat(MOVCOLS), pt=D.titulo.split(' · ');
+  var mzc=semActivo(), bio=bioActivo(), sem=mzc||bio, D=repDatos(list), cols=sem?SEMCOLS:[['Lote','Lote']].concat(MOVCOLS), pt=D.titulo.split(' · ');
   var TT={'Suerte Ing.':'Suerte|Ing.','Area':'Área','Z. Agro':'Z.|Agro','Fecha Siembra':'Fecha|siembra','Numero Cortes':'Número|cortes','Fecha Ult. Cosecha':'Fecha últ.|cosecha','Edad Cos. Anterior':'Edad cos.|anterior','TCH ant.':'TCH|ant.','TCHM2':'TCHM|ant.','Rdto.':'Rdto.|ant.','Planta Cosecha':'Planta|cosecha','Edad a fecha reporte':'Edad a fecha|reporte','Semanas Madurante':'Semanas|madurante'}, TS={'Area':'Área|(ha)','Z. Agro':'Z.|Agro','Edad a fecha reporte':'Edad|(meses)'}, KK={'Lote':'lote','Variedad':'var','Planta Cosecha':'planta','Edad a fecha reporte':'edad'};
-  return {sem:sem?pt[1]:'',zona:pt[0],filtros:pt.slice(sem?2:1).join(' · '),osa:ST.osa.fecha?'del '+fdate(ST.osa.fecha):'sin fecha',orden:D.orden.replace(/^Orden: /,'Orden: '),gen:generadoTxt(),verde:1,
+  function fila(r){ var ed={}; return {v:cols.map(function(c,i){ var v=r.v[c[0]]; if(r.mark[c[0]]==='ed')ed[i]=1; if(c[0]==='Lote')return String(v==null?'':v); if(c[0]==='Hda')return hdaCorta(v); if(sem&&c[0]==='Variedad')return String(v==null?'':v).trim(); if((c[0]==='Fecha Siembra'||c[0]==='Fecha Ult. Cosecha')&&typeof v==='number')return fcorta(v); return textoPlano(fmtMov(c[0],v)); }),cs:!!r.cos,mz:mzc&&varPartes(r.v['Variedad']).length>1,ed:ed,ren:esRenov(r.v['Variedad']),pl:plantaCol(r.v['Planta Cosecha'])[2]}; }
+  return {grupos:bio&&!U.tec?bioGrupos(list,fila):null,sem:sem?pt[1]:'',tit:bio?'Suertes para bioestimular':'Semilleros disponibles',zona:pt[0],filtros:pt.slice(sem?2:1).join(' · '),osa:ST.osa.fecha?'del '+fdate(ST.osa.fecha):'sin fecha',orden:D.orden.replace(/^Orden: /,'Orden: '),gen:generadoTxt(),verde:1,
     cuadros:[[String(D.n),'',D.n===1?'suerte':'suertes',''],[nf(D.area,2),'ha','área',''],isNaN(D.edad)?['—','','edad promedio','']:[nf(D.edad,1),'meses','edad promedio',''],[isNaN(D.tch)?'—':nf(D.tch,0),'','TCH ant. promedio','']],
     cols:cols.map(function(c){ return {t:(sem?TS:TT)[c[0]]||c[1],a:c[0]==='Edad a fecha reporte'?'c':numMov(c[0])?'r':'l',k:KK[c[0]]||''}; }),
-    filas:list.map(function(r){ var ed={}; return {v:cols.map(function(c,i){ var v=r.v[c[0]]; if(r.mark[c[0]]==='ed')ed[i]=1; if(c[0]==='Lote')return String(v==null?'':v); if(c[0]==='Hda')return hdaCorta(v); if(sem&&c[0]==='Variedad')return String(v==null?'':v).trim(); if((c[0]==='Fecha Siembra'||c[0]==='Fecha Ult. Cosecha')&&typeof v==='number')return fcorta(v); return textoPlano(fmtMov(c[0],v)); }),cs:!!r.cos,mz:sem&&varPartes(r.v['Variedad']).length>1,ed:ed,ren:esRenov(r.v['Variedad']),pl:plantaCol(r.v['Planta Cosecha'])[2]}; }),
+    filas:list.map(fila),
     total:['Total · '+D.n+(D.n===1?' suerte':' suertes'),nf(D.area,2)+' ha',D.plantas.join(' · ')],pie:['Cosecha registrada en la app','Edad a fecha reporte calculada a hoy, en meses']};
 }
 /* Resumen y gráficos: las mismas cifras de la pantalla (resumenDatos) */
@@ -1080,8 +1098,8 @@ function render(){
     '<div class="inv-tabs" role="group" aria-label="Secciones">'+TABS.map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(tabA===t[0])+'">'+ic(t[1],26)+'<span class="lg">'+t[2]+'</span><span class="co">'+t[3]+'</span></button>';}).join('')+'</div>'+
     '<div class="inv-bar"><div class="inv-search">'+ic('busca',24)+'<input id="invQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar lote, suerte, sector, variedad…" value="'+esc(U.q)+'" aria-label="Buscar suertes"></div>'+
     '<button class="inv-btn lt inv-filbtn" data-ia="filtros" aria-expanded="'+!!U.filAb+'" title="Zona, hacienda, edad, orden, forma de ver y columnas">'+ic('filtro')+'Filtros'+(nFil?'<b class="inv-nfil">'+nFil+'</b>':'')+'</button>'+
-    ((!U.tab||U.tab==='lista')?'<button class="inv-btn lt inv-semi'+(U.semi?' on':'')+'" data-ia="semillero" title="Suertes de 6 a 10 meses, Plantilla a 3 cortes, de la variedad que busque">'+ic('bro')+'Semilleros</button>':'')+
-    (function(){ var sh=puedeCompartirArchivos(); if(semActivo())return ''; return '<div class="inv-dl" role="group" aria-label="Enviar la tabla">'+
+    ((!U.tab||U.tab==='lista')?'<button class="inv-btn lt inv-semi'+(U.semi?' on':'')+'" data-ia="semillero" title="Suertes de 6 a 10 meses, Plantilla a 3 cortes, de la variedad que busque">'+ic('bro')+'Semilleros</button><button class="inv-btn lt inv-semi'+(U.bio?' on':'')+'" data-ia="bio" aria-pressed="'+!!U.bio+'" title="Suertes de '+bioRango()+' para bioestimular, con los filtros puestos">'+ic('hoja')+'Bioestimular</button>':'')+
+    (function(){ var sh=puedeCompartirArchivos(); if(semActivo()||bioActivo())return ''; return '<div class="inv-dl" role="group" aria-label="Enviar la tabla">'+
       (U.tab==='cosechas'?'<button class="inv-btn pri wa" data-ia="compartirCos" data-fmt="png" title="Imagen de las cosechas preliminares, para enviar por WhatsApp">':U.tab==='resumen'?'<button class="inv-btn pri wa" data-ia="compartirResumen" data-fmt="png" title="Imagen del resumen y las gráficas, para enviar por WhatsApp">':'<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="png" title="Imagen de la tabla con los filtros puestos (para pocas suertes)">')+ic('img')+'<span><span class="lg">'+(sh?'Enviar ':'Descargar ')+'</span><span class="mi">imagen</span></span>'+'</button>'+
       (U.tab==='cosechas'?'<button class="inv-btn pri wa" data-ia="compartirCos" data-fmt="pdf" title="PDF carta con las cosechas preliminares, para leer o imprimir">':U.tab==='resumen'?'<button class="inv-btn pri wa" data-ia="compartirResumen" data-fmt="pdf" title="PDF carta con el resumen y las gráficas completas, para leer o imprimir">':'<button class="inv-btn pri wa" data-ia="compartirTabla" data-fmt="pdf" title="PDF por páginas con los filtros puestos (mejor para tablas grandes)">')+ic('pdf')+'<span><span class="lg">'+(sh?'Enviar ':'Descargar ')+'</span>PDF</span>'+'</button></div>'; })()+
     (U.filAb?'<div class="inv-filtros">'+'<div class="inv-seg" role="group" aria-label="Zona">'+[['norte','Zona Norte'],['sur','Zona Sur'],['todas','Todas']].map(function(z){return '<button data-zona="'+z[0]+'" aria-pressed="'+(U.zona===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
@@ -1094,7 +1112,7 @@ function render(){
     '<div class="inv-seg vis" role="group" aria-label="Columnas">'+[['clave','Columnas clave'],['todas','Las 80 columnas']].map(function(z){return '<button data-vista="'+z[0]+'" aria-pressed="'+(U.vista===z[0])+'">'+z[1]+'</button>';}).join('')+'</div>'+
     (puede('ver_historial')?'<button class="inv-btn lt" data-ia="log">Historial</button>':'')+'</div>':'')+'</div>'+
     (RES?'':kpis(list))+
-    (semActivo()?semBarHTML(list):'')+
+    (semActivo()?semBarHTML(list):bioActivo()?bioBarHTML(list):'')+
     (RES?'':'<div class="inv-ley"><span>'+(ordenEf()==='final'?'De mayor a menor edad · renovación al final':'Por edad, '+(ordenEf()==='edAsc'?'de menor a mayor':'de mayor a menor'))+((U.edMin!==''||U.edMax!=='')?' · '+list.length+' suertes '+(U.edMin!==''?'desde '+esc(U.edMin)+' ':'')+(U.edMax!==''?'hasta '+esc(U.edMax)+' ':'')+'meses':'')+'</span><span class="edl"><span>Edad en meses:</span><i class="ed-c e1">menos de 10</i><i class="ed-c e2">10 a 12</i><i class="ed-c e3">12 a 14</i><i class="ed-c e4">14 o más</i></span></div>')+
     '<div class="inv-main">'+(COS?cosechasHTML(list):RES?resumenHTML(list):tableHTML(list)+cardsHTML(list))+
     (RES?'':'<p class="inv-pie"><i class="m-ed"></i>Dato corregido <i class="m-cs"></i>Cosecha digitada <span>'+(puede('registrar_cosecha')||puede('corregir_datos')?'Toque una suerte para registrar su cosecha o corregir datos.':'Toque una suerte para ver su ficha.')+'</span></p>')+'</div>';
@@ -1478,7 +1496,8 @@ root.addEventListener('click',function(ev){
     if(!sv){U.modal={tipo:'semilla',v:'',err:'Escriba una variedad o toque una de la lista.'};render();return;}
     var hit=sv==='*'?null:semVariedades().filter(function(x){return varCoincide(x.n,sv);})[0]; if(hit)sv=hit.n;
     if(sv!=='*'&&!hit){U.modal={tipo:'semilla',v:sv,err:'No hay ninguna suerte con la variedad «'+sv+'» en el OSA. Revise cómo está escrita.'};render();return;}
-    U.semi=sv; U.modal=null; U.tab='lista'; U.sel=null; render(); var tw1=root.querySelector('.inv-tw'); if(tw1)tw1.scrollTop=0; var mm1=root.querySelector('.inv-main'); if(mm1)mm1.scrollTop=0; root.scrollTop=0; return; }
+    U.semi=sv; U.bio=false; U.modal=null; U.tab='lista'; U.sel=null; render(); var tw1=root.querySelector('.inv-tw'); if(tw1)tw1.scrollTop=0; var mm1=root.querySelector('.inv-main'); if(mm1)mm1.scrollTop=0; root.scrollTop=0; return; }
+  if(a==='bio'||a==='bioQuitar'){ U.bio=a==='bio'&&!U.bio; U.semi=null; U.sel=null; U.masAb=false; render(); var tw2=root.querySelector('.inv-tw'); if(tw2)tw2.scrollTop=0; var mm2=root.querySelector('.inv-main'); if(mm2)mm2.scrollTop=0; return; }
   if(a==='semQuitar'){U.semi=null;render();return;}
   if(U.masAb){U.masAb=false; var mm=root.querySelector('.inv-menu'); if(mm)mm.remove(); var mb=root.querySelector('[data-ia="mas"]'); if(mb)mb.setAttribute('aria-expanded','false');}
   if(a==='cerrar'){close();return;}

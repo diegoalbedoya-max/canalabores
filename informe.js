@@ -1,6 +1,6 @@
 /* Inventario · dibujo de los informes que se comparten: Suertes, Semilleros, Cosechas preliminares y Resumen, imagen y PDF (26-dic-2026).
    Propuestas aprobadas: propuestas-informes/inventario.py e inventario2.py
-   INVINF.suertes(o) (también Semilleros, con o.sem), INVINF.cosechas(o) e INVINF.resumen(o) → [canvas], hojas carta horizontal de 2200×1700. Aquí solo se dibuja:
+   INVINF.suertes(o) (también Semilleros y Bioestimular, con o.sem y o.tit), INVINF.cosechas(o) e INVINF.resumen(o) → [canvas], hojas carta horizontal de 2200×1700. Aquí solo se dibuja:
    los textos y las cifras llegan listos de infSuertes(), infCosechas() e infResumen() en inventario.js.
    Las tablas conservan las columnas y el orden de siempre. Las ayudas salieron de madurantes-app/informe.js; es copia propia: se cambia aquí. */
 window.INVINF=(function(){
@@ -70,13 +70,18 @@ window.INVINF=(function(){
   function rotulo(S,t,s){ S.put(48,function(x,y){ tx(x,t,M,y+37,fh(27),TI); tx(x,s,M+mt(t,fh(27))+14,y+37,fb(18),GR); }); }
   var IC1=['M7 4h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z','M9 4V2.8h6V4M8.5 10l1.2 1.2L12 9M8.5 15.5l1.2 1.2 2.3-2.2M14 10.5h2M14 16h2'], IC2=['M4 18h16M4 14h16M4 10h16M7 10v4M13 14v4M16 10v4M9 6h11M4 6h1'], IC3=['M4 4v16h16M8 16v-5M12 16V7M16 16v-7'];
 
-  function suertes(o){ var S=hojas(o,o.sem?'Semilleros disponibles · '+o.sem:'Inventario de suertes · '+o.zona+(o.filtros?' · '+o.filtros:''),'OSA '+o.osa), T=columnas(o.cols,o.filas,o.sem?18:15.6,30.5), F=o.filas;
-    var f=o.filtros, sub='OSA '+o.osa+(o.orden?' · '+o.orden:''); if(o.sem)cabeza(S,IC1,'Semilleros disponibles',o.sem,' · '+f+' · OSA '+o.osa,'Producciones Agrícolas CAVI'); else cabeza(S,IC1,o.zona,f||'',f?'':sub,f?sub+' · Producciones Agrícolas CAVI':'Producciones Agrícolas CAVI');
+  function suertes(o){ var S=hojas(o,o.sem?o.tit+' · '+o.sem:'Inventario de suertes · '+o.zona+(o.filtros?' · '+o.filtros:''),'OSA '+o.osa), T=columnas(o.cols,o.filas,o.sem?18:15.6,30.5), F=o.filas;
+    var f=o.filtros, sub='OSA '+o.osa+(o.orden?' · '+o.orden:''); if(o.sem)cabeza(S,IC1,o.tit,o.sem,' · '+f+' · OSA '+o.osa,'Producciones Agrícolas CAVI'); else cabeza(S,IC1,o.zona,f||'',f?'':sub,f?sub+' · Producciones Agrícolas CAVI':'Producciones Agrícolas CAVI');
     cuadros(S,o.cuadros,72); S.put(14,function(){});
     function cab(){ S.put(44,function(x,y){ cabTabla(x,y,T); }); } cab();
     if(!F.length)S.put(60,function(x,y){ tx(x,'No hay suertes con esos filtros.',M+14,y+36,fb(20),GR); });
     F.forEach(function(r,i){ if(!S.cabe(T.h+(i===F.length-1?46:0))){ S.nueva(); cab(); } S.put(T.h,function(x,y){ filaTabla(x,y,T,r); }); });
     if(F.length)S.put(46,function(x,y){ x.fillStyle=AC; x.fillRect(M,y,AN,44); var q=M+16; [[o.total[0],bo(20)],[o.total[1],bo(20)]].forEach(function(t){ tx(x,t[0],q,y+29,t[1],TI); q+=mt(t[0],t[1])+28; }); tx(x,o.total[2],q,y+29,cabe(o.total[2],W-M-16-q,20,fb),TI); });
+    /* o.grupos: [{t,s,filas}] = las mismas suertes repartidas por técnico, debajo de la tabla general (Bioestimular, 31-dic-2026) */
+    var G=o.grupos||[]; G.forEach(function(g,i){ var alto=(i?18:74)+48+44+T.h*Math.min(3,g.filas.length);
+      function rot(t){ rotulo(S,t,g.s); cab(); }
+      if(!S.cabe(alto))S.nueva(); else if(!i)S.put(26,function(){}); if(!i)S.put(48,function(x,y){ tx(x,'Por técnico',M,y+37,fh(34),VE); }); else if(S.Y>80)S.put(18,function(){});
+      rot(g.t); g.filas.forEach(function(r){ if(!S.cabe(T.h)){ S.nueva(); rot(g.t+' (sigue)'); } S.put(T.h,function(x,y){ filaTabla(x,y,T,r); }); }); });
     return S.fin(); }
 
   /* ---- Resumen y gráficos. o.sec: {t,neg,fin,hasta,nota,filas:[{n,c,p,a,v,top,ren}]} con v = proporción de la barra más larga (0 a 1) */
