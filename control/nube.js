@@ -150,8 +150,13 @@ window.NUBE={
   entrar:entrar, salir:salir, cambiarClave:cambiarClave, usuariosLogin:usuariosLogin, miEstado:miEstado, listaGuardada:function(){ return leer(KL,[]); }, rpc:rpc, sinRed:sinRed,
   conectar:function(c){ APc=c; }, sincronizar:sincronizar, programar:programar, pendientes:function(){ return Q.length; }, estadoRed:function(){ return estadoRed; }, estado:function(){ return E; },
   guardarEval:function(e){ return poner('ev',e.id,e); }, guardarProg:function(p){ return poner('prog',p.id,p); }, guardarReglas:function(r){ if(E&&E.sinTabla)r.prueba=true; else delete r.prueba; return poner('reglas',1,r); }, guardarFirma:function(f){ return poner('firma',f.id,f); },
+  /* Solo en el sitio local: ejemplos inventados. Van directo al equipo, sin pasar por la cola que sube. */
+  ponerPruebas:function(l){ if(!LOCAL||!E)return; l.forEach(function(e){ if(e.prueba)E.evals[e.id]=e; }); return guardarE(); },
+  quitarPruebas:function(soloEj){ if(!LOCAL||!E)return; Object.keys(E.evals).forEach(function(i){ var e=E.evals[i]; if(e.prueba&&(!soloEj||e.ejemplo))delete E.evals[i]; }); return guardarE(); },
   /* La evaluación a medias vive en el equipo: si se cierra la app, sigue donde iba */
   borrador:function(){ return lista.then(function(){ return kvLeer('borrador:'+(S&&S.uid||'')); }); }, guardarBorrador:function(d){ return kvPoner('borrador:'+(S&&S.uid||''),d); },
+  /* Evaluaciones en pausa de este equipo (pueden ser varias) */
+  pausadas:function(){ return lista.then(function(){ return kvLeer('pausadas:'+(S&&S.uid||'')); }); }, guardarPausadas:function(l){ return kvPoner('pausadas:'+(S&&S.uid||''),l); },
   guardarFoto:function(id,url,prueba){ return kvPoner('foto:'+id,url).then(function(){ if(prueba||(E&&E.sinTabla))return; Q.push({t:'foto',id:id}); return guardarE(); }); },
   foto:function(id){ return kvLeer('foto:'+id).then(function(u){ return u||depo('GET','object/authenticated/control-fotos/'+id+'.jpg',undefined,null,'blob').then(aUrl); }); }
 };

@@ -6,7 +6,7 @@ var IMPL={
   tandem:{n:'Tándem',f:'uno'}, triple:{n:'Triple',f:'tres'}, mod4:{n:'Modificado 4 vástagos',f:'dos'}, topo:{n:'Topo',f:'uno'},
   mini:{n:'Mini tándem',f:'uno'}, ceni:{n:'Cenitándem',f:'uno'}, conv:{n:'Convencional',f:'uno'}
 }, ORDEN=['tandem','triple','mod4','topo','mini','ceni','conv'];
-var BASE={ver:1,tol:5,metros:20,dias:8,diasCorte:60,var1:10,var2:20,op1:[15,30],op2:[20,40],
+var BASE={ver:1,tol:5,metros:20,dias:8,pausa:20,diasCorte:60,var1:10,var2:20,op1:[15,30],op2:[20,40],
   prof:{tandem:[50,60],triple:[40,45],mod4:[50,60],topo:[50,60],mini:[50,60],ceni:[50,60],conv:[50,60]},
   metas:[{desde:'2027-1',v:90}]};
 var TABLA=[[4,23],[5,26],[6,29],[7,32],[8,35],[9,38],[10,41],[11,44],[12,46],[1e9,50]]; /* menos de X ha → puntos (renglón de abajo) */
@@ -58,7 +58,11 @@ function corta(f,anio){ if(!f)return ''; return +f.slice(8)+' '+MES[+f.slice(5,7
 function larga(f){ return f?+f.slice(8)+' de '+MESL[+f.slice(5,7)-1].toLowerCase()+' de '+f.slice(0,4):''; }
 function hora(t){ var d=new Date(t), h=d.getHours(); return (h%12||12)+':'+dos(d.getMinutes())+(h<12?' a. m.':' p. m.'); }
 function dur(min){ min=Math.max(0,Math.round(min)); var h=Math.floor(min/60); return h?h+' h '+(min%60)+' min':min+' min'; }
-function minutos(ev){ return ev.fin&&ev.inicio?(Date.parse(ev.fin.t)-Date.parse(ev.inicio.t))/60000:null; }
+/* Tiempo de la evaluación sin las pausas (ev.pausas = [{ini,fin}]). Vale para cualquier labor. */
+function enPausa(ev,h){ return (ev.pausas||[]).reduce(function(s,p){ return s+Math.max(0,(p.fin?Date.parse(p.fin):h)-Date.parse(p.ini)); },0)/60000; }
+function activo(ev,h){ return Math.max(0,(h-Date.parse(ev.inicio.t))/60000-enPausa(ev,h)); }
+function minutos(ev){ return ev.fin&&ev.inicio?activo(ev,Date.parse(ev.fin.t)):null; }
+function horario(ev){ var a=new Date(ev.inicio.t), b=new Date(ev.fin.t), o=iso(a)!==iso(b), d=function(x){ return (o?corta(iso(x))+', ':'')+hora(x.toISOString()); }; return d(a)+' a '+d(b); }
 function oportunidad(pase,d,r){ r=r||BASE; var g=pase===2?r.op2:r.op1; return d==null||d<0?'':d<=g[0]?'Ideal':d<=g[1]?'Normal':'Tardío'; }
 function trimestre(f){ return Math.floor((+f.slice(5,7)-1)/3)+1; }
 function metaDe(r,a,t){ var k=a*10+t, v=null; (r.metas||[]).slice().sort(function(x,y){return clave(x.desde)-clave(y.desde);}).forEach(function(m){ if(v==null||clave(m.desde)<=k)v=m.v; }); return v==null?90:v; }
@@ -127,7 +131,7 @@ function mensaje(e){ var c=function(x){ return x?(x.ok?'Conforme':'No conforme')
   return 'Comparto evaluación de calidad de subsuelo en '+(e.tipo==='PLANTILLA'?'plantillas':'socas')+' para la suerte '+e.lote+'.\nImplemento: '+c(e.res.imp)+'.\nLabor: '+c(e.res.lab)+'.'; }
 
 window.CTM={IMPL:IMPL,ORDEN:ORDEN,BASE:BASE,TABLA:TABLA,PARTES:PARTES,LET:LET,clon:clon,reglas:reglas,r1:r1,r2:r2,puntosDe:puntosDe,porParte:porParte,separacion:separacion,parTxt:parTxt,estad:estad,nivel:nivel,medidas:medidas,resultado:resultado,num:num,nDias:nDias,conf:conf,pct:pct,lista:lista,falla:falla,
-  iso:iso,deSerial:deSerial,aSerial:aSerial,dias:dias,suma:suma,corta:corta,larga:larga,hora:hora,dur:dur,minutos:minutos,MESL:MESL,oportunidad:oportunidad,trimestre:trimestre,metaDe:metaDe,
+  iso:iso,deSerial:deSerial,aSerial:aSerial,dias:dias,suma:suma,corta:corta,larga:larga,hora:hora,dur:dur,minutos:minutos,enPausa:enPausa,activo:activo,horario:horario,HONDO:80,MESL:MESL,oportunidad:oportunidad,trimestre:trimestre,metaDe:metaDe,
   nLote:nLote,norm:norm,implDe:implDe,empTxt:empTxt,hdaTxt:hdaTxt,roturas:roturas,toca:toca,evaluada:evaluada,programacion:programacion,
   aXY:aXY,aLL:aLL,dentro:dentro,distancia:distancia,choca:choca,valida:valida,cuenta:cuenta,agrupar:agrupar,cobertura:cobertura,motivos:motivos,mensaje:mensaje};
 })();
