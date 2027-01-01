@@ -4,9 +4,11 @@
 "use strict";
 
 /* ================= Catálogo ================= */
-var ROLES=[['admin','Administrador'],['jefe','Jefe de zona'],['tec','Tecnólogo'],['cons','Consulta'],['perm','Solo permisos']]; /* perm (2026-12-10): solo entra a la app Permisos */
+var ROLES=[['admin','Administrador'],['jefe','Jefe de zona'],['tec','Tecnólogo'],['cons','Consulta'],['perm','Solo permisos'],['eval','Evaluador']]; /* perm (2026-12-10): solo entra a la app Permisos · eval (2027-01-01): solo Control labores campo y el Inventario en consulta */
 var ROLN={}; ROLES.forEach(function(r){ROLN[r[0]]=r[1];});
 /* Lo que sale debajo del nombre (él, 2026-12-10): los jefes con su zona; los demás, el rol */
+/* El cargo «Evaluador» se ofrece cuando ya existe en la base (supabase/15-evaluador.sql) */
+function rolesVis(){ return ROLES.filter(function(r){ return r[0]!=='eval'||!NB||!!(A&&A.roles&&A.roles.eval); }); }
 function cargoDe(u){ var C={u1:'Jefe de zona Norte',u6:'Jefe de zona Sur'}; return (u&&C[u.id])||(u&&ROLN[u.rol])||''; }
 /* Objetos (funciones de la app) que se pueden permitir o negar por rol */
 var OBJ=[
@@ -25,7 +27,8 @@ var PERM0={
   jefe:{ver_inventario:1,registrar_cosecha:1,corregir_datos:1,editar_ppto:1,cargar_osa:1,cargar_indicadores:1,descargar_excel:1,ver_historial:1,administrar_usuarios:0},
   tec:{ver_inventario:1,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:0,ver_historial:1,administrar_usuarios:0}, /* tecnólogo: solo visualización */
   cons:{ver_inventario:1,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:1,ver_historial:1,administrar_usuarios:0},
-  perm:{ver_inventario:0,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:0,ver_historial:0,administrar_usuarios:0}
+  perm:{ver_inventario:0,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:0,ver_historial:0,administrar_usuarios:0},
+  eval:{ver_inventario:1,registrar_cosecha:0,corregir_datos:0,editar_ppto:0,cargar_osa:0,cargar_indicadores:0,descargar_excel:0,ver_historial:0,administrar_usuarios:0}
 };
 var MODIFICA={registrar_cosecha:1,corregir_datos:1,editar_ppto:1,cargar_osa:1,cargar_indicadores:1}; /* con base de datos, además del rol exigen «edita» en el perfil (solo Jefe de zona Norte) */
 var FIJOS={admin:{ver_inventario:1,administrar_usuarios:1}}; /* evita que el administrador se quede por fuera */
@@ -232,12 +235,12 @@ function renderLogin(){
   if(L.paso==='lista'){
     var act=NB?(A.lista||[]):A.usuarios.filter(function(u){return u.activo;});
     var de=function(r){ return act.filter(function(u){return r.indexOf(u.rol)>=0;}).sort(function(a,b){return r.indexOf(a.rol)-r.indexOf(b.rol);}).map(vis); };
-    login.innerHTML=window.ENTRADA_CANA.lista([['Jefes de zona','ent-jefe','#EBB03A',de(['jefe'])],['Tecnólogos','ent-tec','#7FC46F',de(['tec'])],['Administración','ent-adm','#8FB0CF',de(['cons','admin','perm'])]],
+    login.innerHTML=window.ENTRADA_CANA.lista([['Jefes de zona','ent-jefe','#EBB03A',de(['jefe'])],['Tecnólogos','ent-tec','#7FC46F',de(['tec'])],['Evaluadores','ent-eva','#E08A4B',de(['eval'])],['Administración','ent-adm','#8FB0CF',de(['cons','admin','perm'])]],
       NB&&!act.length?(L.cargandoLista?'Cargando usuarios…':'No se pudo traer la lista de usuarios. Revise la conexión a internet.'):'',pie);
   } else {
     var u=user(L.u), obligado=L.paso==='cambiar'&&u.debeCambiar&&!L.voluntario, c, no=L.ocupado?' disabled':'';
     /* Saluda por el nombre solo a personas; los usuarios de oficina (Gerencia, Administrador…) no llevan nombre propio */
-    var hola='Hola'+(u.rol==='jefe'||u.rol==='tec'?', '+esc(String(u.nombre).split(/\s+/)[0]):'');
+    var hola='Hola'+(u.rol==='jefe'||u.rol==='tec'||u.rol==='eval'?', '+esc(String(u.nombre).split(/\s+/)[0]):'');
     if(L.paso==='clave'){
       var seg=bloqueo(u.id);
       c='<form class="acc-form" data-form="entrar" novalidate>'+campoClave('lClave','Contraseña','current-password')+
@@ -357,14 +360,15 @@ var APS_P=null; /* sesión aparte para el Resumen APS, pedida al entrar con la c
 function mostrarMenu(){
   var u=me(); if(!u){ abrirLogin(); return; }
   if(window.INV&&window.INV.ocultar)window.INV.ocultar(); if(window.TEC){ window.TEC.ocultar(); window.TEC.revisar(); } adm.hidden=true; login.hidden=true; menu.hidden=false;
-  var verInv=permiso(u.rol,'ver_inventario'), soloPerm=u.rol==='perm';
+  var verInv=permiso(u.rol,'ver_inventario'), soloPerm=u.rol==='perm', evalua=u.rol==='eval';
   /* Dibujo del menú: menu.js («El ciclo de la caña», 2026-12-25). Aquí solo se decide qué ve cada usuario. */
   var ve={permisos:1}; if(!soloPerm){ ve.aps=1; ve.riegos=1; }
   if(verInv)['inv','madurantes','formulaciones','suelos','labores'].forEach(function(k){ve[k]=1;}); /* Suelos y Labores: las ve quien ve el Inventario; edita solo el Jefe de zona Norte */
   if(verInv)ve.control=1; /* Control labores campo (2027-01-01): la ve quien ve el Inventario; registra solo el Jefe de zona Norte */
+  if(evalua)ve={inv:1,control:1}; /* Evaluador (él, 2027-01-01): solo estas dos; la base también le cierra las demás */
   if(window.TEC&&window.TEC.puede())ve.tecnicos=1; /* Técnicos por lote: solo el Jefe de zona Norte */
   if(window.CLAPP.puede('administrar_usuarios'))ve.usuarios=1;
-  menu.innerHTML=window.MENU_CANA({nombre:esc(u.nombre),cargo:esc(cargoDe(u)),ini:avatar(u,true).replace(/<[^>]*>/g,''),ve:ve,consulta:!(u.edita||soloPerm)});
+  menu.innerHTML=window.MENU_CANA({nombre:esc(u.nombre),cargo:esc(cargoDe(u)),ini:avatar(u,true).replace(/<[^>]*>/g,''),ve:ve,consulta:!(u.edita||soloPerm||evalua)});
   menu.scrollTop=0;
 }
 if(NB)window.CLAPP.menu=function(){ mostrarMenu(); };
@@ -437,11 +441,12 @@ function tabUsuarios(){
     '<div class="acc-f"><label>Contraseña</label>'+(d.nuevo?'<span class="acc-note">Al guardar se crea una contraseña temporal que la persona cambia en su primera entrada.</span>':
       '<div class="acc-row"><span class="acc-note" style="flex:1">'+(d.debeCambiar?'Pendiente: debe cambiarla en su próxima entrada.':'La persona ya tiene su propia contraseña.')+'</span><button class="acc-btn" data-a="resetClave">Restablecer contraseña</button></div>')+'</div></div>'+
     (M.temp&&M.temp.id===d.id?'<div class="acc-sum" style="display:grid;gap:6px">Contraseña temporal de '+esc(d.nombre)+'. Entréguesela; solo se muestra esta vez:<div class="acc-temp">'+esc(M.temp.clave)+'</div></div>':'')+
-    '<div class="acc-g2"><div class="acc-f"><label for="uRol">Rol</label><select id="uRol">'+ROLES.map(function(r){return '<option value="'+r[0]+'"'+(d.rol===r[0]?' selected':'')+'>'+r[1]+'</option>';}).join('')+'</select></div>'+
+    '<div class="acc-g2"><div class="acc-f"><label for="uRol">Rol</label><select id="uRol">'+rolesVis().map(function(r){return '<option value="'+r[0]+'"'+(d.rol===r[0]?' selected':'')+'>'+r[1]+'</option>';}).join('')+'</select></div>'+
     '<label class="acc-ck" style="align-self:end"><input type="checkbox" id="uAct"'+(d.activo?' checked':'')+'> Usuario activo (puede entrar)</label></div>'+
+    (d.rol==='eval'?'<p class="acc-note">Entra solo a Control labores campo y al Inventario en consulta, con las suertes del Norte y del Sur. En Control registra, practica y firma sus evaluaciones.</p>':
     '<h3>Datos que puede ver y editar</h3>'+
-    '<div class="acc-seg" role="group" aria-label="Alcance"><button data-a="todoSi" aria-pressed="'+(!!d.todo)+'">Todas las suertes</button><button data-a="todoNo" aria-pressed="'+(!d.todo)+'">Solo lo asignado</button></div>';
-  if(!d.todo){
+    '<div class="acc-seg" role="group" aria-label="Alcance"><button data-a="todoSi" aria-pressed="'+(!!d.todo)+'">Todas las suertes</button><button data-a="todoNo" aria-pressed="'+(!d.todo)+'">Solo lo asignado</button></div>');
+  if(!d.todo&&d.rol!=='eval'){
     p+='<div><b>Grupos de datos</b><div class="acc-cols">'+A.grupos.map(function(g){return '<label class="acc-ck"><input type="checkbox" data-ug="'+g.id+'"'+(d.grupos.indexOf(g.id)>=0?' checked':'')+'> '+esc(g.nombre)+' <small>'+cuenta(function(v,k){return enGrupo(g,v,k);})+'</small></label>';}).join('')+'</div></div>'+
       '<div style="display:grid;gap:8px"><b>Sectores sueltos</b>'+Object.keys(hs).sort().map(function(hd){
         return '<div class="acc-hda"><span class="acc-note">'+esc(hdaCorta(hd))+'</span><div class="acc-cols" style="padding-left:0">'+Object.keys(hs[hd]).sort().map(function(s){return '<label class="acc-ck"><input type="checkbox" data-us="'+esc(s)+'"'+(d.sectores.indexOf(s)>=0?' checked':'')+'> '+esc(s)+' <small>'+hs[hd][s]+'</small></label>';}).join('')+'</div></div>';}).join('')+'</div>';
@@ -457,6 +462,7 @@ function adminsActivos(excepto){return A.usuarios.filter(function(x){return x.ac
 function guardarU(){
   leerU(); var d=M.borrador;
   if(!d.nombre){toast('Escriba el nombre');return;}
+  if(d.rol==='eval')d.todo=true; /* el evaluador trabaja en las dos zonas */
   if(A.usuarios.some(function(x){return x.id!==d.id&&x.nombre.toLowerCase()===d.nombre.toLowerCase();})){toast('Ya existe un usuario con ese nombre');return;}
   if(!d.nuevo&&(d.rol!=='admin'||!d.activo)&&user(d.id).rol==='admin'&&adminsActivos(d.id)===0){toast('Debe quedar al menos un Administrador activo');return;}
   var prev=d.nuevo?null:user(d.id);
@@ -471,8 +477,8 @@ function guardarU(){
 /* ---- Roles ---- */
 function tabRoles(){
   return '<div class="acc-body full"><div class="acc-panel"><h2>Permisos por rol</h2><p class="acc-note">'+(NB?'Marque qué puede ver o descargar cada rol. Por regla, solo el Jefe de zona Norte modifica datos y administra usuarios: aunque un rol tenga marcado registrar, corregir, editar o cargar, los demás quedan de solo consulta. Excepción: los dos jefes de zona registran cosechas (Cosechas preliminares).':'Marque qué puede hacer cada rol. Los datos que ve cada persona se asignan en Usuarios. Los permisos en gris no se pueden quitar al Administrador.')+'</p>'+
-    '<div class="acc-tw"><table><thead><tr><th>Objeto (función)</th>'+ROLES.map(function(r){return '<th class="c">'+r[1]+'</th>';}).join('')+'</tr></thead><tbody>'+
-    OBJ.filter(function(o){return !(NB&&o[0]==='administrar_usuarios');}).map(function(o){return '<tr><td><b>'+o[1]+'</b>'+(o[2]?'<small>'+o[2]+'</small>':'')+'</td>'+ROLES.map(function(r){var fijo=FIJOS[r[0]]&&FIJOS[r[0]][o[0]];
+    '<div class="acc-tw"><table><thead><tr><th>Objeto (función)</th>'+rolesVis().map(function(r){return '<th class="c">'+r[1]+'</th>';}).join('')+'</tr></thead><tbody>'+
+    OBJ.filter(function(o){return !(NB&&o[0]==='administrar_usuarios');}).map(function(o){return '<tr><td><b>'+o[1]+'</b>'+(o[2]?'<small>'+o[2]+'</small>':'')+'</td>'+rolesVis().map(function(r){var fijo=FIJOS[r[0]]&&FIJOS[r[0]][o[0]];
       return '<td class="c"><input type="checkbox" aria-label="'+esc(r[1]+': '+o[1])+'" data-p="'+r[0]+'|'+o[0]+'"'+(permiso(r[0],o[0])?' checked':'')+(fijo?' disabled':'')+'></td>';}).join('')+'</tr>';}).join('')+
     '</tbody></table></div><div class="acc-row"><button class="acc-btn" data-a="rolesDef">Restaurar permisos por defecto</button></div>'+notaPrototipo()+'</div></div>';
 }
@@ -548,7 +554,7 @@ adm.addEventListener('click',function(ev){
 });
 adm.addEventListener('change',function(ev){
   var t=ev.target;
-  if(M.tab==='usuarios'&&M.borrador&&(t.id==='uRol'||t.hasAttribute('data-ug')||t.hasAttribute('data-us'))){ leerU(); var s=document.getElementById('uSum'); var d=M.borrador;
+  if(M.tab==='usuarios'&&M.borrador&&(t.id==='uRol'||t.hasAttribute('data-ug')||t.hasAttribute('data-us'))){ var rA=M.borrador.rol; leerU(); if(rA!==M.borrador.rol&&(rA==='eval'||M.borrador.rol==='eval')){ if(M.borrador.rol==='eval')M.borrador.todo=true; renderAdmin(); return; } var s=document.getElementById('uSum'); var d=M.borrador;
     if(s)s.textContent='Verá '+cuenta(function(v,k){return alcanceDe(d,v,k);})+' suertes · '+ROLN[d.rol]+': '+OBJ.filter(function(o){return (NB&&o[0]==='administrar_usuarios')?!!d.edita:(permiso(d.rol,o[0])&&!(NB&&MODIFICA[o[0]]&&!d.edita&&!(o[0]==='registrar_cosecha'&&d.rol==='jefe')));}).map(function(o){return o[1].toLowerCase();}).join(', '); }
   if(M.tab==='grupos'&&M.borrador&&(t.hasAttribute('data-gh')||t.hasAttribute('data-gs'))){ leerG(); renderAdmin(); }
 });
