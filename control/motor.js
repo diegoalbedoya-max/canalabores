@@ -8,7 +8,9 @@ var IMPL={
 }, ORDEN=['tandem','triple','mod4','topo','mini','ceni','conv'];
 var BASE={ver:1,tol:5,metros:20,dias:8,pausa:20,diasCorte:60,var1:10,var2:20,op1:[15,30],op2:[20,40],
   prof:{tandem:[50,60],triple:[40,45],mod4:[50,60],topo:[50,60],mini:[50,60],ceni:[50,60],conv:[50,60]},
-  metas:[{desde:'2027-1',v:90}]};
+  metas:[{desde:'2027-1',v:90}],
+  /* Porcentaje de resiembra (él, 1-ene-2027): surcos (mínimo minS; ha por hectárea hasta «hasta» ha; después, mas por ha), espacio que se cuenta (m), tope de conforme (%), edad ideal y material */
+  resi:{ha:5,hasta:8,mas:1,minS:20,min:.8,max:5,soca:[30,50],plant:[30,60],tallos:2,paq:30,mac:1,fecha:120}};
 var TABLA=[[4,23],[5,26],[6,29],[7,32],[8,35],[9,38],[10,41],[11,44],[12,46],[1e9,50]]; /* menos de X ha → puntos (renglón de abajo) */
 var PARTES=['Cabecera','Centro','Recibidora'], LET='ABCDEF';
 function clon(o){ return o==null?o:JSON.parse(JSON.stringify(o)); }
@@ -30,7 +32,7 @@ function estad(v,lo,hi){ var n=v.length; if(!n)return null; var s=v.reduce(funct
 function nivel(cv,r){ r=r||BASE; cv=r1(cv); return cv<r.var1?'Pareja':cv<=r.var2?'Variable':'Dispareja'; }
 function medidas(pts,parte){ var o=[]; (pts||[]).forEach(function(p){ if(!parte||p.p===parte)o=o.concat(p.m); }); return o; }
 /* ev: evaluación con su regla propia (ev.regla). Devuelve {imp:{…}|null, lab:{…}|null} */
-function resultado(ev){
+function resultado(ev){ if(ev.labor==='resiembra')return {imp:null,lab:resiembra(ev)};
   var r=reglas(ev.regla), out={imp:null,lab:null}, s, lo, hi;
   if(ev.que.imp){ s=separacion(ev.implemento,ev.siembra); lo=s.debe-r.tol; hi=s.debe+r.tol;
     var mal=[]; (ev.sep||[]).forEach(function(x,i){ if(x<lo||x>hi)mal.push({par:s.pares[i],dif:r1(x<lo?lo-x:x-hi),alto:x>hi}); });
@@ -39,6 +41,31 @@ function resultado(ev){
     if(e){ out.lab={ok:e.prom>=g[0]&&e.prom<=g[1],lo:g[0],hi:g[1],e:e,nivel:nivel(e.cv,r),partes:{}};
       out.lab.solo=out.lab.ok&&e.en*2<e.n; PARTES.forEach(function(p){ out.lab.partes[p]=estad(medidas(ev.puntos,p),g[0],g[1]); }); } }
   return out; }
+/* ---------------- Porcentaje de resiembra ---------------- */
+/* ev.tab = [{n: surcos por medir, h: medidos, l: largo del surco (m)}]; ev.puntos = un renglón por espacio {t: tablón, s: surco, m:[metros]} */
+function surcosDe(area,r){ var q=r.resi, a=r2(area), sube=function(x){return Math.ceil(r2(x)-1e-9);}, h=q.hasta;
+  return Math.max(q.minS||1,h&&a>h?sube(q.ha*h)+sube(q.mas*(a-h)):sube(q.ha*a)); }
+function muestraT(r){ var q=r.resi; return q.hasta?num(q.ha)+' surcos por ha hasta '+num(q.hasta)+' ha; después, '+num(q.mas)+' más por ha. Mínimo '+num(q.minS):num(q.ha)+' surcos por ha'; }
+/* Reparte n surcos según el peso de cada tablón (mayores restos), mínimo uno por tablón */
+function reparte(n,w){ var k=w.length, t=w.reduce(function(a,b){return a+b;},0), q=w.map(function(x){return t?n*x/t:n/k;}), o=q.map(Math.floor), f=n-o.reduce(function(a,b){return a+b;},0);
+  q.map(function(x,i){return [x-o[i],i];}).sort(function(a,b){return b[0]-a[0]||a[1]-b[1];}).slice(0,f).forEach(function(x){ o[x[1]]++; }); return o.map(function(x){return Math.max(1,x);}); }
+/* De cada cuántos surcos se mide uno para abarcar el tablón. ha = área del tablón si se conoce */
+function cadaCuantos(n,largo,ha,D){ if(!(largo>0&&n>0&&ha>0))return null; return Math.max(1,Math.round(ha*10000/(D/100)/largo/n)); }
+function resiembra(ev){ var r=reglas(ev.regla).resi, S=0, N=0, t=ev.tab.map(function(x,i){ var p=ev.puntos.filter(function(q){return q.t===i+1;}), s=p.reduce(function(a,q){return a+q.m[0];},0), m=x.h*x.l, con={}; p.forEach(function(q){con[q.s]=1;}); S+=s; N+=m; return {n:x.h,l:x.l,m:r2(m),s:r2(s),e:p.length,sin:x.h-Object.keys(con).length,p:m?100*s/m:0}; });
+  if(!N)return null; var p=100*S/N, h=10000/(ev.siembra/100)*p/100, ok=S/N*100<r.max-1e-9, sube=function(x){return Math.ceil(x-1e-9);};
+  return {ok:ok,p:p,s:r2(S),m:r2(N),max:r.max,t:t,mal:t.map(function(x,i){return x.p>=r.max-1e-9?i+1:0;}).filter(Boolean),ph:h*r.tallos/r.paq,ps:sube(h*r.tallos/r.paq*ev.area),mh:h*r.mac,ms:sube(h*r.mac*ev.area)}; }
+function mil(x,d){ var p=num(x,d).split(','); p[0]=p[0].replace(/\B(?=(\d{3})+$)/g,'.'); return p.join(','); }
+/* Porcentaje con dos decimales, sin que el redondeo lo pase del 5 % (4,996 no se muestra como 5,00 conforme) */
+function pctR(p,max){ var v=r2(p); if(max!=null&&p<max-1e-9&&v>=max)v=max-.01; return num(v,2)+' %'; }
+/* Edad de la caña: último corte o siembra que conocen Labores de campo y el OSA */
+function edades(docs,suertes,hoy){ var L={}; ((docs&&docs.items)||[]).forEach(function(x){ var c=deSerial(x.corte), l=nLote(x.lote); if(c&&c<=hoy&&(!L[l]||c>L[l].corte))L[l]={corte:c,tipo:x.tipo==='PLANTILLA'?'PLANTILLA':'SOCA'}; });
+  var o={}; suertes.forEach(function(s){ var g=s.zona==='Norte'?L[s.lote]:null, c=s.corte, t=s.cortes!=null&&s.cortes!==''&&+s.cortes===0?'PLANTILLA':'SOCA', de='OSA'; if(g&&(!c||g.corte>c)){ c=g.corte; t=g.tipo; de='Labores de campo'; } o[s.lote]={corte:c,tipo:t,de:de,edad:c?dias(c,hoy):null}; }); return o; }
+function ideal(tipo,r){ return tipo==='PLANTILLA'?r.resi.plant:r.resi.soca; }
+function yaResi(evs,lote,corte){ return evs.filter(function(e){ return valida(e)&&nLote(e.lote)===lote&&e.corte&&corte&&Math.abs(dias(e.corte,corte))<=20; })[0]||null; }
+/* {sug: en edad ideal sin evaluar, prox: les falta poco, pas: se pasaron hace menos de 30 días} */
+function progResi(suertes,ed,evs,r){ var P={sug:[],prox:[],pas:[]}; suertes.forEach(function(s){ var e=ed[s.lote]; if(!e||e.edad==null||e.edad<0)return; var g=ideal(e.tipo,r), o={k:s.lote+'|'+e.corte+'|R',lote:s.lote,hda:s.hda,cod:s.cod,tec:s.tec,zona:s.zona,area:s.area,corte:e.corte,tipo:e.tipo,edad:e.edad,quedan:g[1]-e.edad,falta:g[0]-e.edad};
+    if(!(s.area>0)||o.falta>15||o.quedan<-30||yaResi(evs,s.lote,e.corte))return; (o.falta>0?P.prox:o.quedan<0?P.pas:P.sug).push(o); });
+  P.sug.sort(function(a,b){return a.quedan-b.quedan||b.area-a.area;}); P.prox.sort(function(a,b){return a.falta-b.falta||b.area-a.area;}); P.pas.sort(function(a,b){return b.quedan-a.quedan||b.area-a.area;}); return P; }
 function num(x,d){ if(x==null||isNaN(x))return ''; var t=d==null?String(r2(x)):Number(x).toFixed(d); return t.replace('.',','); }
 function nDias(n){ return n+(n===1?' día':' días'); }
 function conf(c,t){ return c+(c===1?' conforme de ':' conformes de ')+t; }
@@ -127,10 +154,10 @@ function cobertura(evs,hechas,pase,desde,hasta){ var M={}, a=+desde.slice(0,4), 
   evs.forEach(function(e){ if(valida(e)&&e.zona!=='Sur'&&e.que.lab&&e.pase===pase&&e.fecha>=desde&&e.fecha<=hasta&&M[e.fecha.slice(0,7)])M[e.fecha.slice(0,7)].eval+=e.area; });
   var t=o.reduce(function(s,x){ x.real=r2(x.real); x.eval=r2(x.eval); return {real:r2(s.real+x.real),eval:r2(s.eval+x.eval)}; },{real:0,eval:0}); return {m:o,t:t}; }
 function motivos(l){ var o={baja:0,sep:0,alta:0}; l.filter(valida).forEach(function(e){ var r=e.res; if(r.lab&&!r.lab.ok)o[r.lab.e.prom<r.lab.lo?'baja':'alta']++; if(r.imp&&!r.imp.ok)o.sep++; }); return o; }
-function mensaje(e){ var c=function(x){ return x?(x.ok?'Conforme':'No conforme'):'No se evaluó'; };
+function mensaje(e){ if(e.labor==='resiembra'){ var b=e.res.lab; return 'Comparto evaluación de porcentaje de resiembra en '+(e.tipo==='PLANTILLA'?'plantilla':'soca')+' para la suerte '+e.lote+'.\nResiembra: '+pctR(b.p,b.max)+'. '+(b.ok?'Conforme':'No conforme')+'.'+(b.ok&&b.mal.length?'\nRevisar: '+(b.mal.length>1?'tablones ':'tablón ')+lista(b.mal)+'.':'')+'\nPara resembrar toda la suerte: '+mil(b.ps)+(b.ps===1?' paquete':' paquetes')+', o '+mil(b.ms)+' macollos o plántulas.'; } var c=function(x){ return x?(x.ok?'Conforme':'No conforme'):'No se evaluó'; };
   return 'Comparto evaluación de calidad de subsuelo en '+(e.tipo==='PLANTILLA'?'plantillas':'socas')+' para la suerte '+e.lote+'.\nImplemento: '+c(e.res.imp)+'.\nLabor: '+c(e.res.lab)+'.'; }
 
-window.CTM={IMPL:IMPL,ORDEN:ORDEN,BASE:BASE,TABLA:TABLA,PARTES:PARTES,LET:LET,clon:clon,reglas:reglas,r1:r1,r2:r2,puntosDe:puntosDe,porParte:porParte,separacion:separacion,parTxt:parTxt,estad:estad,nivel:nivel,medidas:medidas,resultado:resultado,num:num,nDias:nDias,conf:conf,pct:pct,lista:lista,falla:falla,
+window.CTM={surcosDe:surcosDe,muestraT:muestraT,reparte:reparte,cadaCuantos:cadaCuantos,mil:mil,pctR:pctR,edades:edades,ideal:ideal,yaResi:yaResi,progResi:progResi,IMPL:IMPL,ORDEN:ORDEN,BASE:BASE,TABLA:TABLA,PARTES:PARTES,LET:LET,clon:clon,reglas:reglas,r1:r1,r2:r2,puntosDe:puntosDe,porParte:porParte,separacion:separacion,parTxt:parTxt,estad:estad,nivel:nivel,medidas:medidas,resultado:resultado,num:num,nDias:nDias,conf:conf,pct:pct,lista:lista,falla:falla,
   iso:iso,deSerial:deSerial,aSerial:aSerial,dias:dias,suma:suma,corta:corta,larga:larga,hora:hora,dur:dur,minutos:minutos,enPausa:enPausa,activo:activo,horario:horario,HONDO:80,MESL:MESL,oportunidad:oportunidad,trimestre:trimestre,metaDe:metaDe,
   nLote:nLote,norm:norm,implDe:implDe,empTxt:empTxt,hdaTxt:hdaTxt,roturas:roturas,toca:toca,evaluada:evaluada,programacion:programacion,
   aXY:aXY,aLL:aLL,dentro:dentro,distancia:distancia,choca:choca,valida:valida,cuenta:cuenta,agrupar:agrupar,cobertura:cobertura,motivos:motivos,mensaje:mensaje};
