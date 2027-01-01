@@ -361,6 +361,7 @@ function mostrarMenu(){
   /* Dibujo del menú: menu.js («El ciclo de la caña», 2026-12-25). Aquí solo se decide qué ve cada usuario. */
   var ve={permisos:1}; if(!soloPerm){ ve.aps=1; ve.riegos=1; }
   if(verInv)['inv','madurantes','formulaciones','suelos','labores'].forEach(function(k){ve[k]=1;}); /* Suelos y Labores: las ve quien ve el Inventario; edita solo el Jefe de zona Norte */
+  if(verInv)ve.control=1; /* Control labores campo (2027-01-01): la ve quien ve el Inventario; registra solo el Jefe de zona Norte */
   if(window.TEC&&window.TEC.puede())ve.tecnicos=1; /* Técnicos por lote: solo el Jefe de zona Norte */
   if(window.CLAPP.puede('administrar_usuarios'))ve.usuarios=1;
   menu.innerHTML=window.MENU_CANA({nombre:esc(u.nombre),cargo:esc(cargoDe(u)),ini:avatar(u,true).replace(/<[^>]*>/g,''),ve:ve,consulta:!(u.edita||soloPerm)});
@@ -379,6 +380,7 @@ menu.addEventListener('click',function(ev){
   if(m==='formulaciones'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='formulaciones/'; return; } /* Formulaciones (2026-12-12) usa esta misma sesión: no pide contraseña */
   if(m==='suelos'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='suelos/'; return; } /* Suelos (2026-12-19) usa esta misma sesión: no pide contraseña */
   if(m==='labores'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='labores/'; return; } /* Labores (2026-12-20) usa esta misma sesión: no pide contraseña */
+  if(m==='control'){ t.disabled=true; t.querySelector('small').textContent='Abriendo…'; location.href='control/'; return; } /* Control labores campo usa esta misma sesión: no pide contraseña */
   if(m==='tecnicos'){ if(window.TEC&&window.TEC.puede()){ menu.hidden=true; window.TEC.open(); } return; }
   if(m==='usuarios'){ menu.hidden=true; M.desdeMenu=true; abrirAdmin(); return; }
   if(m==='clave'){ menu.hidden=true; window.CLAPP.cambiarClave(); return; }
