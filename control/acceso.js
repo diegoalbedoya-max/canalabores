@@ -1,10 +1,10 @@
 /* Control labores campo · Acceso con la base de datos. Adaptado de suelos-app/acceso.js (apps independientes: no se comparten archivos).
    Usuarios y contraseñas: los mismos del Inventario (misma sesión del menú de inicio).
-   Quién ve: quien ve el Inventario; registra evaluaciones solo quien edita el PPTO (Jefe de zona Norte), mientras se crea el perfil de evaluador. */
+   Quién ve: quien ve el Inventario; el Jefe de zona Norte hace todo; el cargo «Evaluador» registra, practica y firma lo suyo. La base exige lo mismo (supabase/02-evaluador.sql). */
 (function(){
 "use strict";
 var NB=window.NUBE;
-var ROLN={admin:'Administrador',jefe:'Jefe de zona',tec:'Tecnólogo',cons:'Consulta',perm:'Solo permisos'};
+var ROLN={admin:'Administrador',jefe:'Jefe de zona',tec:'Tecnólogo',cons:'Consulta',perm:'Solo permisos',eval:'Evaluador'};
 /* Lo que sale debajo del nombre (él, 2026-12-10): los jefes con su zona; los demás, el rol */
 function cargoDe(u){ var C={u1:'Jefe de zona Norte',u6:'Jefe de zona Sur'}; return (u&&C[u.id])||(u&&ROLN[u.rol])||''; }
 var KEY='canalabores-control-acceso-nube', A;
@@ -15,7 +15,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function ini(n){return String(n).split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2).toUpperCase();}
 function me(){ return (NB.haySesion()&&A.yo&&A.yo.activo)?A.yo:null; }
 function permiso(p){ var u=me(), a=A.permisos||{}; if(!u||!a.ve)return false;
-  if(p==='ver')return true; if(p==='editar')return !!a.edita; return false; }
+  if(p==='ver')return true; if(p==='editar')return !!(a.edita||a.evalua); if(p==='jefe')return !!a.edita; return false; }
 function aplicarEstado(e){ e=e||{}; A.yo=e.yo||null; A.uid=NB.sesionUid(); A.permisos=e.control||{}; A.grupos=e.grupos||[]; save(); }
 function cargarEstado(){ return NB.miEstado().then(aplicarEstado); }
 function reglas(c){ return [[c.length>=8,'Mínimo 8 caracteres'],[/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(c),'Al menos una letra'],[/\d/.test(c),'Al menos un número']]; }
@@ -23,7 +23,7 @@ function reglas(c){ return [[c.length>=8,'Mínimo 8 caracteres'],[/[A-Za-zÁÉÍ
 window.CLAPP={
   requiereLogin:true, nube:true,
   me:function(){var u=me();return u?{id:u.id,nombre:u.nombre,rol:u.rol}:null;},
-  usuarios:function(){ return (A.lista||[]).filter(function(u){ return u.rol!=='perm'; }).map(function(u){ return u.nombre; }); },
+  usuarios:function(){ return (A.lista||[]).filter(function(u){ return u.rol==='eval'; }).map(function(u){ return u.nombre; }); },
   puede:function(p){ return permiso(p); },
   /* «Salir» dentro de la app (2026-12-09, regla de él): vuelve al menú de aplicaciones sin cerrar la sesión.
      Antes sube lo pendiente; si no hay señal, avisa y se queda (para no perder cambios si luego se cierra la sesión en el menú). */
@@ -39,7 +39,7 @@ window.CLAPP={
     A.yo=null; A.permisos={}; save(); if(window.CTL&&window.CTL.ocultar)window.CTL.ocultar(); location.href="../?salir=1"; },
   sesionVencida:function(){ A.yo=null; save(); if(window.CTL&&window.CTL.ocultar)window.CTL.ocultar(); abrirLogin(); toast('Su sesión se cerró. Entre de nuevo con su contraseña.'); },
   actualizar:function(){ return cargarEstado(); },
-  etiqueta:function(){var u=me();return u?u.nombre+' · '+(cargoDe(u)||u.rol)+(A.permisos&&!A.permisos.edita?' · solo consulta':''):'';},
+  etiqueta:function(){var u=me();return u?u.nombre+' · '+(cargoDe(u)||u.rol)+(A.permisos&&!A.permisos.edita&&!A.permisos.evalua?' · solo consulta':''):'';},
   cambiarClave:function(){ var u=me(); if(!u)return; if(window.CTL&&window.CTL.ocultar)window.CTL.ocultar(); L={paso:'cambiar',u:u.id,err:'',voluntario:true}; login.hidden=false; renderLogin(); }
 };
 
