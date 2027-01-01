@@ -45,3 +45,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .mm{width:64px;min-height:56px;padding:0;font-size:30px;flex:none}.sec:disabled{border-color:var(--linea);background:#F4F6F2;color:var(--gris);cursor:not-allowed}.tarj.en{display:flex}.suma{padding:12px 14px}.suma #suma{font-size:42px;line-height:1.05}.pil{min-height:44px;border:1.5px solid var(--borde);border-radius:9px;background:#fff;font-weight:700;padding:0 12px}
 .bt{display:grid;grid-template-columns:84px 1fr 70px;gap:10px;align-items:center;padding:5px 0}.bt>div{position:relative;height:16px;border-radius:4px;background:var(--fondo)}.bt i{display:block;height:16px;border-radius:0 4px 4px 0;background:#B3541E}.bt s{position:absolute;top:-3px;height:22px;border-left:2px dashed var(--azul)}.bt .lote{text-align:left;min-height:32px}
 .ref>div{margin-top:12px}.ref a{color:#1F66AD;font-weight:700}.ref p+p{margin-top:4px}
+/* Tres labores en el celular */
+@media (max-width:760px){.sg.lab button{font-size:15px}}
+/* La barra de abajo es solo del celular */
+@media (min-width:761px){.pief.solo-c{display:none}}
+/* ---------- Instructivos «¿Cómo se hace?» ---------- */
+.ayu{min-height:46px}.pag{display:flex;align-items:center;background:#fff;border-bottom:1px solid var(--linea);padding-right:16px;flex:none}.pag .pa{flex:1;min-width:0;border:0;padding-right:10px}.pag>button{min-height:44px;padding:0 12px;border:1.5px solid var(--azul);border-radius:12px;background:#fff;font-weight:700;font-size:15px;flex:none}
+.gui{position:fixed;inset:0;z-index:60;background:#DCE3DA}.gt{background:#fff;border-bottom:1px solid var(--linea);padding:10px 16px;flex:none}.gt button{font-size:15px}.gui h3{font-size:22px}.gui ul{margin:6px 0 0;padding-left:18px;display:grid;gap:6px}
+.gn{width:34px;height:34px;border-radius:50%;background:var(--azul);color:#fff;font:700 20px/34px var(--f-head);text-align:center;flex:none}.gp.on{border:3px solid var(--azul)}.ga{font-weight:700;color:var(--azul);margin-bottom:8px}.dt.gl>div{display:block}.dt.gl>div:first-child{border-top:0}.dt.gl b{text-align:left}.dt.gl p{margin-top:2px}
+@media (min-width:761px){.gui>.m{max-width:760px}.gp>div>svg{max-width:420px}}

@@ -70,7 +70,7 @@ function kvLeer(k){ return new Promise(function(ok){ if(!bd){ ok(MEM[k]); return
 function kvPoner(k,v){ return new Promise(function(ok,ko){ if(!bd){ MEM[k]=v; ok(); return; } var t=bd.transaction('kv','readwrite'); if(v==null)t.objectStore('kv').delete(k); else t.objectStore('kv').put(v,k); t.oncomplete=function(){ ok(); }; t.onerror=t.onabort=function(){ ko(t.error||new Error('No se pudo guardar en el equipo')); }; }); }
 var escritura=Promise.resolve();
 function guardarE(){ var e=E, q=Q.slice(); escritura=escritura.catch(function(){}).then(function(){ return Promise.all([kvPoner('estado',e),kvPoner('cola',q)]); }); escritura.catch(function(x){ if(APc&&APc.aviso)APc.aviso('No se pudo guardar en este equipo: '+(x&&x.message||x)+'. Libere espacio y no cierre la app.'); }); return escritura; }
-function vacio(){ return {osa:null,tec:{},labores:{},evals:{},prog:{},reglas:null,firmas:{},sinTabla:false}; }
+function vacio(){ return {osa:null,tec:{},cos:{},labores:{},evals:{},prog:{},reglas:null,firmas:{},sinTabla:false}; }
 var lista=abrirBd().then(function(b){ bd=b; return Promise.all([kvLeer('estado'),kvLeer('cola')]); }).then(function(x){ E=x[0]||null; Q=x[1]||[]; if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){}); });
 function revisarDueno(){ sincronizarS(); var u=S&&S.uid, a=leer(KUID,null); if(u&&a&&a!==u){ Q=[]; E=null; guardarE(); } if(u)escribir(KUID,u); }
 var LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -78,7 +78,7 @@ var LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 function nCol(s){ return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''); }
 function reducirOsa(cols,rows){ var ix={}; (cols||[]).forEach(function(c,i){ var n=nCol(c); if(ix[n]==null)ix[n]=i; });
   function I(n){ n=nCol(n); return ix[n]==null?null:ix[n]; } function mayor(){ var k=Object.keys(ix).filter(function(n){ return n.indexOf('mayordom')===0; })[0]; return k?ix[k]:null; }
-  var c={ing:I('Suerte Ing.'),hda:I('Hda'),sector:I('Sector'),lote:I('Lote'),area:I('Area'),zona:mayor(),za:I('Z. Agro'),variedad:I('Variedad'),cortes:I('Numero Cortes'),corte:I('Fecha Ult. Cosecha'),siembra:I('Fecha Siembra')};
+  var c={ing:I('Suerte Ing.'),hda:I('Hda'),sector:I('Sector'),lote:I('Lote'),area:I('Area'),zona:mayor(),za:I('Z. Agro'),variedad:I('Variedad'),cortes:I('Numero Cortes'),corte:I('Fecha Ult. Cosecha'),siembra:I('Fecha Siembra'),tch:I('TCH ant')};
   return (rows||[]).map(function(r){ var o={}; Object.keys(c).forEach(function(k){ o[k]=c[k]==null?null:r[c[k]]; }); return o; }).filter(function(o){ return o.lote!=null&&String(o.lote).trim()!==''; }); }
 
 function bajar(){ var R=vacio(), v=E||vacio();
@@ -90,9 +90,12 @@ function bajar(){ var R=vacio(), v=E||vacio();
     opcional(todas('/rest/v1/control_puntos?select=evaluacion,n,datos&order=evaluacion,n')),
     opcional(todas('/rest/v1/control_programacion?select=datos&order=id')),
     opcional(api('GET','/rest/v1/control_config?select=datos&id=eq.1')),
-    opcional(todas('/rest/v1/control_firmas?select=id,uid,nombre,png,creada&order=id'))
+    opcional(todas('/rest/v1/control_firmas?select=id,uid,nombre,png,creada&order=id')),
+    /* Cosechas preliminares del Inventario, solo lectura: de ahí sale el TCH. Si no se pueden leer, el TCH se escribe a mano. */
+    todas('/rest/v1/cosechas?select=k,datos&order=k').catch(function(e){ if(sinRed(e)||e.sesionVencida)throw e; return null; })
   ]).then(function(x){
-    R.sinTabla=x.slice(3).some(function(l){ return l&&l._sinTabla; });
+    R.cos={}; if(x[8])x[8].forEach(function(c){ R.cos[CTM.nLote(String(c.k).split('|').pop())]=c.datos||{}; }); else R.cos=v.cos||{};
+    R.sinTabla=x.slice(3,8).some(function(l){ return l&&l._sinTabla; });
     R.tec={}; if(x[1])x[1].forEach(function(t){ R.tec[CTM.nLote(t.lote)]=t.tecnico; }); else R.tec=v.tec;
     if(x[2]&&x[2]._sinTabla)R.labores=v.labores; else (x[2]||[]).forEach(function(d){ R.labores[d.k]=d.datos; });
     if(R.sinTabla){ R.evals=v.evals; R.prog=v.prog; R.reglas=v.reglas; R.firmas=v.firmas; }
@@ -101,7 +104,7 @@ function bajar(){ var R=vacio(), v=E||vacio();
       R.reglas=x[6][0]?x[6][0].datos:null; x[7].forEach(function(f){ R.firmas[f.id]={id:f.id,uid:f.uid,nombre:f.nombre,png:f.png,cuando:f.creada}; });
       if(LOCAL){ ['evals','prog','firmas'].forEach(function(k){ Object.keys(v[k]||{}).forEach(function(i){ if(v[k][i].prueba&&!R[k][i])R[k][i]=v[k][i]; }); }); } }
     var c=x[0]&&x[0][0]; if(!c)return R;
-    if(v.osa&&v.osa.id===c.id&&v.osa.suertes.length){ R.osa=v.osa; return R; }
+    if(v.osa&&v.osa.id===c.id&&v.osa.suertes.length&&'tch' in v.osa.suertes[0]){ R.osa=v.osa; return R; }
     return todas('/rest/v1/osa_filas?carga=eq.'+c.id+'&select=i,fila&order=i').then(function(f){ R.osa={id:c.id,nombre:c.nombre,fecha:c.fecha==null?null:Number(c.fecha),suertes:reducirOsa(c.cols,f.map(function(r){return r.fila;}))}; return R; });
   }).then(function(R2){ R2.bajado=new Date().toISOString(); return R2; }); }
 /* Lo pendiente en el equipo manda sobre lo bajado */

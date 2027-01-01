@@ -108,7 +108,7 @@ function agrega(){ var d=D(), v=M.r2(val()), t=d.tab[d.cur], s=t.h+1, c=d.cur; i
   var ubica=function(){ if(oc)return; oc=true; H.fresca().then(function(p){ oc=false; if(D()!==d||d.paso!=='surco')return; var e=p&&H.q()?M.distancia(p.x,p.y,H.q()):null;
     if(!p)pregunta('Sin ubicación','El celular no encuentra dónde está. El espacio cuenta en el porcentaje, pero no sale en el mapa.','Guardar así','Esperar',function(){ pone(null); }); else if(e&&e.d>X.r.metros&&!d.noco.dibujo)pregunta('Está fuera del lote','Está a '+Math.round(e.d)+' m de la suerte '+esc(d.lote)+'.','Guardar así','Cancelar',function(){ pone(p); }); else pone(p); }); };
   if(v>20)pregunta('¿'+num(v,2)+' m sin caña?','Es un espacio muy largo. Revise si le faltó la coma.','Sí, guardar','Corregir',ubica);
-  else { var k=redondas(d,v); if(k)pregunta('¿Mide '+num(v)+' m exactos?','Lleva '+k+' de las últimas '+Math.min(10,d.puntos.length+1)+' medidas en metros enteros. Mire bien el metro y anote también los decímetros, por ejemplo '+num(Math.round(v))+',3.','Corregir','Es exacto',function(){},0,ubica); else ubica(); } }
+  else { var k=redondas(d,v); if(k)pregunta('¿Mide '+num(v)+' m exactos?','Lleva '+k+' de las últimas '+Math.min(10,d.puntos.length+1)+' medidas en metros enteros. Mire bien el metro y anote también los decímetros, por ejemplo '+num(Math.round(v))+',3.','Corregir','Es exacto',function(){},0,ubica,1); else ubica(); } }
 function termina(){ var d=D(), c=d.cur, t=d.tab[c], s=t.h+1; if(oc)return; if(val()>re(d).min){ toast('Tiene escrito '+F.val+' m. Agréguelo o bórrelo antes de terminar el surco.'); return; }
   if(Date.now()-toq<800)return; var nada=!delSurco(d,c,s).length, seg=t.ini?(Date.now()-Date.parse(t.ini.t))/1000:99;
   var cierra=function(){ if(oc)return; oc=true; H.fresca().then(function(u){ oc=false; if(D()!==d||d.paso!=='surco'||d.cur!==c||t.h+1!==s)return; var a=t.ini||{};
@@ -241,6 +241,6 @@ var I={rSi:function(v,t,y){ var n=H.dec(v), d=D(); d.siembra=n?Math.round(n<10?n
   're.q':function(v){ U.re.q=v; P.trozo('cuR',cuerpo()); },
   rCs:function(v){ var n=H.dec(v); U.co.siembra=n?Math.round(n<10?n*100:n):0; },rCl:function(v,t){ U.co.tab[+t.getAttribute('data-k')].l=H.dec(v); },rCm:function(v,t){ var n=H.dec(v); U.co.puntos[+t.getAttribute('data-k')].m=[n==null?null:M.r2(n)]; }};
 
-window.CTR={crear:crear,ajusta:ajusta,area:area,paso:paso,resultado:pResultado,decision:pDecision,surcosT:surcosT,listaN:listaN,prog:prog,eval:eval_,ficha:ficha,corregir:corregir,reglas:reglas,tablero:tablero,tipoT:tipoT,edadDe:edadDe,decT:decT,marcas:marcas,hechos:hechos,
+window.CTR={crear:crear,ajusta:ajusta,area:area,paso:paso,resultado:pResultado,decision:pDecision,surcosT:surcosT,lleva:surcosT,ncP:function(h){ return plural(M.surcosDe(h,X.r),'surco','surcos'); },listaN:listaN,prog:prog,eval:eval_,ficha:ficha,corregir:corregir,reglas:reglas,tablero:tablero,tipoT:tipoT,edadDe:edadDe,decT:decT,marcas:marcas,hechos:hechos,
   flujo:function(){ return U.v==='flujo'&&!!D()&&D().labor==='resiembra'&&F.sub!=='noco'; },F:Fl,A:A,I:I};
 })();
