@@ -12,7 +12,9 @@ var BASE={ver:1,tol:5,metros:20,dias:8,pausa:20,diasCorte:60,var1:10,var2:20,op1
   /* Porcentaje de resiembra (él, 1-ene-2027): surcos (mínimo minS; ha por hectárea hasta «hasta» ha; después, mas por ha), espacio que se cuenta (m), tope de conforme (%), edad ideal y material */
   resi:{ha:5,hasta:8,mas:1,minS:20,min:.8,max:5,soca:[30,50],plant:[30,60],tallos:2,paq:30,mac:1,fecha:120},
   /* Caña dejada en campo (él, 1-ene-2027): tope (t/ha), sitio normal (surcos × m), área mínima del sitio (m²), cercanía al sugerido y entre sitios (m), pesada que se pregunta (kg) */
-  cana:{max:2,sur:6,lar:3,min:29.7,llega:20,junto:30,mucho:20,pausa:25}};
+  cana:{max:2,sur:6,lar:3,min:29.7,llega:20,junto:30,mucho:20,pausa:25},
+  /* Fertilización granulada (él, 1-ene-2027): tolerancia de los sinfines y de la dosis (%), aviso si las salidas 2 y 3 son distintas (%), cambio que se pregunta entre descargas (%: sin ajustar, ajustada), días para abonar (soca, plantilla) y pausa */
+  fert:{tol:12,dosis:5,dif:12,raro:[30,50],pausa:25}};
 var TABLA=[[4,23],[5,26],[6,29],[7,32],[8,35],[9,38],[10,41],[11,44],[12,46],[1e9,50]]; /* menos de X ha → puntos (renglón de abajo) */
 var PARTES=['Cabecera','Centro','Recibidora'], LET='ABCDEF';
 function clon(o){ return o==null?o:JSON.parse(JSON.stringify(o)); }
@@ -34,7 +36,7 @@ function estad(v,lo,hi){ var n=v.length; if(!n)return null; var s=v.reduce(funct
 function nivel(cv,r){ r=r||BASE; cv=r1(cv); return cv<r.var1?'Pareja':cv<=r.var2?'Variable':'Dispareja'; }
 function medidas(pts,parte){ var o=[]; (pts||[]).forEach(function(p){ if(!parte||p.p===parte)o=o.concat(p.m); }); return o; }
 /* ev: evaluación con su regla propia (ev.regla). Devuelve {imp:{…}|null, lab:{…}|null} */
-function resultado(ev){ if(ev.labor==='resiembra')return {imp:null,lab:resiembra(ev)}; if(ev.labor==='cana')return {imp:null,lab:cana(ev)};
+function resultado(ev){ if(ev.labor==='resiembra')return {imp:null,lab:resiembra(ev)}; if(ev.labor==='cana')return {imp:null,lab:cana(ev)}; if(ev.labor==='fert')return fert(ev);
   var r=reglas(ev.regla), out={imp:null,lab:null}, s, lo, hi;
   if(ev.que.imp){ s=separacion(ev.implemento,ev.siembra); lo=s.debe-r.tol; hi=s.debe+r.tol;
     var mal=[]; (ev.sep||[]).forEach(function(x,i){ if(x<lo||x>hi)mal.push({par:s.pares[i],dif:r1(x<lo?lo-x:x-hi),alto:x>hi}); });
@@ -115,6 +117,56 @@ function sugeridos(q,n,yo,azar){ var R=azar||Math.random, w=q.a&&q.a.length===q.
   return ordena(mejor||[],yo); }
 function ordena(P,yo){ var o=[], l=P.slice(), a=yo||l[0]; while(l.length){ l.sort(function(u,v){return Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(v.x-a.x,v.y-a.y);}); a=l.shift(); o.push(a); }
   var T=function(q){ return q.reduce(function(s,p,i){ var z=i?q[i-1]:yo; return z?s+Math.hypot(p.x-z.x,p.y-z.y):s; },0); }, me=true; while(me){ me=false; for(var i=0;i<o.length-1;i++)for(var j=i+1;j<o.length;j++){ var q=o.slice(0,i).concat(o.slice(i,j+1).reverse(),o.slice(j+1)); if(T(q)<T(o)-1e-6){ o=q; me=true; } } } return o; }
+/* ---------------- Fertilización granulada (reglas de él, 1-ene-2027) ---------------- */
+/* ev.puntos = un renglón por descarga {n, f: 1 sinfines | 2 dosis, b:[báscula ×4], c:[costal ×4], t: segundos, hora}. res.imp = condición de la suerte; res.lab = sinfines; res.dosis = kg/ha (no califica) */
+function confF(ev){ var d=ev.despaje; return d==='2x1'?{ns:3,w:[1,.5,.5,1],n:'2x1'}:d==='4x1'&&(ev.lado===1||ev.lado===4)?{ns:2.5,w:ev.lado===4?[.5,.5,.5,1]:[1,.5,.5,.5],n:'4x1'}:d==='pl'?{ns:2,w:[.5,.5,.5,.5],n:'Plantilla'}:null; }
+function areaF(ev){ var q=confF(ev); return q&&ev.largo>0?ev.largo*ev.siembra/100*q.ns/10000:null; }
+function tiempoF(ev){ return ev.ida>0&&ev.vuelta>0?(ev.ida+ev.vuelta)/2:null; }
+function velF(ev){ var t=tiempoF(ev); return t&&ev.largo>0?ev.largo/t*3.6:null; }
+function mmss(s){ var m=Math.floor(s/60), x=s-m*60, k=Math.round((x-Math.floor(x))*10); return m+':'+dos(Math.floor(x))+(k?','+k:''); }
+/* Abono de cada salida, sin su costal */
+function netoF(p){ return p.b.map(function(x,i){return r2(x-p.c[i]);}); }
+/* d = abono de las 4 salidas. Por surco = suma real ÷ surcos; la salida media se dobla SOLO en su desviación, nunca en la suma */
+function descF(d,q,tol){ var tot=d[0]+d[1]+d[2]+d[3], ps=tot/q.ns, rec=[d[0]/q.w[0],d[1]+d[2],d[3]/q.w[3]], dv=rec.map(function(x){return 100*x/ps-100;}), si=dv.map(function(x){return Math.abs(x)<=tol+1e-9;}); return {d:d,tot:tot,ps:ps,rec:rec,dv:dv,si:si,ok:si.every(Boolean)}; }
+function parteF(ev,f){ return ev.puntos.filter(function(p){return p.f===f;}); }
+/* Parte 1. Dos descargas; la tercera solo si una cumple y la otra no. Dos que fallan = no conforme, aunque el promedio se compense */
+function sinfines(ev){ var q=confF(ev), tol=reglas(ev.regla).fert.tol, D=parteF(ev,1).map(function(p){return descF(netoF(p),q,tol);}), n=D.length; if(!n)return null;
+  var g=descF([0,1,2,3].map(function(i){return D.reduce(function(s,x){return s+x.d[i];},0)/n;}),q,tol), ig=n>1&&D[0].ok===D[1].ok, mal=n===2&&!D[0].ok&&!D[1].ok;
+  return {D:D,n:n,g:g,ok:mal?false:g.ok,mal:mal,tol:tol,lista:n===2?ig:n>2,otra:n===2&&!ig}; }
+/* Diferencia entre las salidas 2 y 3, que van al mismo surco: la desviación las suma y no la deja ver. Solo informa */
+function dif23(g){ var a=Math.min(g.d[1],g.d[2]), b=Math.max(g.d[1],g.d[2]); return a>0?{p:100*b/a-100,m:g.d[1]>=g.d[2]?2:3}:{p:b>0?Infinity:0,m:g.d[1]>=g.d[2]?2:3}; }
+/* Parte 2. Empieza con los pesos reales de la última descarga de la parte 1 (nunca un promedio); manda la última medición */
+function medF(ev,d){ var ha=areaF(ev), T=reglas(ev.regla).fert.dosis, tot=r2(d[0]+d[1]+d[2]+d[3]), m=ev.dosis*ha, k=tot/ha, dv=100*k/ev.dosis-100; return {d:d,tot:tot,k:k,dv:dv,ok:Math.abs(dv)<=T+1e-9,debe:r2(m),lo:Math.ceil(m*(100-T)-1e-7)/100,hi:Math.floor(m*(100+T)+1e-7)/100}; }
+function dosisF(ev){ var a=parteF(ev,1); if(!a.length||!(ev.dosis>0)||!areaF(ev))return null; var L=[a[a.length-1]].concat(parteF(ev,2)).map(function(p){return medF(ev,netoF(p));}), u=L[L.length-1]; return {M:L,n:L.length,u:u,ok:u.ok,ha:areaF(ev),pide:ev.dosis}; }
+function condF(ev){ var pl=ev.tipo==='PLANTILLA'; return {ok:(pl||!!ev.roturada)&&!!ev.acequias,pl:pl,mal:(!pl&&!ev.roturada?['sin roturar']:[]).concat(ev.acequias?[]:['con las acequias sin tapar'])}; }
+function fert(ev){ var s=sinfines(ev), d=s&&dosisF(ev); return {imp:condF(ev),lab:s&&{ok:s.ok,n:s.n,mal:s.mal,tol:s.tol,D:s.D,g:s.g},dosis:d}; }
+function condT(ev){ var i=ev.res.imp; return i.ok?(i.pl?'Plantilla, con las acequias tapadas.':'Roturada y con las acequias tapadas.'):'La suerte está '+i.mal.join(' y ')+'.'; }
+/* Desviación con signo. Si al redondear a un decimal parece que cumple y no cumple, muestra más decimales */
+function sig(x,lim){ var a=Math.abs(x), n=1; while(lim!=null&&a>lim+1e-9&&+a.toFixed(n)<=lim&&n<4)n++; return (+a.toFixed(n)===0?'':x>0?'+':'−')+num(a,n)+' %'; }
+var SURF=['Salida 1','Salidas 2 + 3','Salida 4'];
+/* Para el taller: qué salidas revisar */
+function fallaF(l){ var o=[]; l.g.dv.forEach(function(x,i){ if(!l.g.si[i])o.push({n:SURF[i],t:SURF[i].toLowerCase()+': bota '+sig(Math.abs(x),l.tol).slice(1)+(x>0?' de más':' de menos')}); });
+  if(!o.length&&l.mal)l.D.forEach(function(D,k){ D.dv.forEach(function(x,i){ if(!D.si[i])o.push({n:SURF[i],t:SURF[i].toLowerCase()+' en la descarga '+(k+1)+': bota '+sig(Math.abs(x),l.tol).slice(1)+(x>0?' de más':' de menos')}); }); }); return o; }
+function soloF(e){ var v=velF(e); return 'Cambio '+e.cambio+' · '+mil(e.rpm)+' RPM · '+num(v,1)+' km/h'; }
+function taller(e){ var l=e.res.lab; return 'Abonadora '+e.abonadora+', suerte '+e.lote+'. Sinfines no conformes.\nRevisar '+fallaF(l).map(function(x){return x.t;}).join('; ')+'.\nPromedio de '+l.n+' descargas: '+l.g.dv.map(function(x,i){return SURF[i].toLowerCase()+' '+sig(x,l.tol);}).join(', ')+'.'; }
+function granulada(t){ t=norm(t); return !/liquid|manual|mano/.test(t); }
+/* Fertilizaciones desde Labores de campo (solo lectura): granulada con máquina, por suerte y fracción */
+function abonos(docs){ var it=(docs&&docs.items)||[], ev=(docs&&docs.eventos)||[], de={}, G={}, R={}, hechas=[]; ev.forEach(function(e){ if(e.item&&e.area>0&&!e.anulada)(de[e.item]=de[e.item]||[]).push(e); });
+  it.forEach(function(x){ var l=nLote(x.lote), c=deSerial(x.corte), k=l+'|'+c+'|'+(x.tipo||'SOCA'); if(x.labor==='rot'){ if(!x.cerrada&&(x.pend||0)>.1)R[k]=1; return; } if(x.labor!=='fert')return;
+    var es=de[x.id]||[], h=x.hecho||0, he=0; es.forEach(function(e){ he+=e.area; if(e.fecha&&granulada(e.det||x.det))hechas.push({pase:0,fecha:deSerial(e.fecha),ha:e.area,lote:l}); }); if(h-he>.005&&granulada(x.det)){ var fb=(x.lb&&x.lb.f)||x.fecha; if(fb)hechas.push({pase:0,fecha:deSerial(fb),ha:r2(h-he),lote:l}); }
+    var n=x.num===2?2:1, g=G[k+'|'+n]=G[k+'|'+n]||{k:k+'|'+n,c:k,lote:l,corte:c,tipo:x.tipo||'SOCA',num:n,frac:n===2||x.nv==='FRACCIONADA',area:0,hecho:0,pend:0,fecha:null,emp:'',eq:'',gran:true};
+    g.area=r2(g.area+(x.area||0)); g.hecho=r2(g.hecho+h); g.pend=r2(g.pend+(x.cerrada?0:x.pend||0)); if(!x.cerrada&&(x.pend||0)>.1&&!granulada((x.asig&&x.asig.impl)||x.det))g.gran=false;
+    var u=es.slice().sort(function(a,b){return (a.fecha||0)-(b.fecha||0);}).pop(), f=h>.1?deSerial(Math.max(x.fecha||0,u&&u.fecha||0)):null; if(f&&(!g.fecha||f>g.fecha))g.fecha=f; var em=u&&u.empresa||(x.asig&&x.asig.emp)||''; if(x.asig&&x.asig.emp&&!x.cerrada&&(x.pend||0)>.1&&granulada(x.asig.impl||x.det))g.ruta={emp:x.asig.emp,eq:String(x.asig.eq||String(x.asig.emp).split('|')[1]||''),ord:x.asig.ord==null?'':String(x.asig.ord)}; if(em){ g.emp=empTxt(em); g.eq=u&&u.equipo||String(em).split('|')[1]||''; } });
+  return {g:Object.keys(G).map(function(k){return G[k];}),rot:R,hechas:hechas}; }
+function fracT(g){ return !g||!g.num?'':g.num===2?'Segunda fracción':g.frac?'Primera fracción':'Única'; }
+function yaFert(evs,lote,corte,n){ return evs.filter(function(e){ return valida(e)&&nLote(e.lote)===lote&&(e.num||1)===(n||1)&&e.corte&&corte&&Math.abs(dias(e.corte,corte))<=20; }); }
+/* Las que él pone en Rutas de Labores para abono granulado con máquina (él, 1-ene-2027), en el orden de la ruta. Con una evaluación ya no se sugiere; la otra abonadora se evalúa aparte */
+function progFert(ab,por,evs,hoy,r){ var O=[];
+  ab.g.forEach(function(g){ var s=por[g.lote], u=g.ruta; if(!s||s.zona!=='Norte'||!u||g.pend<=.1||!g.corte||yaFert(evs,g.lote,g.corte,g.num).length)return;
+    O.push({k:g.k+'|F',lote:g.lote,hda:s.hda,cod:s.cod,tec:s.tec,zona:s.zona,area:g.area,corte:g.corte,tipo:g.tipo,num:g.num,frac:fracT(g),dias:dias(g.corte,hoy),ini:g.hecho>.1,hecho:g.hecho,pend:g.pend,fecha:g.fecha,emp:empTxt(u.emp),eq:u.eq,ord:u.ord}); });
+  return O.sort(function(a,b){ return b.ini-a.ini||(a.emp+a.eq).localeCompare(b.emp+b.eq,'es',{numeric:true})||!a.ord-!b.ord||a.ord.localeCompare(b.ord,'es',{numeric:true})||b.dias-a.dias; }); }
+/* Dos abonadoras en la misma suerte y fracción: el área cuenta una sola vez, en la primera evaluación */
+function unaVez(l){ var o=[]; l.slice().sort(function(a,b){return String(a.fin&&a.fin.t).localeCompare(String(b.fin&&b.fin.t));}).forEach(function(e){ if(!valida(e))return; if(o.some(function(x){ return x.lote===e.lote&&(x.num||1)===(e.num||1)&&(x.corte&&e.corte?Math.abs(dias(x.corte,e.corte))<=20:Math.abs(dias(x.fecha,e.fecha))<=45); }))return; o.push(e); }); return o; }
 function num(x,d){ if(x==null||isNaN(x))return ''; var t=d==null?String(r2(x)):Number(x).toFixed(d); return t.replace('.',','); }
 function nDias(n){ return n+(n===1?' día':' días'); }
 function conf(c,t){ return c+(c===1?' conforme de ':' conformes de ')+t; }
@@ -203,12 +255,12 @@ function cobertura(evs,hechas,pase,desde,hasta){ var M={}, a=+desde.slice(0,4), 
   evs.forEach(function(e){ if(valida(e)&&e.zona!=='Sur'&&e.que.lab&&e.pase===pase&&e.fecha>=desde&&e.fecha<=hasta&&M[e.fecha.slice(0,7)])M[e.fecha.slice(0,7)].eval+=e.area; });
   var t=o.reduce(function(s,x){ x.real=r2(x.real); x.eval=r2(x.eval); return {real:r2(s.real+x.real),eval:r2(s.eval+x.eval)}; },{real:0,eval:0}); return {m:o,t:t}; }
 function motivos(l){ var o={baja:0,sep:0,alta:0}; l.filter(valida).forEach(function(e){ var r=e.res; if(r.lab&&!r.lab.ok)o[r.lab.e.prom<r.lab.lo?'baja':'alta']++; if(r.imp&&!r.imp.ok)o.sep++; }); return o; }
-function mensaje(e){ if(e.labor==='cana'){ var z=e.res.lab, q=z.top.map(function(k){return causa(k)[1].toLowerCase();}); return 'Comparto evaluación de caña dejada en campo para la suerte '+e.lote+'.\nCaña dejada: '+num(z.th,2)+' t/ha. '+(z.ok?'Conforme':'No conforme')+'.\nEn toda la suerte: '+mil(z.ton,1)+' toneladas.'+(q.length?'\nLo que más pesa: '+q.join(' y ')+'.':''); } if(e.labor==='resiembra'){ var b=e.res.lab; return 'Comparto evaluación de porcentaje de resiembra en '+(e.tipo==='PLANTILLA'?'plantilla':'soca')+' para la suerte '+e.lote+'.\nResiembra: '+pctR(b.p,b.max)+'. '+(b.ok?'Conforme':'No conforme')+'.'+(b.ok&&b.mal.length?'\nRevisar: '+(b.mal.length>1?'tablones ':'tablón ')+lista(b.mal)+'.':'')+'\nPara resembrar toda la suerte: '+mil(b.ps)+(b.ps===1?' paquete':' paquetes')+', o '+mil(b.ms)+' macollos o plántulas.'; } var c=function(x){ return x?(x.ok?'Conforme':'No conforme'):'No se evaluó'; };
+function mensaje(e){ if(e.labor==='fert'){ var k=e.res.dosis; return 'Comparto evaluación de calidad de fertilización granulada para la suerte '+e.lote+'.\nCondición de la suerte: '+(e.res.imp.ok?'Conforme':'No conforme')+'.\nSinfines: '+(e.res.lab.ok?'Conforme':'No conforme')+'.\n'+(e.nolog?'No se logró calibrar la dosis. Última medición: '+num(k.u.k,1)+' kg/ha.':'Dosis calibrada: '+num(k.u.k,1)+' kg/ha.\nSolo sirve con cambio '+e.cambio+', '+mil(e.rpm)+' RPM y '+num(velF(e),1)+' km/h.'); } if(e.labor==='cana'){ var z=e.res.lab, q=z.top.map(function(k){return causa(k)[1].toLowerCase();}); return 'Comparto evaluación de caña dejada en campo para la suerte '+e.lote+'.\nCaña dejada: '+num(z.th,2)+' t/ha. '+(z.ok?'Conforme':'No conforme')+'.\nEn toda la suerte: '+mil(z.ton,1)+' toneladas.'+(q.length?'\nLo que más pesa: '+q.join(' y ')+'.':''); } if(e.labor==='resiembra'){ var b=e.res.lab; return 'Comparto evaluación de porcentaje de resiembra en '+(e.tipo==='PLANTILLA'?'plantilla':'soca')+' para la suerte '+e.lote+'.\nResiembra: '+pctR(b.p,b.max)+'. '+(b.ok?'Conforme':'No conforme')+'.'+(b.ok&&b.mal.length?'\nRevisar: '+(b.mal.length>1?'tablones ':'tablón ')+lista(b.mal)+'.':'')+'\nPara resembrar toda la suerte: '+mil(b.ps)+(b.ps===1?' paquete':' paquetes')+', o '+mil(b.ms)+' macollos o plántulas.'; } var c=function(x){ return x?(x.ok?'Conforme':'No conforme'):'No se evaluó'; };
   return 'Comparto evaluación de calidad de subsuelo en '+(e.tipo==='PLANTILLA'?'plantillas':'socas')+' para la suerte '+e.lote+'.\nImplemento: '+c(e.res.imp)+'.\nLabor: '+c(e.res.lab)+'.'; }
 
 /* Minutos sin registrar para pausarse sola: caña dejada lleva más, porque cada sitio se demora más */
-function esperaDe(r,labor){ return labor==='cana'?(r.cana&&r.cana.pausa)||BASE.cana.pausa:r.pausa; }
-window.CTM={esperaDe:esperaDe,TCANA:TCANA,tiposDe:tiposDe,sitiosDe:sitiosDe,m2Sitio:m2Sitio,neto:neto,kgTipo:kgTipo,kgSitio:kgSitio,causa:causa,tchDe:tchDe,progCana:progCana,cortePre:cortePre,reparteS:reparteS,sugeridos:sugeridos,surcosDe:surcosDe,muestraT:muestraT,reparte:reparte,cadaCuantos:cadaCuantos,mil:mil,pctR:pctR,edades:edades,ideal:ideal,yaResi:yaResi,progResi:progResi,IMPL:IMPL,ORDEN:ORDEN,BASE:BASE,TABLA:TABLA,PARTES:PARTES,LET:LET,clon:clon,reglas:reglas,r1:r1,r2:r2,puntosDe:puntosDe,porParte:porParte,separacion:separacion,parTxt:parTxt,estad:estad,nivel:nivel,medidas:medidas,resultado:resultado,num:num,nDias:nDias,conf:conf,pct:pct,lista:lista,falla:falla,
+function esperaDe(r,labor){ return labor==='cana'||labor==='fert'?(r[labor]&&r[labor].pausa)||BASE[labor].pausa:r.pausa; }
+window.CTM={confF:confF,areaF:areaF,tiempoF:tiempoF,velF:velF,mmss:mmss,netoF:netoF,descF:descF,parteF:parteF,sinfines:sinfines,dif23:dif23,dosisF:dosisF,condF:condF,condT:condT,sig:sig,SURF:SURF,fallaF:fallaF,soloF:soloF,taller:taller,abonos:abonos,fracT:fracT,yaFert:yaFert,progFert:progFert,unaVez:unaVez,esperaDe:esperaDe,TCANA:TCANA,tiposDe:tiposDe,sitiosDe:sitiosDe,m2Sitio:m2Sitio,neto:neto,kgTipo:kgTipo,kgSitio:kgSitio,causa:causa,tchDe:tchDe,progCana:progCana,cortePre:cortePre,reparteS:reparteS,sugeridos:sugeridos,surcosDe:surcosDe,muestraT:muestraT,reparte:reparte,cadaCuantos:cadaCuantos,mil:mil,pctR:pctR,edades:edades,ideal:ideal,yaResi:yaResi,progResi:progResi,IMPL:IMPL,ORDEN:ORDEN,BASE:BASE,TABLA:TABLA,PARTES:PARTES,LET:LET,clon:clon,reglas:reglas,r1:r1,r2:r2,puntosDe:puntosDe,porParte:porParte,separacion:separacion,parTxt:parTxt,estad:estad,nivel:nivel,medidas:medidas,resultado:resultado,num:num,nDias:nDias,conf:conf,pct:pct,lista:lista,falla:falla,
   iso:iso,deSerial:deSerial,aSerial:aSerial,dias:dias,suma:suma,corta:corta,larga:larga,hora:hora,dur:dur,minutos:minutos,enPausa:enPausa,activo:activo,horario:horario,HONDO:80,MESL:MESL,oportunidad:oportunidad,trimestre:trimestre,metaDe:metaDe,
   nLote:nLote,norm:norm,implDe:implDe,empTxt:empTxt,hdaTxt:hdaTxt,roturas:roturas,toca:toca,evaluada:evaluada,programacion:programacion,
   aXY:aXY,aLL:aLL,dentro:dentro,distancia:distancia,choca:choca,valida:valida,cuenta:cuenta,agrupar:agrupar,cobertura:cobertura,motivos:motivos,mensaje:mensaje};
