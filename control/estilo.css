@@ -46,7 +46,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .bt{display:grid;grid-template-columns:84px 1fr 70px;gap:10px;align-items:center;padding:5px 0}.bt>div{position:relative;height:16px;border-radius:4px;background:var(--fondo)}.bt i{display:block;height:16px;border-radius:0 4px 4px 0;background:#B3541E}.bt s{position:absolute;top:-3px;height:22px;border-left:2px dashed var(--azul)}.bt .lote{text-align:left;min-height:32px}
 .ref>div{margin-top:12px}.ref a{color:#1F66AD;font-weight:700}.ref p+p{margin-top:4px}
 /* Cuatro labores: una fila en el computador, dos en el celular */
-.sg.lab{grid-template-columns:repeat(4,minmax(0,206px))}@media (max-width:760px){.sg.lab{grid-template-columns:1fr 1fr}.sg.lab button{font-size:15px}}
+.sg.lab{grid-template-columns:repeat(5,minmax(0,206px))}@media (max-width:760px){.sg.lab{grid-template-columns:1fr 1fr}.sg.lab button:last-child:nth-child(odd){grid-column:1/-1}.sg.lab button{font-size:15px}}
 /* La barra de abajo es solo del celular */
 @media (min-width:761px){.pief.solo-c{display:none}}
 /* ---------- Instructivos «¿Cómo se hace?» ---------- */
@@ -60,5 +60,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .g3c{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px;text-align:center}.g3c>div{border-radius:10px;padding:7px 4px;min-width:0}.g3c .si,.dv.si{background:#E4F0E6}.g3c .no,.dv.no{background:#FBE9E6}.g3c .n{font-size:13px;font-weight:700}.g3c .b{font-size:20px}.g3c .v{display:flex;justify-content:center;align-items:center;gap:4px;font-size:17px;font-weight:700}.g3c .si .v,.dv.si{color:#1D5A2C}.g3c .no .v,.dv.no{color:#8E241B}
 .tpe{table-layout:fixed}.tpe th{background:none;color:var(--tinta);font-size:12.5px;text-align:center;padding:2px}.tpe td{border:0;text-align:center;padding:3px 2px;font-size:15.5px;white-space:nowrap}.tpe td:first-child{text-align:left;font-weight:700;font-size:13.5px}.tpe th:first-child{width:74px;text-align:left}.tpe .pr td{border-top:2px solid var(--azul);font-weight:700;padding:6px 2px}.dv{display:block;border-radius:8px;padding:6px 0;font-size:12.5px;letter-spacing:-.02em;font-weight:700}
 .cro{color:#fff;align-items:center;text-align:center;padding:max(28px,env(safe-area-inset-top,0px)) 20px max(20px,env(safe-area-inset-bottom,0px));gap:14px;overflow-y:auto}.cro.ve{background:#17603A}.cro.az{background:#17324D}.cro.ro{background:#B3372C}.cro .ti{font-size:30px}.cro .ce{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;width:100%}.cro .ab{font-size:21px;line-height:1.35;width:100%}.cro #crN{font-variant-numeric:tabular-nums}
-.gr{width:100%;min-height:84px;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;font-size:22px;flex:none}.gr.par{background:#fff;color:#8E241B;min-height:130px;font-size:40px}.ba{height:16px;border-radius:8px;background:rgba(255,255,255,.28);margin-top:12px;overflow:hidden}.ba i{display:block;height:16px;border-radius:8px;background:#fff}
+.gr{width:100%;min-height:84px;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;font-size:22px;flex:none}.gr.par{display:block;background:#fff;color:#8E241B;min-height:130px;font-size:40px}.ba{height:16px;border-radius:8px;background:rgba(255,255,255,.28);margin-top:12px;overflow:hidden}.ba i{display:block;height:16px;border-radius:8px;background:#fff}
 @media (max-height:700px){.cro #crN{zoom:.72}.gr.par{min-height:96px}}
+
+/* ---------- Riego ---------- */
+.g3r{grid-template-columns:repeat(3,1fr)}.g3v{grid-template-columns:58px repeat(3,1fr);align-items:center}.g4p>.v{background:none;border:0;padding:0;font-size:14px}
